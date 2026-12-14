@@ -6,9 +6,13 @@
 
 ## Pendientes activos
 
+- [ ] Bloque 14.1. Validar [[21_Revision_de_experiencia]] con cuatro perfiles. Comparar tiempo, clics y errores entre grilla, lateral e inicio directo. Probar logos de dos empresas, documentos reales de ensayo y navegación por teclado.
+- [ ] Proyectos. Planificar etapas y capacidad por empresa, historial completo de cambios y filtros persistentes. Revisar moneda, unidades y tamaño de letra en cada uno de los 26 destinos antes de declararlos completos.
+- [ ] Antes de habilitar el bloque 15, ensayar pruebas, cupos, altas, bajas, mora, renovación, consentimiento de cargos y portabilidad. Mantener separados los planes de SC y los abonos de cada empresa.
+
 - [ ] [[20_Plan_Maestro_SC]] Validar 8.2.2 con dos dispositivos, sesiones reales y cambios de permisos en los cuatro perfiles del piloto.
 - [ ] Bloque 9. Probar vistas y seguimientos con dos cuentas y dos empresas de ensayo. Comparar PDF conceptual y detallado, aceptar una sola versión, convertir dos veces y comprobar que sigue habiendo un solo cliente y como máximo un proyecto.
-- [ ] Correo comercial. Verificar entrega con destinatario autorizado y proveedor configurado. Evaluar adjuntar el PDF generado con un clic y cargar logotipo propio por empresa. El correo de seguimiento y la descarga del PDF son acciones separadas.
+- [ ] Correo comercial. Verificar entrega con destinatario autorizado y proveedor configurado. Evaluar adjuntar el PDF generado con un clic y preservar copia al emitir. El logotipo por empresa ya tiene implementación local. Descarga y envío siguen separados.
 - [ ] Bloque 10. Piloto en dos empresas y dos terminales. Verificar bloqueos y reprogramación simultánea, cuenta externa autorizada y revocada, pagos mixtos y saldos por depósito. Evitar datos reales en los ejemplos.
 - [ ] Agenda. Evaluar turnos partidos, feriados y conexión con ausencias aprobadas de RR. HH. Hoy se bloquean por nombre en la agenda administrativa.
 - [ ] Compras. Registrar en otra entrega la aplicación del crédito a favor a futuras facturas o un reintegro del proveedor, conservando trazabilidad.

@@ -1,9 +1,9 @@
-import {workflow,showWorkflow} from './workflow-guide.js?v=20261214v';
+import {workflow,showWorkflow} from './workflow-guide.js?v=20261214x';
 import {catalog,available,matches} from './insight-data.js?v=20261214v';
 import {mountInsight} from './insights.js?v=20261214v';
 import {setupResults,guideAccess} from './help-results.js?v=20261214n';
 import {allowed} from './industries.js';
-import {setupLauncher} from './launcher.js?v=20261214n';
+import {setupLauncher} from './launcher.js?v=20261214x';
 import {viewAllowed} from './module-store.js?v=20261214k';
 
 const keys={prospects:'crm',followups:'follow',budgets:'quotes',communications:'mail',documents:'docs',
@@ -165,7 +165,7 @@ export function setupHelp(app,canOpen,today){
     render();
   });
   return {
-    loadPreferences:launcher.load,startingView:launcher.startingView,
+    loadPreferences:launcher.load,startingView:launcher.startingView,startGrid:launcher.startGrid,
     operation(key,rows={}){
       if(app.activeView!=='operations')return;
       operation={key,...rows};render();

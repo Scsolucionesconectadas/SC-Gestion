@@ -1,5 +1,11 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Bloque 14.1
+
+Menú con SVG propios en dos capas, dos a seis columnas, búsqueda, favoritos y Mi día. Color original sobre fondo suave y versión oscurecida para botones claros. Las transiciones del icono requieren `prefers-reduced-motion: no-preference`. Formularios y controles de la tienda mantienen selects nativos con mejora progresiva `base-select` y notas desplegables. Se conservan los controles del sistema si el navegador no admite personalizar la lista.
+
+Proyectos ofrece Resumen, Tareas, Seguimiento e Historial. El avance es manual y distinto de las horas aprobadas. Los documentos muestran el logo al generar el archivo y usan el nombre si falta la imagen. Las 26 fichas y las escalas objetivo de tipografías y unidades están en [[21_Revision_de_experiencia]].
+
 ## 2026-12-14 - Bloque 14
 
 La franja de prueba incorpora un desplegable nativo con pasos numerados específicos de cada rubro. La guía explica el recorrido inicial y se mantiene separada de la ayuda contextual. Se puede abrir con teclado. La lista usa una cuadrícula adaptable y en celular pasa a una columna.

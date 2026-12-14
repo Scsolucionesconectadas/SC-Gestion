@@ -1,3 +1,4 @@
+import {moduleSign} from './module-sign.js?v=20261214x';
 import {navigationPreferences} from './navigation-preferences.js?v=20261214m';
 import {baseApps,viewAllowed} from './module-store.js?v=20261214k';
 // Links come from the current navigation, including authorized operational shortcuts.
@@ -44,6 +45,17 @@ export function setupLauncher(app,dayItems,followQuestion){
   const tabs=modal.querySelectorAll('[data-start]');
   const prefs=navigationPreferences(app);
   const home=byId('appHome'),saveStatus=byId('appSaved');
+  const gridHome=byId('gridHome');
+  const gridKey=()=>['sc.grid.v1',app.mode,app.activeOrganization?.id,app.currentUser?.id].join('.');
+  function wantsGrid(){
+    try{return localStorage.getItem(gridKey())==='1'}catch{return false}
+  }
+  gridHome.onchange=()=>{
+    if(!modal.open||!current||current!==prefs.current)return;
+    try{
+      if(gridHome.checked)localStorage.setItem(gridKey(),'1');else localStorage.removeItem(gridKey());
+    }catch{gridHome.checked=false;app.notify('No se pudo guardar la preferencia en este equipo.')}
+  };
   let view='apps',current;
   function render(){
     if(!current||current!==prefs.current){clear();return}
@@ -55,6 +67,7 @@ export function setupLauncher(app,dayItems,followQuestion){
     home.value=current.home;
     if(home.selectedIndex<0)home.value='';
     home.disabled=busy;
+    gridHome.checked=wantsGrid();
     saveStatus.textContent=current.message;
     const day=view==='today',words=fold(search.value.trim()).split(/ +/);
     const items=day?dayItems().filter(q=>['tasks','follow','quotes','stock','agenda','orders'].includes(q.key)):[];
@@ -68,8 +81,10 @@ export function setupLauncher(app,dayItems,followQuestion){
       if(!words.every(w=>fold(link.name+' '+(question?.title||'')).includes(w)))continue;
       const cell=document.createElement('div'),open=document.createElement('button');
       open.type='button';open.dataset.launch=link.id;
-      const icon=link.el.querySelector('svg,i')?.cloneNode(true);
-      if(icon){icon.setAttribute('aria-hidden','true');open.append(icon)}
+      const mark=document.createElement('span');
+      mark.className='app-glyph';
+      mark.innerHTML=moduleSign(link.id);
+      open.append(mark);
       open.append(document.createTextNode(link.name));
       if(question){
         const count=document.createElement('strong');
@@ -152,6 +167,7 @@ export function setupLauncher(app,dayItems,followQuestion){
     persist(current.home,next,id);
   };
   return {clear,load:prefs.load,refresh(){if(modal.open)render()},
+    startGrid(){if(wantsGrid())byId('appOpen').click()},
     startingView(fallback){
       const preferred=prefs.current?.home;
       return preferred&&homeOptions().some(el=>el.dataset.view===preferred)?preferred:fallback;

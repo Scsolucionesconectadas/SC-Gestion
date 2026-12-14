@@ -1,5 +1,9 @@
 # Arquitectura
 
+## 2026-12-14 - Bloque 14.1
+
+`app.js` inicializa `project-space.js` y aplica `brand.js` en los eventos de espacio. La entrada `view=projects` admite `project` y `section`. Cambiar de sección conserva navegación de navegador. La lectura valida la empresa activa y el acceso antes de construir cada vista. El seguimiento reutiliza el componente de hitos y horas. El historial se deriva de los registros visibles. La grilla de `launcher.js` reutiliza los destinos permitidos y `module-sign.js` dibuja símbolos locales.
+
 ## 2026-12-14 - Bloque 14
 
 El catálogo `sandboxes` de `assets/js/platform.js` identifica el espacio de prueba y su guía. `app.js` valida la clave antes de iniciar la simulación. Cada recorrido usa su propio sufijo de almacenamiento, empresa ficticia y catálogo laboral. Se conservan los identificadores anteriores, incluido `practice` para oftalmología. Los nuevos son `medical`, `cosmetics` y `workshops`.

@@ -1,6 +1,7 @@
 import {jsPDF} from 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm';
 import {ordered,addDays,lineTotal,bidPrices,bidTotal} from './purchase-data.js?v=20261214j';
 
+import {pdfLogo,placeLogo} from './brand.js?v=20261214x';
 export async function downloadOrder(org,order,bid,live){
   const doc=new jsPDF({unit:'mm',format:'a4',compress:true});
   const vendor=order.supplier_snapshot;
@@ -12,10 +13,7 @@ export async function downloadOrder(org,order,bid,live){
     const safe=String(value||'').replace(/[\x00-\x1f]/g,' ');
     doc.text(doc.splitTextToSize(safe,width),x,y,{align});
   }
-  const logo=new Image();
-  logo.src='./assets/img/sc-isotipo-color.webp';
-  await logo.decode();
-  doc.addImage(logo,'WEBP',17,12,30,16);
+  placeLogo(doc,await pdfLogo(org),17,12,30,16);
   doc.setTextColor('#1e3345');
   text(org.name,193,19,13,true,125,'right');
   doc.setDrawColor('#d6e0eb');doc.line(17,37,193,37);

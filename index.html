@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="./assets/css/financials.css?v=20261214r">
   <link rel="stylesheet" href="./assets/css/commercial.css?v=20261214p">
   <link rel="stylesheet" href="./assets/css/insights.css?v=20261214v">
+  <link rel="stylesheet" href="./assets/css/workbench.css?v=20261214x">
   <script src="https://unpkg.com/lucide@1.48.0/dist/umd/lucide.js" defer></script>
   <script src="./assets/js/config.js"></script>
 </head>
@@ -213,7 +214,7 @@
       <div id="trialBanner" hidden>Empresa de prueba · Usá solo datos ficticios. Los cambios quedan en este navegador. <a href="./">Salir de la prueba</a></div>
       <aside id="helpStrip" aria-label="Guía del módulo" hidden>
         <div class="help-links">
-          <button type="button" id="appOpen" aria-haspopup="dialog"><i data-lucide="layout-grid"></i> Aplicaciones</button>
+          <button type="button" id="appOpen" aria-label="Abrir módulos" title="Abrir módulos" aria-haspopup="dialog"><i data-lucide="grid-3x3"></i></button>
           <button type="button" id="guideToggle" aria-controls="moduleGuide" aria-expanded="false">
             <i data-lucide="route"></i> Cómo funciona <span id="guideName"></span><i data-lucide="chevron-down"></i>
           </button>
@@ -363,6 +364,7 @@
           <button type="button" class="btn btn-primary" id="newProjectBtn"><i data-lucide="plus"></i>Nuevo proyecto</button>
         </div>
         <div class="project-grid" id="projectGrid"></div>
+        <div id="projectSpace" hidden></div>
       </section>
 
       <section class="content view" id="followupsView">
@@ -538,12 +540,12 @@
   </div>
 
   <dialog id="appLauncher" aria-labelledby="appTitle">
-    <div class="help-links"><div><h2 id="appTitle">Aplicaciones</h2><p id="appCompany"></p></div>
+    <div class="help-links"><span data-brand-mark></span><div><h2 id="appTitle">SC Gestión</h2><p id="appCompany"></p></div>
       <button type="button" id="appClose" aria-label="Cerrar aplicaciones"><i data-lucide="x"></i></button>
     </div>
     <div class="launcher-tools">
       <div role="group" aria-label="Vistas de aplicaciones">
-        <button type="button" data-start="apps">Aplicaciones</button>
+        <button type="button" data-start="apps">Módulos</button>
         <button type="button" data-start="today">Mi día</button>
         <button type="button" data-start="pins">Favoritos</button>
       </div>
@@ -554,6 +556,7 @@
     <div class="launcher-personal">
       <label for="appHome">Al entrar a esta empresa</label>
       <select id="appHome" aria-describedby="appSaved"><option value="">Predeterminada</option></select>
+      <label class="grid-preference"><input type="checkbox" id="gridHome"> Abrir el menú de módulos primero en este equipo</label>
       <p id="appSaved" role="status"></p>
     </div>
   </dialog>
@@ -578,9 +581,9 @@
 
   <div class="toast" id="toast" hidden></div>
 
-  <script type="module" src="./assets/js/app.js?v=20261214w"></script>
-  <script type="module" src="./assets/js/workspace.js?v=20261214w"></script>
-  <script type="module" src="./assets/js/quotes.js?v=20261214w"></script>
+  <script type="module" src="./assets/js/app.js?v=20261214x"></script>
+  <script type="module" src="./assets/js/workspace.js?v=20261214x"></script>
+  <script type="module" src="./assets/js/quotes.js?v=20261214x"></script>
   <script type="module" src="./assets/js/conversion.js?v=20261214p"></script>
   <script type="module" src="./assets/js/customer360.js?v=20261214u"></script>
 </body>

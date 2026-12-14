@@ -1,8 +1,9 @@
+import {setupIdentity,applyBrand,pdfLogo,placeLogo} from './brand.js?v=20261214x';
 import {layout,contains} from './commercial.js?v=20261214p';
 import {setupTeamAccess} from './team-access.js?v=20261214u';
 import { jsPDF } from 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm';
-import { mountIndustrySettings } from './industry-settings.js?v=20261214v';
-import {showCollections} from './receipt.js?v=20261214r';
+import { mountIndustrySettings } from './industry-settings.js?v=20261214x';
+import {showCollections} from './receipt.js?v=20261214x';
 import {canConfigureStaff,mountStaffSettings} from './people.js?v=20261214u';
 import { onboarding,bindOnboarding,sampleLinks } from './platform.js?v=20261214w';
 import { modules as industryModules, moduleIds } from './industries.js';
@@ -224,7 +225,11 @@ function integrationSettings(){
 }
 
 function bindSettingsForm(){
-  $('companySettingsForm')?.addEventListener('submit',saveCompany);
+  const companyForm=$('companySettingsForm');
+  if(companyForm){
+    setupIdentity(companyForm,app.activeOrganization);
+    companyForm.addEventListener('submit',saveCompany);
+  }
   $('commercialSettingsForm')?.addEventListener('submit',saveCommercialSettings);
   $('notificationSettingsForm')?.addEventListener('submit',saveNotificationPreferences);
   bindPipelineStageEditor();
@@ -309,10 +314,21 @@ async function saveCompany(event){
   event.preventDefault();if(!app.hasPermission('organization.manage'))return app.notify('Solo un propietario puede editar la empresa.');
   const values=Object.fromEntries(new FormData(event.target));
   const payload={name:values.name.trim(),tax_identifier:values.tax_identifier.trim()||null,contact_email:values.contact_email.trim()||null,phone:values.phone.trim()||null,default_currency:values.default_currency,timezone:values.timezone,brand_color:values.brand_color};
-  if(app.mode==='demo'){Object.assign(app.activeOrganization,payload);app.saveDemo();renderSettings();app.notify('Empresa actualizada en la demo');return}
-  const {error}=await app.supabase.from('organizations').update(payload).eq('id',app.activeOrganization.id);
-  if(error)return app.notify(error.message);
-  Object.assign(app.activeOrganization,payload);renderSettings();app.notify('Datos de empresa actualizados');
+  if(!payload.name)return app.notify('Completá el nombre de la empresa.');
+  if(Object.hasOwn(event.target,'draftLogo'))payload.logo_url=event.target.draftLogo;
+  const org=app.activeOrganization;
+  if(app.mode==='demo'){
+    app.data.companyIdentity={...app.data.companyIdentity,...payload,id:org.id};
+  }else{
+    const {data,error}=await app.supabase.from('organizations').update(payload).eq('id',org.id).select('id').single();
+    if(app.activeOrganization!==org)return;
+    if(error||!data)return app.notify('No se pudo guardar la empresa. Verificá tus permisos y volvé a intentar.');
+  }
+  Object.assign(org,payload);
+  const option=Array.from($('organizationSelect').options).find(row=>row.value===org.id);
+  if(option)option.textContent=org.name;
+  if(app.mode==='demo')app.saveDemo();
+  applyBrand(org);renderSettings();app.notify('Datos de empresa actualizados');
 }
 
 async function saveCommercialSettings(event){
@@ -414,7 +430,7 @@ async function updateChecklist(taskId,itemId,action){
 }
 async function addSubtask(event,parent){
   event.preventDefault();const values=new FormData(event.target),title=values.get('title').trim();if(!title)return;
-  const payload={organization_id:app.activeOrganization.id,parent_task_id:parent.id,prospect_id:parent.prospect_id||null,assigned_to:values.get('assigned_to')||null,created_by:app.currentUser.id,title,description:null,priority:parent.priority||'media',status:'pendiente',due_at:parent.due_at||null,checklist:[]};
+  const payload={organization_id:app.activeOrganization.id,parent_task_id:parent.id,project_id:parent.project_id||null,prospect_id:parent.prospect_id||null,assigned_to:values.get('assigned_to')||null,created_by:app.currentUser.id,title,description:null,priority:parent.priority||'media',status:'pendiente',due_at:parent.due_at||null,checklist:[]};
   if(app.mode==='demo'){app.data.tasks.push({id:crypto.randomUUID(),...payload,created_at:new Date().toISOString(),updated_at:new Date().toISOString()});app.saveDemo();openTaskDetail(parent.id);app.notify('Subtarea creada');return}
   const {error}=await app.supabase.from('tasks').insert(payload);if(error)return app.notify(error.message);
   await app.reload();openTaskDetail(parent.id);app.notify('Subtarea creada');
@@ -516,15 +532,14 @@ async function invoiceEmail(invoiceId){
   openEmailComposer({invoiceId,attachmentPath:result.storagePath});
 }
 
-async function imageAsPng(path){
-  return await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>{const canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;canvas.getContext('2d').drawImage(image,0,0);resolve({data:canvas.toDataURL('image/png'),ratio:image.naturalWidth/image.naturalHeight})};image.onerror=reject;image.src=path});
-}
 async function generateInvoicePdf(invoiceId,{download=true}={}){
   const inv=invoice(invoiceId);if(!inv)return null;
   const customer=client(inv.client_id)||{};const org=app.activeOrganization||{};
   const items=app.data.invoiceItems.filter(item=>item.invoice_id===invoiceId);
   const doc=new jsPDF({unit:'mm',format:'a4',compress:true});
-  try{const logo=await imageAsPng('./assets/img/sc-isotipo-color.webp');const width=34,height=Math.min(15,width/logo.ratio);doc.addImage(logo.data,'PNG',16,13,width,height)}catch{}
+  const logo=await pdfLogo(org);
+  if(app.activeOrganization?.id!==org.id)return null;
+  placeLogo(doc,logo,16,13,34,15);
   doc.setTextColor(31,47,60);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text(org.name||'Soluciones Conectadas',194,18,{align:'right'});doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(94,115,130);doc.text('DOCUMENTO INTERNO NO FISCAL',194,24,{align:'right'});
   doc.setDrawColor(211,224,233);doc.line(16,34,194,34);doc.setTextColor(31,47,60);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('Comprobante interno',16,49);doc.setFontSize(10);doc.text(inv.internal_number||'Sin número',16,57);
   doc.setFont('helvetica','normal');doc.setTextColor(94,115,130);doc.text('Fecha',120,46);doc.text('Vencimiento',120,54);doc.text('Estado',120,62);doc.setTextColor(31,47,60);doc.text(app.format.fmtDate(inv.issue_date||inv.created_at),194,46,{align:'right'});doc.text(app.format.fmtDate(inv.due_date),194,54,{align:'right'});doc.text(app.format.labelFrom(inv.status),194,62,{align:'right'});
@@ -691,7 +706,7 @@ function bind(){
     const checklistRemove=event.target.closest('[data-checklist-remove]');if(checklistRemove){updateChecklist(checklistRemove.dataset.checklistRemove,checklistRemove.dataset.checklistItem,'remove');return}
     const subtaskToggle=event.target.closest('[data-subtask-toggle]');if(subtaskToggle){toggleSubtask(subtaskToggle.dataset.subtaskToggle,subtaskToggle.dataset.parentTask);return}
     const history=event.target.closest('[data-history-invoice]');
-    if(history){showCollections(app,history.dataset.historyInvoice,showAction,jsPDF,imageAsPng);return}
+    if(history){showCollections(app,history.dataset.historyInvoice,showAction,jsPDF);return}
     const pdf=event.target.closest('[data-invoice-pdf]');if(pdf){generateInvoicePdf(pdf.dataset.invoicePdf);return}
     const email=event.target.closest('[data-invoice-email]');if(email){invoiceEmail(email.dataset.invoiceEmail);return}
     const permissions=event.target.closest('[data-member-permissions]');if(permissions){openMemberPermissions(permissions.dataset.memberPermissions);return}

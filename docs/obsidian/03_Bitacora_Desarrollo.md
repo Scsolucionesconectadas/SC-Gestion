@@ -1,5 +1,22 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Bloque 14.1
+
+**Cambios realizados**
+- Se añadió una opción local de grilla inicial, íconos en dos capas, marca por empresa, ayudas en la tienda y logo para presupuestos, comprobantes, recibos, compras y tickets.
+- El proyecto se abre en cuatro secciones enlazables. El alta admite un proyecto de la empresa activa y las subtareas nuevas heredan el vínculo.
+- El plan ilustrado de 21 páginas distingue las implementaciones locales, los pilotos y el trabajo pendiente. La nota [[21_Revision_de_experiencia]] consolida el alcance.
+
+**Archivos modificados**
+- `index.html`, `assets/css/workbench.css`, `assets/js/app.js`, `workspace.js`, `project-space.js`, `brand.js`, `module-sign.js`, `launcher.js`, `context-help.js`, `industry-settings.js`, `workflow-guide.js`, documentos y llamadas de compras y POS. Pruebas en `tests/workbench.spec.js`.
+
+**Validaciones realizadas**
+- `npm run lint` y `npm test`. La primera regresión encontró dos accesos interceptados por el menú. Tras la corrección pasaron 98 pruebas de navegador. Se verificaron preferencias, historial, tarea vinculada, filtros de acceso, logo local y cambio de empresa.
+- Revisión de pantallas en Edge, proporción de un logo de prueba vertical en jsPDF y descarte de un origen externo. Plan HTML comprobado en 320, 390, 768, 1024 y 1440 px. Inspección del PDF renderizado con PDFium.
+
+**Pendientes detectados**
+- Contrastar costos, impresiones y permisos con dos empresas de ensayo. Completar el inventario de unidades y estilos módulo por módulo. Cambios locales, sin publicación ni migración.
+
 ## 2026-12-14 - Bloque 14
 
 **Cambios realizados**

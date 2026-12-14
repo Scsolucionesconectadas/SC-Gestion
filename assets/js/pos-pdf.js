@@ -1,13 +1,11 @@
+import {pdfLogo,placeLogo} from './brand.js?v=20261214x';
 import {jsPDF} from 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm';
 import {methods,receiptCode} from './pos-data.js?v=20261214i';
 
 export async function downloadTicket(org,t,shift,seller,current){
   const doc=new jsPDF({unit:'mm',format:[85,180],compress:true});
   const fmt=n=>t.currency+' '+(n/100).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
-  const logo=new Image();
-  logo.src='./assets/img/sc-isotipo-color.webp';
-  await logo.decode();
-  doc.addImage(logo,'WEBP',32,5,21,11);
+  placeLogo(doc,await pdfLogo(org),32,5,21,11);
   let y=22;
   function text(value,bold=false,center=false){
     doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(bold?10:9);

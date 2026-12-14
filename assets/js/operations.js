@@ -3,7 +3,7 @@ import {assignment,blockEditor,mountSchedule} from './schedule.js?v=20261214q';
 import {mountDepots} from './depots.js?v=20261214q';
 import { addOperation, operationError, readOperations, stepJob, transitions, depotOf, expiry } from './operation-data.js?v=20261214q';
 import {canPos} from './pos-data.js?v=20261214q';
-import {renderPos} from './pos.js?v=20261214q';
+import {renderPos} from './pos.js?v=20261214x';
 
 const $=id=>document.getElementById(id);
 const icon=name=>`<i data-lucide="${name}" aria-hidden="true"></i>`;

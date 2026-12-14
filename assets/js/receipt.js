@@ -4,7 +4,8 @@ const methods={cash:'Efectivo',card:'Tarjeta',transfer:'Transferencia',other:'Ot
 const method=p=>methods[p.method]||'Otro';
 const code=p=>'RC-'+p.id.replace(/[^a-z0-9]/gi,'').slice(0,12).toUpperCase();
 
-export function showCollections(app,id,showAction,PDF,imageAsPng){
+import {pdfLogo,placeLogo} from './brand.js?v=20261214x';
+export function showCollections(app,id,showAction,PDF){
   const {esc,money,fmtDateTime}=app.format;
   const org=app.activeOrganization,user=app.currentUser?.id,store=app.data;
   const current=()=>org&&user&&app.currentUser?.id===user&&app.activeOrganization?.id===org.id&&
@@ -38,10 +39,7 @@ export function showCollections(app,id,showAction,PDF,imageAsPng){
     button.disabled=true;
     try{
       const doc=new PDF({unit:'mm',format:'a4',compress:true});
-      try{
-        const logo=await imageAsPng('./assets/img/sc-isotipo-color.webp');
-        doc.addImage(logo.data,'PNG',16,13,30,30/logo.ratio);
-      }catch{/* La marca textual se conserva si no se pudo cargar el isotipo. */}
+      placeLogo(doc,await pdfLogo(org),16,13,30,16);
       if(!current()||!root.isConnected||window.document.getElementById('actionModal').hidden)return;
       doc.setTextColor(26,47,65);doc.setFont('helvetica','bold');doc.setFontSize(12);
       doc.text(doc.splitTextToSize(org.name,130).slice(0,2),194,20,{align:'right'});

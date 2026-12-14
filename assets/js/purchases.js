@@ -449,7 +449,7 @@ export async function renderPurchases(app,options={}){
       const row=current;
       try{
         b.disabled=true;
-        const {downloadOrder}=await import('./purchase-pdf.js?v=20261214j');
+        const {downloadOrder}=await import('./purchase-pdf.js?v=20261214x');
         if(live())await downloadOrder(org,row,quotes.get(row.quote_id),live);
       }catch{if(live())alert('No se pudo generar el documento. Volvé a intentarlo.')}
       finally{b.disabled=false}

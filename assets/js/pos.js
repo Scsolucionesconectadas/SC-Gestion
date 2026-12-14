@@ -278,7 +278,7 @@ export async function renderPos(app,host,status,current,write){
     $('[data-pos=pdf]').onclick=async e=>{
       const btn=e.currentTarget;btn.disabled=true;
       try{
-        const {downloadTicket}=await import('./pos-pdf.js?v=20261214i');
+        const {downloadTicket}=await import('./pos-pdf.js?v=20261214x');
         await downloadTicket(org,t,session,app.data.profiles.find(p=>p.id===t.cashier)?.full_name,current);
       }catch{if(current())focusError('No se pudo generar el PDF. Volvé a intentar desde el historial.')}
       finally{btn.disabled=false}

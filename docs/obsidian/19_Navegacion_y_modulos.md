@@ -1,5 +1,9 @@
 # SC Gestión · Navegación y mejoras por módulo
 
+## 2026-12-14 - Bloque 14.1
+
+[[21_Revision_de_experiencia]] consolida las 26 fichas, pruebas de aceptación y referencias. La grilla puede abrirse primero en este navegador o con el icono de cuadrícula. La barra lateral y el acceso directo al destino siguen disponibles. La primera implementación incluye las secciones de Proyectos, marca y notas de la tienda. Los demás cambios de las fichas son objetivos para validar.
+
 ## 2026-12-14 - Bloque 14
 
 Los tiempos son duraciones de una ejecución automatizada en Edge con datos ficticios. Incluyen carga, navegación y verificaciones. No representan el tiempo de un operador. Para repetir, usar `npx playwright test tests/pilots.spec.js` y el perfil de [[17_SaaS_por_rubros]].

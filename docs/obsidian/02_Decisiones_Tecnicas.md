@@ -1,5 +1,22 @@
 # Decisiones Técnicas
 
+## 2026-12-14 - Bloque 14.1 y navegación opcional
+
+**Decisión**
+Ofrecer la grilla al iniciar como preferencia local por usuario y empresa. Mantener el acceso directo a la vista elegida.
+
+**Motivo**
+La grilla obligatoria interceptó acciones de Configuración al recuperar la sesión. Las personas que trabajan todo el día en una sola pantalla se benefician de la entrada directa.
+
+**Impacto**
+La preferencia para abrir la grilla se guarda solo en este navegador. La preferencia anterior de módulo y favoritos mantiene su sincronización. No se cambió el esquema de preferencias.
+
+**Alternativas consideradas**
+- Abrir la grilla en cada ingreso o reemplazar la navegación lateral.
+
+**Archivos relacionados**
+- `assets/js/launcher.js`, `assets/js/app.js` y `tests/workbench.spec.js`.
+
 ## 2026-12-14 - Bloque 14 y preparación de comprobantes
 
 **Decisión**

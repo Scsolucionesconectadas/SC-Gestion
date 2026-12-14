@@ -1,5 +1,22 @@
 # Errores y Soluciones
 
+## 2026-12-14 - Bloque 14.1
+
+**Síntoma**
+Dos recorridos con sesión restaurada no podían abrir Configuración. En celular el botón del menú podía aparecer vacío.
+
+**Causa**
+El diálogo inicial bloqueaba el panel de fondo y una regla anterior ocultaba el único icono del botón móvil.
+
+**Solución aplicada**
+Se mantuvo el inicio directo salvo elección explícita en este equipo y se restauró el SVG en pantallas angostas.
+
+**Cómo evitarlo**
+Verificar el ingreso con preferencias vacías y con enlace directo, además de revisar teclado y móvil.
+
+**Archivos relacionados**
+- `assets/js/launcher.js`, `assets/css/workbench.css` y `tests/workbench.spec.js`.
+
 ## 2026-12-14 - Bloque 14
 
 **Síntoma**

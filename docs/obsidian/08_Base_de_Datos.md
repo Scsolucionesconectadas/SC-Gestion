@@ -1,5 +1,9 @@
 # Base de Datos
 
+## 2026-12-14 - Bloque 14.1
+
+Se reutilizan `organizations.brand_color` y `organizations.logo_url` con la autorización de gestión existente. La imagen es un PNG reescalado a un máximo de 440 × 200 y una URL de datos de hasta 190.000 caracteres en el cliente. Solo se escribe el logo si cambió. Estas restricciones de tamaño son del editor, no una restricción de PostgreSQL. Revisar peso de la consulta de membresías antes de escalar. Las tareas pueden recibir `tasks.project_id` del proyecto de la empresa activa. Las subtareas nuevas heredan el vínculo. No se modificaron tablas, políticas ni datos reales.
+
 ## 2026-12-14 - Bloque 13
 
 La migración `20261214230000_insight_catalog.sql` crea `private.insight_rules` con clave empresa y tema, revisión, umbral, período, efecto y último editor. `private.insight_events` registra empresa, actor, tema, operación, fecha, período, página, cantidad y efecto. Los índices sirven al historial por tema y al límite por minuto. Ambas tablas tienen RLS y acceso directo denegado a los clientes. El manifiesto de copia incluye las dos.

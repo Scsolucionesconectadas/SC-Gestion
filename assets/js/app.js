@@ -4,11 +4,13 @@ import Chart from 'https://cdn.jsdelivr.net/npm/chart.js@4.5.1/auto/+esm';
 import Sortable from 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/+esm';
 import dayjs from 'https://cdn.jsdelivr.net/npm/dayjs@1.11.23/+esm';
 import { mountExecution, readExecution, seedDemoStages } from './project-execution.js?v=20261214r';
+import { setupProjectSpace } from './project-space.js?v=20261214x';
+import { applyBrand } from './brand.js?v=20261214x';
 import {cents,invoiceBalances,normalizeReference} from './financials.js?v=20261214r';
 import { pilotProfile } from './industries.js';
 import {baseApps,dataModules,moduleAvailable,viewAllowed,initialPauses} from './module-store.js?v=20261214k';
-import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js?v=20261214w';
-import {setupHelp} from './context-help.js?v=20261214v';
+import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js?v=20261214x';
+import {setupHelp} from './context-help.js?v=20261214x';
 import { backupOperations } from './operation-data.js?v=20261214q';
 import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes, showPilot } from './platform.js?v=20261214w';
 import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js?v=20261214u';
@@ -16,7 +18,7 @@ import { staffRows } from './people.js?v=20261214u';
 import { renderTreasury } from './treasury.js?v=20261214q';
 import { renderContracts, clearContracts } from './contracts.js?v=20261214r';
 import { renderSupport, clearSupport, canSupport } from './support.js?v=20261214k';
-import { renderPurchases, clearPurchases, purchaseBackup } from './purchases.js?v=20261214q';
+import { renderPurchases, clearPurchases, purchaseBackup } from './purchases.js?v=20261214x';
 
 const cfg = window.SC_CONFIG || {};
 const initialAuthHash = new URLSearchParams(location.hash.replace(/^#/,''));
@@ -453,6 +455,7 @@ async function enterAuthenticated(user){
   setupRealtime();
   setView((requestedView||requiresPasswordChange())?initialView:help.startingView(initialView));
   endBoot();
+  if(!requiresPasswordChange()&&!requestedView&&performance.getEntriesByType('navigation')[0]?.type==='navigate')help.startGrid();
   if (currentProfile?.must_change_password) {
     setTimeout(() => {
       openAction('changePassword');
@@ -480,6 +483,10 @@ function enterDemo(){
   pausedDemoRows.clear();
   syncDemoModules();
   activeOrganization.settings=data.organizationSettings||{};
+  if(data.companyIdentity?.id===activeOrganization.id){
+    const {name,brand_color,logo_url,default_currency,contact_email,tax_identifier,phone,timezone}=data.companyIdentity;
+    Object.assign(activeOrganization,{name,brand_color,logo_url,default_currency,contact_email,tax_identifier,phone,timezone});
+  }
   currentProfile=profileById(currentUser.id)||currentProfile;
   $('authShell').hidden=true;
   $('appShell').hidden=false;
@@ -490,6 +497,7 @@ function enterDemo(){
   renderAll();
   setView((requestedView||requiresPasswordChange())?initialView:help.startingView(initialView));
   endBoot();
+  if(!requestedView&&!requiresPasswordChange()&&performance.getEntriesByType('navigation')[0]?.type==='navigate')help.startGrid();
 }
 function applyUserIdentity(){
   const n=currentProfile?.full_name || 'Usuario';
@@ -865,6 +873,7 @@ function setView(view,options){
   if(view==='dashboard'&&!sandbox&&help.startingView('dashboard')==='dashboard')url.searchParams.delete('view');
   else url.searchParams.set('view',view);
   if(view!=='settings')url.searchParams.delete('tab');
+  if(view!=='projects'){url.searchParams.delete('project');url.searchParams.delete('section')}
   if(view!=='operations'&&url.searchParams.get('module')==='pos')url.searchParams.delete('module');
   if(url.href!==location.href)history.replaceState(history.state,'',url);
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
@@ -1279,6 +1288,7 @@ function renderProjects(){
       '<h3><button type="button" class="project-file-link" data-project-open="'+esc(project.id)+'">'+esc(project.name)+'</button></h3><p>'+esc(project.description||'Sin descripción')+'</p>'+
       '<div class="project-meta"><span><i data-lucide="building-2"></i>'+esc(client?.business_name||'Proyecto interno')+'</span><span><i data-lucide="user-round"></i>'+esc(ownerName(project.owner_id))+'</span><span><i data-lucide="calendar"></i>'+fmtDate(project.due_date)+'</span></div>'+
       '<div class="progress-copy"><span>Avance</span><b>'+progress+'%</b></div><div class="progress-track"><i style="width:'+progress+'%"></i></div>'+
+      '<button type="button" class="btn btn-primary project-enter" data-enter-project="'+esc(project.id)+'">Abrir proyecto<i data-lucide="arrow-right"></i></button>'+
       '<div class="fin-actions">'+
       (currentMembership?.role==='owner'&&canViewFinance()?'<button class="mini-btn" data-performance-open="'+esc(project.id)+'"><i data-lucide="chart-no-axes-combined"></i>Ver rentabilidad</button>':'')+
       (hasPermission('projects.write')?'<button class="mini-btn project-progress-btn" data-project-progress="'+project.id+'"><i data-lucide="gauge"></i>Actualizar avance</button>':'')+'</div></article>';
@@ -1628,6 +1638,17 @@ function openAction(type,prospectId=null){
   if(type==='task'){
     $('actionBody').innerHTML='<form class="action-form" id="actionForm"><label>Prospecto<select name="prospect_id"><option value="">Sin prospecto</option>'+prospectSelect(prospectId,true)+'</select></label><label>Título<input name="title" required></label><label>Descripción<textarea name="description" rows="3"></textarea></label><label>Asignar a<select name="assigned_to">'+ownerOptions(currentProfile?.id)+'</select></label><label>Prioridad<select name="priority"><option>baja</option><option selected>media</option><option>alta</option><option>urgente</option></select></label><label>Vencimiento<input name="due_at" type="datetime-local"></label><div class="form-actions"><button type="button" class="btn btn-secondary" data-close="actionModal">Cancelar</button><button class="btn btn-primary">Crear tarea</button></div></form>';
     if(prospectId) $('actionForm').elements.prospect_id.value=prospectId;
+    if(hasPermission('projects.view')&&viewAllowed(window.SC_APP,'projects')){
+      const available=data.projects.filter(row=>row.organization_id===activeOrganizationId()&&row.status!=='cancelled');
+      const picker=document.createElement('label');
+      picker.textContent='Proyecto';
+      const select=document.createElement('select');
+      select.name='project_id';
+      select.add(new Option('Sin proyecto',''));
+      for(const row of available)select.add(new Option(row.name,row.id));
+      picker.append(select);
+      $('actionForm').prepend(picker);
+    }
     $('actionForm').elements.priority.value=data.industry?.task_priority||'media';
     $('actionForm').onsubmit=e=>submitTask(e);
   }
@@ -1947,9 +1968,15 @@ async function submitMeeting(e,fixedId){
 }
 async function submitTask(e){
   e.preventDefault();if(!ensureWriteAccess('tasks.write'))return;const f=new FormData(e.target);
+  const project=projectById(f.get('project_id'));
+  if(f.get('project_id')&&(!hasPermission('projects.view')||!viewAllowed(window.SC_APP,'projects')||
+      project?.organization_id!==activeOrganizationId()||project.status==='cancelled')){
+    notify('Revisá el proyecto y los permisos de la empresa activa.');return;
+  }
   const due=f.get('due_at');
   const payload={organization_id:activeOrganizationId(),prospect_id:f.get('prospect_id')||null,assigned_to:f.get('assigned_to')||null,created_by:currentProfile.id,title:f.get('title'),description:f.get('description')||null,priority:f.get('priority'),status:'pendiente',due_at:due?new Date(due).toISOString():null};
-  if(mode==='supabase'){const {error}=await supabase.from('tasks').insert(payload);if(error){notify(error.message);return}await loadRemoteData()}
+  if(project)payload.project_id=project.id;
+  if(mode==='supabase'){const {error}=await supabase.from('tasks').insert(payload);if(error){notify('No se pudo crear la tarea. Revisá el proyecto y los permisos.');return}await loadRemoteData()}
   else{data.tasks.unshift({id:uuid(),...payload,created_at:new Date().toISOString()});saveDemo()}
   closeModal('actionModal');notify('Tarea creada');
 }
@@ -2491,6 +2518,9 @@ window.SC_APP={
 };
 
 const help=setupHelp(window.SC_APP,()=>!requiresPasswordChange()&&!$('appShell').hidden,isoDate);
+setupProjectSpace(window.SC_APP,{mountExecution,ownerOptions,ownerName,isoDate,viewAllowed,
+  ready:()=>!requiresPasswordChange()&&!$('appShell').hidden,statusNames:PROJECT_STATUS_LABELS,lucideRefresh});
+window.addEventListener('sc:workspace',()=>applyBrand(activeOrganization));
 init().catch(()=>{
   $('appShell').hidden=true;
   $('authShell').hidden=true;

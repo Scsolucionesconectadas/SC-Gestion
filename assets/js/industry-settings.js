@@ -27,6 +27,34 @@ const fields={
   purchases:[['purchase_days','Plazo de entrega (días)',0,0,365],['purchase_offers','Ofertas mínimas para aprobar',1,1,5]]
 };
 const names = keys=>keys.map(key=>catalog[key].title).join(', ');
+const fieldNotes={
+  contact_city:'Se propone al crear un cliente o una oportunidad. Podés editarla en cada ficha.',
+  meeting_minutes:'Reserva inicial del calendario, en minutos.',
+  task_priority:'Prioridad propuesta al crear una tarea. Las tareas existentes conservan la suya.',
+  project_priority:'Orden de atención sugerido para los proyectos nuevos.',
+  margin_goal:'Porcentaje de la venta que esperás conservar después de los costos. No modifica los precios.',
+  ticket_priority:'Urgencia sugerida al abrir un ticket.',
+  usage_notice:'Umbral de aviso. Con 80 % en una bolsa de 10 h, se avisa desde las 8 h consumidas.',
+  document_category:'Clasificación que se ofrece al subir un documento.',
+  mail_signature:'Se agrega al preparar un borrador. No envía ningún correo.',
+  payment_days:'Días entre emisión y vencimiento. Dejalo vacío para elegir la fecha manualmente.',
+  renewal_notice:'Cantidad de días de anticipación para destacar un abono próximo a renovarse.',
+  report_limit:'Cantidad máxima de rubros en el gráfico. El resto de los registros se conserva.',
+  agenda_minutes:'Tiempo reservado por defecto para una cita, en minutos.',
+  agenda_days:'Días habituales en los que se aceptan reservas.',
+  agenda_open:'Inicio de atención en hora local. Por ejemplo, 9 significa 09:00.',
+  agenda_close:'Fin del horario de atención. El valor 24 indica el final del día.',
+  agenda_people:'Armá la lista de profesionales disponibles para asignar turnos.',
+  agenda_rooms:'Incluí consultorios, cabinas o equipos que no pueden reservarse dos veces.',
+  orders_minutes:'Estimación inicial de trabajo por orden, en minutos.',
+  order_review:'Define cuándo debe intervenir el cliente antes de continuar.',
+  stock_depot:'Lugar sugerido para el ingreso de mercadería.',
+  stock_minimum:'Unidades que disparan la alerta de reposición al llegar al mínimo.',
+  sales_quantity:'Cantidad de unidades que se propone al agregar una venta.',
+  pos_register:'Identifica el puesto de cobro del turno.',
+  purchase_days:'Días previstos desde el pedido hasta la recepción.',
+  purchase_offers:'Cotizaciones requeridas antes de aprobar una compra.'
+};
 const icon = name=>`<i data-lucide="${name}" aria-hidden="true"></i>`;
 
 export function mountIndustrySettings(app,root) {
@@ -153,7 +181,8 @@ export function mountIndustrySettings(app,root) {
         <div class="module-footer"><small>${checked?'Activo':included?'Inactivo':'No incluido'}</small>
         ${included?`<button type="button" data-config="${key}" aria-label="Configurar ${item.title}" aria-controls="settings-${key}" aria-expanded="${open.has(key)}">${icon('sliders-horizontal')}Configurar</button>`:''}</div>
         ${included?`<div class="module-fields" id="settings-${key}" ${open.has(key)?'':'hidden'}>
-          ${(fields[key]||[]).map(inputField).join('')}
+          ${(fields[key]||[]).map(field=>inputField(field)+(fieldNotes[field[0]]?
+            `<details class="field-note"><summary>¿Cómo se usa?</summary>${fieldNotes[field[0]]}</details>`:'')).join('')}
           ${key==='reports'&&checked&&app.currentMembership.role==='owner'?'<button type="button" class="btn btn-secondary" data-report-rules>Reglas de informes ↗</button>':''}
           ${item.tab?`<button type="button" class="btn btn-secondary" data-settings-link="${item.tab}">${({commercial:'Plantillas y condiciones',staff:'Puestos y jornadas',integrations:'Conexión de agentes'})[item.tab]} ↗</button>`:''}
           ${key==='purchases'&&saved.purchases_enabled!==false?'<button type="button" class="btn btn-secondary" data-limits>Límites de aprobación ↗</button>':''}

@@ -49,8 +49,8 @@ export function workflow(key,profile={},stages=[]){
       ['Comprobá el envío','Enviá solo con autorización y revisá el estado.']
     ],
     projects:[
-      ['Acordá el alcance','Verificá cliente y fecha objetivo.'],
-      ['Definí hitos','Separá las entregas y asigná responsables.'],
+      ['Acordá el alcance','Abrí el proyecto y verificá cliente, responsable y fecha de entrega. El porcentaje de avance lo informa el equipo.'],
+      ['Definí hitos','En Tareas asigná responsables y plazos. En Seguimiento definí hitos. Historial reúne los movimientos con fecha.'],
       ['Registrá horas','Asociá el parte al hito y, si corresponde, al ticket. Solo las horas aprobadas se valorizan.'],
       ['Cerrá la entrega','Revisá pendientes. El propietario puede comparar presupuesto, costos y cobros desde Ver rentabilidad.']
     ],

@@ -451,9 +451,7 @@ function saveDemoProposal(){
   app.saveDemo();
 }
 
-async function imageAsPng(path){
-  return await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>{const canvas=document.createElement('canvas');canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;canvas.getContext('2d').drawImage(image,0,0);resolve({data:canvas.toDataURL('image/png'),ratio:image.naturalWidth/image.naturalHeight})};image.onerror=reject;image.src=path});
-}
+import {pdfLogo,placeLogo,accent as brandAccent} from './brand.js?v=20261214x';
 
 function pdfText(doc,text,x,y,maxWidth,lineHeight=4){
   const lines=doc.splitTextToSize(String(text||''),maxWidth);doc.text(lines,x,y);return y+lines.length*lineHeight;
@@ -469,10 +467,9 @@ async function generatePdf(id){
   const brand=org.name||'Empresa';
   const contact=[org.contact_email,org.phone].filter(Boolean).join(' · ');
   const website=sc?'scsolucionesconectadas.com.ar':'';
-  const accent=/^#[0-9a-f]{6}$/i.test(org.brand_color)?org.brand_color:'#075eba';
+  const accent=brandAccent(org.brand_color);
   const fit=(text,max)=>doc.splitTextToSize(text,max)[0]||'';
-  let logo=null;
-  if(sc)try{logo=await imageAsPng('./assets/img/sc-isotipo-color.webp')}catch{}
+  const logo=await pdfLogo(org);
   if(app.activeOrganization?.id!==org.id||!app.hasPermission('quotes.view'))return;
 
   const drawLogo=(x,top,width)=>{
@@ -481,8 +478,7 @@ async function generatePdf(id){
       doc.setFont('helvetica','bold');doc.setFontSize(width*.75);doc.setTextColor(255,255,255);
       doc.text(app.format.initials(brand).slice(0,2),x+width/2,top+width*.42,{align:'center'});return;
     }
-    const height=width/logo.ratio;
-    doc.addImage(logo.data,'PNG',x,top,width,height);
+    placeLogo(doc,logo,x,top,width,width*.62);
   };
   const drawHeader=()=>{
     drawLogo(16,11,18);

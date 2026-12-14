@@ -1,5 +1,10 @@
 # Comandos y Runbook
 
+## 2026-12-14 - Bloque 14.1
+
+- `npx playwright test tests/workbench.spec.js tests/session-employees.spec.js tests/context-help.spec.js` valida acceso al menú, preferencias, cambio de empresa, permiso y tarea vinculada. `npm run lint` y `npm test` cubren la regresión.
+- En `/?sandbox=services&view=projects` abrir un proyecto, crear una tarea, completarla, ir a Historial y recargar. Probar Seguimiento y volver a Proyectos. En Configuración → Empresa guardar una imagen ficticia, verificar el menú y cambiar de rubro de prueba. No usar datos reales.
+
 ## 2026-12-14 - Bloque 14
 
 Ejecutar `npx playwright test tests/pilots.spec.js` para los recorridos y las pruebas de permisos. Usar `npm test` para la regresión, `npm run lint` y `node --test tests/sc-copy.test.mjs` para las validaciones adicionales.
