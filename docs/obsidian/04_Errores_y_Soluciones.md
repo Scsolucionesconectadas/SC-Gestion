@@ -1,5 +1,22 @@
 # Errores y Soluciones
 
+## 2026-12-14 - Bloque 14.4
+
+**Síntoma**
+Cliente 360 podía omitir contactos cuando la propuesta se vinculaba a un cliente existente sin proyecto. Además, el nuevo filtro de presupuestos podía guardarse localmente pero el servidor no admitía su clave.
+
+**Causa**
+La oportunidad se buscaba por la ficha de origen o por un proyecto. La lista de campos de `save_pipeline_view` no contemplaba `sales`.
+
+**Solución aplicada**
+Recuperar las oportunidades mediante sus propuestas convertidas y validar el nuevo filtro con cinco valores admitidos. Mantener las vistas anteriores.
+
+**Cómo evitarlo**
+Probar la conversión sin proyecto y el guardado de vistas en la interfaz y en PostgreSQL.
+
+**Archivos relacionados**
+- `assets/js/customer360.js`, `assets/js/sales-history.js`, `tests/sales-history.spec.js`, `tests/sql/sales-history.sql`.
+
 ## 2026-12-14 - Bloque 14.2
 
 **Síntoma**

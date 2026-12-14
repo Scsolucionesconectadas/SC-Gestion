@@ -1,15 +1,17 @@
 import {allowed} from './industries.js';
 import {viewAllowed} from './module-store.js?v=20261214k';
 import {serviceRules,deliveryLabels,reportReady} from './service-rules.js?v=20261214z';
-import {mentionPicker,mentionedUsers} from './task-collaboration.js?v=20261214z';
+import {mentionPicker,mentionedUsers} from './task-collaboration.js?v=20261214za';
 import {checkFile,demoBlob,download} from './task-files.js?v=20261214z';
 
-const relation={orders:'job_id',projects:'project_id',support:'ticket_id'};
+const relation={clients:'client_id',prospects:'prospect_id',proposals:'proposal_id',orders:'job_id',projects:'project_id',support:'ticket_id'};
 const bucket='work-evidence';
 function access(app,area,target,write){
   if(!app.currentUser||app.activeOrganization?.id!==target.organization_id)return false;
   if(area==='orders')return allowed(app,area,write?'write':'view')&&target.kind==='orders'&&
     (!write||!['done','cancelled'].includes(target.status));
+  const sales={clients:'clients',prospects:'crm',proposals:'quotes'}[area];
+  if(sales)return app.hasPermission(sales+'.view')&&(!write||app.hasPermission(sales+'.write')&&!target.merged_into_id);
   if(!viewAllowed(app,area))return false;
   if(area==='projects')return !write||(app.hasPermission('projects.write')&&target.status!=='cancelled');
   return area==='support'&&(!write||(app.hasPermission('tasks.write')&&target.status!=='resolved'));

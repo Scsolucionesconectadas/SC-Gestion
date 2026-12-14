@@ -31,6 +31,7 @@
   <link rel="stylesheet" href="./assets/css/workbench.css?v=20261214x">
   <link rel="stylesheet" href="./assets/css/collaboration.css?v=20261214y">
   <link rel="stylesheet" href="./assets/css/work-records.css?v=20261214z">
+  <link rel="stylesheet" href="./assets/css/sales-history.css?v=20261214za">
   <script src="https://unpkg.com/lucide@1.48.0/dist/umd/lucide.js" defer></script>
   <script src="./assets/js/config.js"></script>
 </head>
@@ -320,6 +321,7 @@
             <label class="pipeline-toggle"><input id="pipelineHideEmpty" type="checkbox"><span>Ocultar vacías</span></label>
           </div>
         </div>
+        <div class="sales-filters" id="pipelineSales" role="group" aria-label="Presupuestos de oportunidades" hidden></div>
         <div class="pipeline-context"><span class="section-note" id="pipelineHint"></span><strong id="pipelineResultCount" role="status"></strong></div>
         <div class="kanban" id="kanban"></div>
         <div id="pipelineReport" hidden></div>
@@ -376,6 +378,7 @@
           <select id="followDate" aria-label="Fecha de seguimiento"><option value="">Todas las fechas</option><option value="overdue">Vencidos</option><option value="today">Hoy</option><option value="week">Próximos 7 días</option><option value="later">Más adelante</option><option value="none">Sin fecha</option></select>
           <span id="followCount" role="status"></span>
         </div>
+        <div class="sales-filters" id="followSales" role="group" aria-label="Presupuestos de seguimientos" hidden></div>
         <div class="followup-grid" id="followupGroups"></div>
       </section>
 
@@ -584,10 +587,10 @@
 
   <div class="toast" id="toast" hidden></div>
 
-  <script type="module" src="./assets/js/app.js?v=20261214z"></script>
-  <script type="module" src="./assets/js/workspace.js?v=20261214z"></script>
-  <script type="module" src="./assets/js/quotes.js?v=20261214x"></script>
+  <script type="module" src="./assets/js/app.js?v=20261214za"></script>
+  <script type="module" src="./assets/js/workspace.js?v=20261214za"></script>
+  <script type="module" src="./assets/js/quotes.js?v=20261214za"></script>
   <script type="module" src="./assets/js/conversion.js?v=20261214p"></script>
-  <script type="module" src="./assets/js/customer360.js?v=20261214u"></script>
+  <script type="module" src="./assets/js/customer360.js?v=20261214za"></script>
 </body>
 </html>

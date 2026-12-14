@@ -1,3 +1,5 @@
+import {openSales,alertDays} from './sales-history.js?v=20261214za';
+import {prepareSalesMail} from './sales-mail.js?v=20261214za';
 import {mountServiceRules} from './service-rules.js?v=20261214z';
 import {setupIdentity,applyBrand,pdfLogo,placeLogo} from './brand.js?v=20261214y';
 import {setupCollaboration,mentionedUsers} from './task-collaboration.js?v=20261214z';
@@ -110,7 +112,7 @@ function renderCommunications(){
   const relation=row=>{
     if(row.related_type==='proposal'&&app.hasPermission('quotes.view')){
       const quote=app.data.proposals.find(q=>q.id===row.related_id&&q.organization_id===app.activeOrganization?.id);
-      if(quote)return (quote.document_code||'Propuesta')+' · v'+(quote.version||1);
+      if(quote)return (quote.document_code||'Propuesta')+' · v'+(row.quote_version||quote.version||1);
     }
     return relations[row.related_type]||app.format.labelFrom(row.related_type||'general');
   };
@@ -120,9 +122,11 @@ function renderCommunications(){
   $('emailCount').textContent=rows.length+' correos';
   const counts={sent:rows.filter(row=>row.status==='sent').length,queued:rows.filter(row=>row.status==='queued').length,failed:rows.filter(row=>row.status==='failed').length};
   $('communicationKpis').innerHTML=[['Enviados',counts.sent,'send','Aceptados para envío'],['En cola',counts.queued,'clock-3','Pendientes del proveedor'],['Con error',counts.failed,'circle-alert','Requieren revisión']].map(item=>'<article class="kpi"><div class="kpi-top"><span class="kpi-label">'+item[0]+'</span><span class="kpi-icon"><i data-lucide="'+item[2]+'"></i></span></div><strong>'+item[1]+'</strong><small>'+item[3]+'</small></article>').join('');
-  const rowMarkup=row=>'<tr><td><span class="row-main"><b>'+esc((row.to_addresses||[]).join(', '))+'</b><small>'+esc((row.cc_addresses||[]).join(', '))+'</small></span></td><td>'+esc(row.subject)+'</td><td>'+esc(relation(row))+'</td><td><span class="status-pill '+emailStatusClass(row.status)+'">'+esc(emailStatus(row.status))+'</span></td><td>'+app.format.fmtDateTime(row.sent_at||row.scheduled_at||row.created_at)+'</td></tr>';
+  const salesLink=row=>row.related_type==='proposal'&&app.hasPermission('quotes.view')&&app.data.proposals.some(q=>q.id===row.related_id&&q.organization_id===app.activeOrganization?.id)
+    ?'<button type="button" class="mini-btn" data-sales="proposals" data-record="'+esc(row.related_id)+'">'+esc(relation(row))+' · '+(row.attachment_paths?.length||0)+' PDF</button>':esc(relation(row));
+  const rowMarkup=row=>'<tr><td><span class="row-main"><b>'+esc((row.to_addresses||[]).join(', '))+'</b><small>'+esc((row.cc_addresses||[]).join(', '))+'</small></span></td><td>'+esc(row.subject)+'</td><td>'+salesLink(row)+'</td><td><span class="status-pill '+emailStatusClass(row.status)+'">'+esc(emailStatus(row.status))+'</span></td><td>'+app.format.fmtDateTime(row.sent_at||row.scheduled_at||row.created_at)+'</td></tr>';
   $('emailRows').innerHTML=rows.length?rows.map(rowMarkup).join(''):'<tr><td colspan="5"><div class="empty-module"><i data-lucide="mail"></i><strong>Sin comunicaciones para esta selección</strong><span>Revisá los filtros o prepará un correo.</span></div></td></tr>';
-  $('mobileEmails').innerHTML=rows.length?rows.map(row=>'<article class="mobile-card"><div class="mobile-card-top"><b>'+esc(row.subject)+'</b><span class="status-pill '+emailStatusClass(row.status)+'">'+esc(emailStatus(row.status))+'</span></div><p>'+esc((row.to_addresses||[]).join(', '))+'</p><small>'+esc(relation(row))+' · '+app.format.fmtDateTime(row.sent_at||row.created_at)+'</small></article>').join(''):'<div class="empty-module">Sin comunicaciones todavía.</div>';
+  $('mobileEmails').innerHTML=rows.length?rows.map(row=>'<article class="mobile-card"><div class="mobile-card-top"><b>'+esc(row.subject)+'</b><span class="status-pill '+emailStatusClass(row.status)+'">'+esc(emailStatus(row.status))+'</span></div><p>'+esc((row.to_addresses||[]).join(', '))+'</p><small>'+salesLink(row)+' · '+app.format.fmtDateTime(row.sent_at||row.created_at)+'</small></article>').join(''):'<div class="empty-module">Sin comunicaciones todavía.</div>';
 }
 const emailStatus=status=>({draft:'Borrador',queued:'En cola',sent:'Enviado',failed:'Falló',cancelled:'Cancelado'})[status]||status;
 const emailStatusClass=status=>({sent:'status-green',queued:'status-amber',failed:'status-red',draft:'status-gray',cancelled:'status-red'})[status]||'status-gray';
@@ -201,7 +205,7 @@ function commercialSettings(){
   const option=(value,label,current)=>'<option value="'+value+'" '+(String(value)===String(current)?'selected':'')+'>'+label+'</option>';
   return '<form id="commercialSettingsForm" class="settings-control-form">'+pipelineStageEditor()+
     '<section class="settings-control-section"><div class="settings-section-head"><span class="settings-icon"><i data-lucide="columns-3"></i></span><div><h3>Pipeline comercial</h3><p>Controlá cuánto muestra el tablero y cuándo una oportunidad necesita atención.</p></div></div><div class="settings-control-grid"><label>Vista inicial<select name="pipeline_layout">'+option('board','Tablero',layout(pipeline.layout))+option('list','Lista',pipeline.layout)+option('forecast','Pronóstico',pipeline.layout)+'</select><small>La vista personal predeterminada tiene prioridad al entrar.</small></label><label>Tarjetas visibles por etapa<select name="pipeline_card_limit">'+option(10,'10 tarjetas',pipeline.card_limit)+option(25,'25 tarjetas',pipeline.card_limit)+option(50,'50 tarjetas',pipeline.card_limit)+option('all','Sin límite',pipeline.card_limit)+'</select></label><label>Días en la misma etapa<input name="pipeline_stale_days" type="number" min="1" max="365" value="'+esc(pipeline.stale_days)+'" required></label><label class="settings-switch-row full"><span><b>Ocultar etapas vacías</b><small>Usar un tablero más compacto cuando no hay negocios en una etapa.</small></span><span class="toggle-field"><input name="pipeline_hide_empty" type="checkbox" '+(pipeline.hide_empty?'checked':'')+'><span></span></span></label></div></section>'+
-    '<section class="settings-control-section"><div class="settings-section-head"><span class="settings-icon"><i data-lucide="file-spreadsheet"></i></span><div><h3>Presupuestos y documentos</h3><p>Valores iniciales para nuevas propuestas; cada presupuesto puede ajustarlos.</p></div></div><div class="settings-control-grid"><label>Prefijo documental<input name="quote_document_prefix" maxlength="10" pattern="[A-Za-z0-9-]{2,10}" value="'+esc(quotes.document_prefix)+'" required></label><label>Vigencia predeterminada<select name="quote_validity_days">'+option(7,'7 días',quotes.validity_days)+option(15,'15 días',quotes.validity_days)+option(30,'30 días',quotes.validity_days)+option(45,'45 días',quotes.validity_days)+'</select></label><label>Impuesto predeterminado %<input name="quote_tax_percent" type="number" min="0" max="100" step="0.01" value="'+esc(quotes.tax_percent)+'" required></label><label>Margen inicial %<input name="quote_margin_percent" type="number" min="0" max="1000" step="0.01" value="'+esc(quotes.margin_percent)+'" required></label><label>Plazo inicial (semanas)<input name="quote_delivery_weeks" type="number" min="1" max="520" value="'+esc(quotes.delivery_weeks)+'" required></label><label class="full">Condición de pago inicial<textarea name="quote_payment_terms" rows="3" maxlength="500" required>'+esc(quotes.payment_terms)+'</textarea></label></div></section>'+
+    '<section class="settings-control-section"><div class="settings-section-head"><span class="settings-icon"><i data-lucide="file-spreadsheet"></i></span><div><h3>Presupuestos y documentos</h3><p>Los valores iniciales se pueden ajustar al crear un presupuesto.</p></div></div><div class="settings-control-grid"><label>Alertar antes del vencimiento (días)<input type="number" min="1" max="60" name="quote_alert_days" required value="'+alertDays(app.activeOrganization)+'"><small>Se usa en Pipeline, Seguimientos y Presupuestos.</small></label><label class="sales-check"><input type="checkbox" name="quote_annexes" '+(quotes.allow_annexes!==false?'checked':'')+'>Permitir hasta dos anexos PDF en correos de presupuestos</label><label>Prefijo documental<input name="quote_document_prefix" maxlength="10" pattern="[A-Za-z0-9-]{2,10}" value="'+esc(quotes.document_prefix)+'" required></label><label>Vigencia predeterminada<select name="quote_validity_days">'+option(7,'7 días',quotes.validity_days)+option(15,'15 días',quotes.validity_days)+option(30,'30 días',quotes.validity_days)+option(45,'45 días',quotes.validity_days)+'</select></label><label>Impuesto predeterminado %<input name="quote_tax_percent" type="number" min="0" max="100" step="0.01" value="'+esc(quotes.tax_percent)+'" required></label><label>Margen inicial %<input name="quote_margin_percent" type="number" min="0" max="1000" step="0.01" value="'+esc(quotes.margin_percent)+'" required></label><label>Plazo inicial (semanas)<input name="quote_delivery_weeks" type="number" min="1" max="520" value="'+esc(quotes.delivery_weeks)+'" required></label><label class="full">Condición de pago inicial<textarea name="quote_payment_terms" rows="3" maxlength="500" required>'+esc(quotes.payment_terms)+'</textarea></label></div></section>'+
     '<section class="settings-control-section settings-governance"><div class="settings-section-head"><span class="settings-icon"><i data-lucide="shield-check"></i></span><div><h3>Reglas de gobierno</h3><p>Controles permanentes que protegen el proceso comercial.</p></div></div><div class="governance-list"><div><i data-lucide="badge-check"></i><span><b>Aprobación antes de enviar</b><small>Solo propietarios y administradores autorizados pueden aprobar.</small></span><span class="status-pill status-green">Activa</span></div><div><i data-lucide="lock-keyhole"></i><span><b>Documentos cerrados inmutables</b><small>Las correcciones se realizan mediante una nueva versión.</small></span><span class="status-pill status-green">Activa</span></div><div><i data-lucide="calculator"></i><span><b>Totales calculados en servidor</b><small>Costos, descuentos e impuestos no dependen del navegador.</small></span><span class="status-pill status-green">Activa</span></div></div></section>'+
     '<div class="form-actions settings-save-bar"><button class="btn btn-primary" type="submit"><i data-lucide="save"></i>Guardar configuración comercial</button></div></form>';
 }
@@ -353,7 +357,7 @@ async function saveCommercialSettings(event){
   const previous=app.activeOrganization?.settings||{};
   const settings={...previous,
     pipeline:{...(previous.pipeline||{}),layout:layout(values.pipeline_layout),card_limit:values.pipeline_card_limit==='all'?'all':Number(values.pipeline_card_limit),hide_empty:values.pipeline_hide_empty==='on',stale_days:Number(values.pipeline_stale_days)},
-    quotes:{...(previous.quotes||{}),document_prefix:prefix,validity_days:Number(values.quote_validity_days),tax_percent:Number(values.quote_tax_percent),margin_percent:Number(values.quote_margin_percent),delivery_weeks:Number(values.quote_delivery_weeks),payment_terms:values.quote_payment_terms.trim()}
+    quotes:{...(previous.quotes||{}),alert_days:Number(values.quote_alert_days),allow_annexes:values.quote_annexes==='on',document_prefix:prefix,validity_days:Number(values.quote_validity_days),tax_percent:Number(values.quote_tax_percent),margin_percent:Number(values.quote_margin_percent),delivery_weeks:Number(values.quote_delivery_weeks),payment_terms:values.quote_payment_terms.trim()}
   };
   if(app.mode==='demo'){
     app.activeOrganization.settings=settings;app.currentMembership.organizations=app.activeOrganization;app.data.organizationSettings=settings;app.saveDemo();app.applyPipelinePreferences();renderSettings();window.dispatchEvent(new CustomEvent('sc:workspace',{detail:{reason:'organization-settings'}}));app.notify('Configuración comercial guardada en la demo');return;
@@ -528,9 +532,7 @@ function openCommercialMail(kind,id){
   form.elements.subject.value=subject.slice(0,240);
   if(quote){
     form.elements.body.value='Hola'+(contact.contact_name?' '+contact.contact_name:'')+',\n\n¿Pudiste revisar la propuesta '+(quote.project_name||quote.title)+'? Quedo a disposición para resolver tus dudas.'+form.elements.body.value;
-    const info=document.createElement('p');
-    info.className='module-form-note full-field';info.textContent='Correo de seguimiento vinculado al presupuesto. El PDF se descarga por separado.';
-    form.prepend(info);
+    form.prepareQuote=prepareSalesMail(app,form,quote);
   }
 }
 function openEmailComposer({invoiceId=null,attachmentPath=null,kind=null,id=null}={}){
@@ -551,22 +553,25 @@ async function saveEmail(event,{org,kind,id}){
     (kind&&!commercialRecipient(kind,id)))return app.notify('Revisá el acceso y la empresa activa antes de guardar.');
   const recipients=parseEmails(values.get('to'));if(!recipients.length||recipients.some(address=>!/^\S+@\S+\.\S+$/.test(address)))return app.notify('Revisá los destinatarios.');
   const message={organization_id:app.activeOrganization.id,created_by:app.currentUser.id,to_addresses:recipients,cc_addresses:[],subject:values.get('subject').trim(),html_body:esc(values.get('body')).replace(/\n/g,'<br>'),text_body:values.get('body').trim(),attachment_paths:values.get('attachment_path')?[values.get('attachment_path')]:[],related_type:values.get('invoice_id')?'invoice':kind||'general',related_id:values.get('invoice_id')||id||null,status:intent==='send'?'queued':'draft'};
-  if(app.mode==='demo'){message.id=crypto.randomUUID();message.created_at=new Date().toISOString();if(intent==='send'){message.status='sent';message.sent_at=new Date().toISOString()}app.data.emailMessages.unshift(message);app.closeModal('actionModal');app.saveDemo();app.notify(intent==='send'?'Correo simulado enviado':'Borrador guardado');return}
-  form.dataset.busy='yes';
+  form.dataset.busy='yes';form.inert=true;
   try{
+    if(kind==='proposal'&&(!form.prepareQuote||!await form.prepareQuote(message,intent==='send')))return;
+    if(org!==app.activeOrganization?.id||message.created_by!==app.currentUser?.id||!form.isConnected||form.closest('[hidden]'))return;
+    if(app.mode==='demo'){message.id??=crypto.randomUUID();message.created_at=new Date().toISOString();if(intent==='send'){message.status='sent';message.sent_at=new Date().toISOString()}app.data.emailMessages.unshift(message);app.closeModal('actionModal');app.saveDemo();app.notify(intent==='send'?'Correo simulado enviado':'Borrador guardado');return}
     const {data:created,error}=await app.supabase.from('email_messages').insert(message).select('*').single();
     if(error)return app.notify('No se pudo guardar el correo. Revisá tus permisos.');
-    if(org!==app.activeOrganization.id)return;
-  if(intent==='send'){
-    const {error:sendError}=await app.supabase.functions.invoke('communications',{body:{action:'send',message_id:created.id}});
-    if(sendError){
-      if(form.isConnected)app.closeModal('actionModal');
-      await app.reload();return app.notify('No pudimos confirmar el envío. Revisá Comunicaciones antes de volver a intentarlo.');
+    if(org!==app.activeOrganization?.id||message.created_by!==app.currentUser?.id)return;
+    if(intent==='send'){
+      const {error:sendError}=await app.supabase.functions.invoke('communications',{body:{action:'send',message_id:created.id}});
+      if(sendError){
+        if(form.isConnected)app.closeModal('actionModal');
+        await app.reload();return app.notify('No pudimos confirmar el envío. Revisá Comunicaciones antes de volver a intentarlo.');
+      }
     }
-  }
-  if(form.isConnected)app.closeModal('actionModal');
-  await app.reload();app.notify(intent==='send'?'Correo enviado':'Borrador guardado');
-  }finally{delete form.dataset.busy}
+    if(form.isConnected)app.closeModal('actionModal');
+    await app.reload();app.notify(intent==='send'?'Correo enviado':'Borrador guardado');
+  }catch{app.notify('No pudimos confirmar la operación. Revisá Comunicaciones antes de volver a intentar.')}
+  finally{delete form.dataset.busy;form.inert=false}
 }
 
 async function invoiceEmail(invoiceId){
@@ -612,6 +617,7 @@ async function markNotification(id,entity){
   closePopovers();
   if(item.organization_id!==app.activeOrganization?.id||item.user_id!==app.currentUser?.id||!item.entity_id)return;
   const target=item.entity_id;
+  if(['prospects','clients','proposals'].includes(entity))openSales(app,entity,target,'team');
   if(entity==='task'){
     app.setView('tasks');
     if(app.activeView==='tasks')openTaskDetail(target);
@@ -764,6 +770,8 @@ function bind(){
     if(!event.target.closest('.popover-wrap'))closePopovers();
     const quick=event.target.closest('[data-quick-create]');if(quick){closePopovers();const type=quick.dataset.quickCreate;if(type==='prospect')$('newProspectBtn').click();else if(type==='budget')window.dispatchEvent(new CustomEvent('sc:quote:new'));else if(type==='email')openEmailComposer();else app.openAction(type);return}
     const userAction=event.target.closest('[data-user-action]')?.dataset.userAction;if(userAction){closePopovers();if(userAction==='profile')app.openAction('profile');if(userAction==='security')app.openSecurityCenter();if(userAction==='notifications'){settingsTab='notifications';app.setView('settings')}if(userAction==='settings')app.setView('settings');if(userAction==='logout')$('logoutBtn').click();return}
+    const sales=event.target.closest('[data-sales]');
+    if(sales){openSales(app,sales.dataset.sales,sales.dataset.record);return}
     const notification=event.target.closest('[data-notification]');if(notification){markNotification(notification.dataset.notification,notification.dataset.entity);return}
     const taskButton=event.target.closest('[data-task-open]');if(taskButton){openTaskDetail(taskButton.dataset.taskOpen);return}
     const watch=event.target.closest('[data-task-watch]');if(watch){toggleTaskWatch(watch.dataset.taskWatch);return}

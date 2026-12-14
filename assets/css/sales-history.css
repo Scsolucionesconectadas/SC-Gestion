@@ -1,0 +1,70 @@
+/* Commercial book, quote controls and record-scoped navigation. */
+.sales-filters:not([hidden]),.sales-scope{display:flex;flex-wrap:wrap;align-items:center;gap:7px;min-width:0;margin:12px 0}
+.sales-filters>span{font-size:.875rem;font-weight:650;color:var(--muted);margin-inline-end:6px}
+.sales-filters button,.sales-scope button,.sales-pick{
+  appearance:none;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--panel);
+  font:inherit;font-size:.875rem;line-height:1.4;font-weight:600;cursor:pointer;color:var(--ink);
+  display:inline-flex;align-items:center;gap:8px;min-height:38px;overflow-wrap:anywhere;
+  transition:border-color .15s,box-shadow .15s,background-color .15s,transform .15s
+}
+.sales-filters button b{font-size:.8125rem;font-variant-numeric:tabular-nums;color:var(--muted)}
+.sales-filters button[aria-pressed=true],.sales-scope button[aria-pressed=true]{
+  background:color-mix(in srgb,var(--company) 8%,var(--panel));border-color:var(--company);
+  color:var(--company);box-shadow:inset 0 -2px var(--company)
+}
+.sales-filters button[aria-pressed=true] b,.sales-scope [aria-pressed=true] small{color:inherit}
+:is(.sales-filters,.sales-package) :focus-visible,.sales-pick:focus-within{outline:2px solid var(--company);outline-offset:2px}
+.sales-file .work-body{padding-top:4px}
+.sales-confirm{width:min(560px,calc(100vw - 24px))}
+.sales-confirm .sales-text{white-space:pre-wrap;background:var(--work-tint);padding:14px;border-radius:10px;margin-block:10px}
+.sales-confirm ul{margin:6px 0 14px;padding-inline-start:20px}
+.sales-confirm .work-actions{justify-content:flex-end}
+.sales-file header{background:linear-gradient(105deg,var(--work-tint),var(--panel) 68%)}
+.sales-file header>div{min-width:0}
+.sales-file h2{max-height:20dvh;overflow:auto}
+.sales-file .work-tabs{position:sticky;top:0;z-index:1;box-shadow:0 -5px var(--panel)}
+.sales-scope{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));max-height:min(30dvh,200px);overflow:auto;padding:4px}
+.sales-scope button{flex-direction:column;gap:2px;text-align:left;align-items:start;min-height:100%}
+.sales-scope small{font-size:.78rem}
+.sales-file .sales-caption{padding-block:4px 12px}
+.sales-event,.sales-version{display:grid;min-width:0;gap:18px;align-items:baseline;border-top:1px solid var(--line);padding:15px 4px}
+.sales-event{grid-template-columns:162px minmax(0,1fr)}
+.sales-event>div{position:relative;padding-left:18px}
+.sales-event>div::before{content:"";position:absolute;width:8px;height:8px;border-radius:50%;top:7px;left:0;background:var(--company);box-shadow:0 0 0 4px var(--work-tint)}
+.sales-event>div small{font-weight:700;color:var(--company)}
+.sales-event time{display:block;color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
+.sales-version{grid-template-columns:minmax(0,1fr) minmax(0,.8fr)}
+.sales-version>div+div{display:grid;gap:8px;justify-items:end;text-align:right}
+.sales-version>small{grid-column:1/-1}
+.sales-version b{font-variant-numeric:tabular-nums}
+.sales-event button{margin:8px 5px 0 0}
+.sales-file .sales-empty{padding:24px;border:1px dashed var(--line);border-radius:10px}
+.sales-package{display:grid;grid-column:1/-1;gap:8px;background:color-mix(in srgb,var(--company) 5%,var(--panel));border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0;font-size:.9rem;overflow-wrap:anywhere}
+.sales-package :is(small,p){font-size:.855rem;color:var(--muted);line-height:1.55;margin:0}
+.sales-package [hidden],.sales-package p:empty{display:none!important}
+.sales-package [role=status]{color:var(--ink);border-inline-start:3px solid #d57418;padding-left:8px}
+#appShell .sales-check,.sales-package .sales-check,#commercialSettingsForm .sales-check{display:flex;align-items:center;flex-direction:row;gap:10px;white-space:normal;cursor:pointer}
+.sales-package .sales-check input,#commercialSettingsForm .sales-check input{width:19px;height:19px;min-height:19px;flex:none;accent-color:var(--company)}
+.sales-package [data-annexes]{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sales-package [data-annexes] :is(small,p){flex-basis:100%}
+.sales-package .sales-pick{position:relative;color:var(--company);overflow:hidden}
+.sales-package .sales-pick input[type=file]{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+@media (hover:hover){
+  .sales-filters button:hover,.sales-scope button:hover,.sales-pick:hover{border-color:var(--company);transform:translateY(-1px)}
+}
+@media (max-width:580px){
+  .sales-filters>span{flex-basis:100%}
+  .sales-filters button{min-height:42px;padding:7px 9px;flex:auto;justify-content:center}
+  .sales-file .work-tabs{position:static}
+  .sales-file .work-body{padding-inline:12px}
+  .sales-event,.sales-version{grid-template-columns:minmax(0,1fr);gap:7px}
+  .sales-event time{display:inline;margin-left:10px}
+  .sales-version>div+div{justify-items:start;text-align:left}
+}
+@media (prefers-reduced-motion:no-preference){
+  .sales-file[open],[data-sales-body]>.sales-event:first-child,.sales-package [data-annexes]:not([hidden]){animation:sales-enter .18s ease-out}
+  @keyframes sales-enter{from{opacity:0;transform:translateY(5px)}}
+}
+@media (prefers-reduced-motion:reduce){
+  .sales-filters button,.sales-scope button,.sales-pick{transform:none!important;transition:none}
+}

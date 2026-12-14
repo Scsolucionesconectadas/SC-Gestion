@@ -47,6 +47,6 @@ En **Equipo y archivos**, escribí el avance y usá @ para elegir a un integrant
 - Probar una orden con varios partes y dos reglas de entrega. Confirmar que una nota no habilite el cierre y que la vista externa excluya evidencias y conversaciones privadas.
 - Pendientes posteriores de este recorrido incluyen capacidad ajustada por ausencias, calendario de feriados y revisión de tipos de archivo del lado del servidor.
 
-## Próxima entrega
+## Continuación comercial
 
-El bloque 14.4 cubre oportunidades, pipeline, seguimiento, presupuestos, clientes y comunicaciones. La prioridad es conservar el historial de una oportunidad al convertirla en cliente, identificar la versión enviada y distinguir los anexos compartidos de las notas internas. Validar dos monedas y PDF de dos empresas. Ver [[20_Plan_Maestro_SC]] y [[22_Colaboracion_y_marca]].
+El bloque 14.4 está disponible en local. Ver [[24_Historial_comercial]] y [[20_Plan_Maestro_SC]].

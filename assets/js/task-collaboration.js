@@ -3,7 +3,7 @@ import {mountTaskFiles} from './task-files.js?v=20261214z';
 import {viewAllowed} from './module-store.js?v=20261214k';
 
 function recipients(app,area='tasks'){
-  const required={tasks:['tasks.view'],projects:['projects.view'],support:['clients.view','tasks.view'],orders:['orders.view','clients.view']}[area];
+  const required={clients:['clients.view'],prospects:['crm.view'],proposals:['quotes.view'],tasks:['tasks.view'],projects:['projects.view'],support:['clients.view','tasks.view'],orders:['orders.view','clients.view']}[area];
   const members=app.data.organizationMemberships.filter(m=>{
     if(m.active===false||m.organization_id&&m.organization_id!==app.activeOrganization.id)return false;
     if(m.role==='owner')return true;

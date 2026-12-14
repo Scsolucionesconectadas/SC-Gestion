@@ -1,6 +1,6 @@
 # Colaboración, identidad y próximas entregas
 
-Actualización del 14 de diciembre de 2026. El bloque 14.3 se puede probar en local. Ver [[23_Servicio_y_entregas]] para las reglas de cierre, la conversación interna y las respuestas que pueden llegar al cliente. La próxima ampliación es 14.4.
+Actualización del 14 de diciembre de 2026. Los bloques 14.3 y 14.4 se pueden probar en local. Ver [[23_Servicio_y_entregas]] y [[24_Historial_comercial]] para la conversación interna y los archivos que pueden llegar al cliente. La próxima ampliación es 14.5.
 
 ## 14.2 · Local · 14 de diciembre de 2026
 
@@ -28,7 +28,7 @@ Estado del código local. No se modificó el ERP publicado ni se conectó a una 
 | Orden | Alcance | Parámetros y prueba de salida |
 |---|---|---|
 | 14.3 local | Mesa de ayuda, órdenes y proyectos | Configuración, plazos, evidencias, notas y partes con PDF. Respuestas por confirmación. Validar archivos privados y portal en ensayo. |
-| 14.4 | Oportunidades, pipeline, seguimientos, presupuestos, clientes y comunicaciones | Etapas, monedas, vigencia, seguimiento y aprobaciones. Mantener el historial tras la conversión. Distinguir versiones y anexos enviados. Probar dos monedas y PDF de dos empresas. |
+| 14.4 local | Oportunidades, pipeline, seguimientos, presupuestos, clientes y comunicaciones | Historial tras la conversión, vigencia, revisión de anexos y versiones. Verificación local en ARS y USD. Probar permisos y envío real en ensayo autorizado. |
 | 14.5 | Agenda, inventario, ventas, caja y compras | Recursos, capacidad, depósitos, unidades y motivos de devolución. Respaldar entregas por movimiento. Probar dos operadores sin duplicar turnos ni stock. |
 | 14.6 | Administración, tesorería, abonos y personas | Tipos documentales y retención, aprobadores y lectura por expediente. Revisar saldos parciales, comprobantes internos, permisos de legajos y revocación de descargas. Mantener el piloto clínico separado. |
 | 14.7 | Reportes, Equipo, portal, agentes, configuración y SC Admin | Plan, rubro, permisos y ayuda contextual. Ajustes de marca por superficie, auditoría de formularios largos y revisión de tabletas y móviles. Validar que una URL directa no salte permisos y que un usuario de empresa no administre la plataforma. |

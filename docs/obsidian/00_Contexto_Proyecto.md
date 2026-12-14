@@ -6,6 +6,8 @@ SC Gestión es el portal interno multiempresa de Soluciones Conectadas. Centrali
 
 ## Estado actual
 
+- 2026-12-14 · Bloque 14.4 local. [[24_Historial_comercial]] reúne contactos, versiones, CRM, archivos privados, correos y filtros comerciales. Verificaciones locales con dos marcas y monedas. Pendientes Storage, permisos en sesiones reales y entrega de correo en ensayo. Próximo bloque 14.5 de operación.
+
 - 2026-12-14 · Bloque 14.3 local. [[23_Servicio_y_entregas]] reúne reglas por empresa, notas privadas y archivos en proyectos, órdenes y tickets, carga semanal, parte en PDF y publicación de respuestas en el portal por confirmación. Pendientes la migración remota y el ensayo de dos empresas. Siguiente bloque 14.4, comercial.
 
 Entrega local 14.2. [[22_Colaboracion_y_marca]] describe edición y archivos en Tareas y Proyectos, menciones, selector de empresa bajo el perfil, preferencias visuales y próximos módulos. Sigue pendiente la validación con Storage y cuentas de ensayo antes de publicar.

@@ -1,5 +1,23 @@
 # Decisiones Técnicas
 
+## 2026-12-14 - Bloque 14.4 e historial comercial
+
+**Decisión**
+Relacionar el historial mediante las referencias existentes de la oportunidad, el presupuesto y el cliente. Reutilizar `work_entries` para conversaciones internas. Separar PDF dirigidos al cliente en `sales-mail`.
+
+**Motivo**
+La conversión puede vincular un cliente anterior sin crear proyecto. La vinculación por propuesta conserva la trazabilidad. Mantener el archivo del correo permite descargar lo preparado sin regenerarlo con datos posteriores.
+
+**Impacto**
+Políticas de acceso por organización, módulo y ficha. La versión y fecha de modificación de la propuesta se registran junto con el correo. Cambiar la propuesta requiere preparar nuevamente el paquete antes del envío.
+
+**Alternativas consideradas**
+- Duplicar las entradas de la oportunidad en cada cliente. Mezclaría ámbitos de lectura.
+- Adjuntar desde el depósito de evidencia interna. Comprometería la separación entre revisión y envío.
+
+**Archivos relacionados**
+- `assets/js/sales-history.js`, `assets/js/sales-mail.js`, `supabase/migrations/20261214235500_sales_history.sql` y `supabase/functions/communications/index.ts`.
+
 ## 2026-12-14 - Bloque 14.3 y partes de servicio
 
 **Decisión**

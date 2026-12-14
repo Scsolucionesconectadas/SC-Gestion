@@ -1,5 +1,11 @@
 # Base de Datos
 
+## 2026-12-14 - Bloque 14.4
+
+- `20261214235500_sales_history.sql` extiende `work_entries` con claves de oportunidad, cliente o presupuesto. Restricción de una única referencia, claves compuestas por empresa e índices parciales por fecha. Conserva las políticas de servicio y agrega acceso comercial con verificación de ficha, rol y destinatario.
+- `public.save_pipeline_view` admite `sales` con `all`, `none`, `due`, `expired` o `convert`. La organización conserva `settings.quotes.alert_days` y `allow_annexes`.
+- `email_messages.quote_version` y `quote_updated_at` vinculan el mensaje con la revisión elegida. Un disparador valida la versión, el tamaño agregado, el propietario y las rutas de adjuntos. Protege los datos del paquete una vez registrado. El depósito privado `sales-mail` permite inserciones de PDF comerciales y consulta según permisos y vínculo con el correo. Ver [políticas de Supabase Storage](https://supabase.com/docs/guides/storage/security/access-control).
+
 ## 2026-12-14 - Bloque 14.3
 
 - `supabase/migrations/20261214235000_work_records.sql` añade categoría y canal a tickets, `portal_visible` a respuestas y `work_entries` para notas y partes. Cada entrada tiene una sola referencia compuesta con la empresa. Índices por registro y fecha. RLS de lectura e inserción y disparadores de permisos, destinatarios, estado, archivo, notificación y entrega.

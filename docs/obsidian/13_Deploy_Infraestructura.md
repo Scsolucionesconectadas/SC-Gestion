@@ -1,5 +1,10 @@
 # Deploy e Infraestructura
 
+## 2026-12-14 - Bloque 14.4
+
+- Entrega local, sin cambios de producción. En el entorno autorizado verificar primero la base de 14.3. Aplicar la migración de [[24_Historial_comercial]], actualizar la función `communications` y comprobar el depósito privado antes de habilitar la interfaz.
+- Si falla la verificación, detener envíos y volver a la interfaz previa. Conservar la función compatible, las columnas y los archivos ya vinculados hasta reconciliar los mensajes. No borrar objetos ni reenviar la cola automáticamente.
+
 ## 2026-12-14 - Bloque 14
 
 Cambio local de interfaz `20261214w`. El bloque 14 no agrega tablas ni requiere nuevas claves. Para ensayar el recorrido conectado primero verificar las migraciones de 12.2 y 13 y la función `company_insight` del servidor. Revisar que los recursos de aplicación, configuración, presupuestos, plataforma y operaciones correspondan a la misma entrega. Ante una regresión de interfaz volver a los recursos del bloque 13 sin borrar registros ni empresas de prueba.

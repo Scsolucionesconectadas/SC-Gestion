@@ -19,34 +19,34 @@ export function workflow(key,profile={},stages=[]){
       ['Identificá el negocio','Buscá coincidencias antes de darlo de alta.'],
       ['Registrá la necesidad','Anotá el contacto y asigná un responsable.'],
       ['Programá el contacto','Definí la próxima acción y su fecha.'],
-      ['Actualizá el estado','Registrá la respuesta antes de avanzar.']
+      ['Actualizá el estado','Registrá la respuesta antes de avanzar. En Recorrido y archivos podés mencionar al equipo y adjuntar información interna.']
     ],
     pipeline:[
       ['Filtrá la cartera',first?'Primera etapa abierta · '+first:'Elegí un responsable y una etapa.'],
-      ['Guardá una vista','Elegí Tablero, Lista o Pronóstico. Guardá tus filtros para esta empresa.'],
+      ['Guardá una vista','Elegí Tablero, Lista o Pronóstico. Los filtros de presupuestos usan la última versión de cada código. Una oportunidad puede tener varias propuestas.'],
       ['Mové la oportunidad','Arrastrá la tarjeta o usá la flecha para elegir la nueva etapa.'],
       ['Cerrá la venta','Al convertir, revisá si ya existe el cliente. Si se perdió la venta, indicá el motivo.']
     ],
     follow:[
-      ['Revisá vencidos','Priorizá los contactos con fecha anterior a hoy.'],
+      ['Revisá vencidos','La fecha del contacto es independiente de la vigencia del presupuesto. Usá Historial para revisar ambas antes de llamar.'],
       ['Registrá el resultado','Anotá el canal y la respuesta. Podés cerrar el seguimiento o agendar el próximo paso.'],
       ['Agendá','Cargá la próxima acción o una reunión de '+(profile.meeting_minutes??30)+' min.']
     ],
     quotes:[
       ['Definí el alcance','Elegí la oportunidad y el tipo de propuesta.'],
       ['Cotizá','Revisá conceptos, moneda, plazos y totales.'],
-      ['Presentá la versión','Compará versiones y descargá el PDF para compartirlo. El correo de seguimiento se prepara por separado.'],
+      ['Presentá la versión','Compará versiones. Desde Correo podés adjuntar el PDF aprobado y revisarlo antes de confirmar. Las notas comerciales se imprimen. Las de Equipo y archivos quedan internas.'],
       ['Revisá la aceptación','Verificá el cliente y los entregables acordados.']
     ],
     clients:[
       ['Buscá al '+person,'Compará nombre y datos de contacto antes de crear otra ficha.'],
       ['Completá la ficha',medical?'Usá solo datos administrativos.':'Revisá el contacto y la localidad'+(profile.contact_city?' inicial de '+profile.contact_city:'')+'.'],
-      ['Consultá la actividad','Revisá los registros vinculados que permite tu rol.']
+      ['Consultá la actividad','En Ficha 360° abrí Recorrido y archivos. Elegí el cliente, la oportunidad o una versión de presupuesto antes de guardar una nota.']
     ],
     mail:[
       ['Elegí destinatario','Verificá la dirección y el propósito del mensaje.'],
-      ['Prepará el borrador','Revisá texto, firma y adjuntos autorizados.'],
-      ['Comprobá el envío','Enviá solo con autorización y revisá el estado.']
+      ['Prepará el borrador','El presupuesto y hasta dos anexos PDF pueden sumar 10 MB. El propietario habilita los anexos en Comercial y documentos.'],
+      ['Comprobá el envío','Revisá destinatarios y archivos. Abrí el código de presupuesto en Comunicaciones para consultar el PDF registrado. El estado comercial se actualiza por separado.']
     ],
     projects:[
       ['Acordá el alcance','Abrí el proyecto y verificá cliente, responsable y fecha de entrega. El porcentaje de avance lo informa el equipo.'],

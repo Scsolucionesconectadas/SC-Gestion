@@ -1,5 +1,11 @@
 # Comandos y Runbook
 
+## 2026-12-14 - Bloque 14.4
+
+- `npm run lint` y `npm test`. Para repetir solo los recorridos comerciales y la ayuda, `npx playwright test tests/sales-history.spec.js tests/commercial.spec.js tests/context-help.spec.js`.
+- `node --test tests/sales-mail.test.mjs` carga la función TypeScript con dependencias simuladas en Node 26. No necesita un proveedor ni credenciales.
+- En la base local desechable con migraciones completas, ejecutar `psql -X -v ON_ERROR_STOP=1 -f tests/sql/sales-history.sql` y repetir para `commercial.sql` más los seis guiones de 14.3. Ver [[24_Historial_comercial]].
+
 ## 2026-12-14 - Bloque 14.3
 
 - `npm run lint` y `npm test` desde el repositorio. Pruebas de interfaz enfocadas con `npx playwright test tests/work-records.spec.js tests/client-portal.spec.js tests/support.spec.js`.

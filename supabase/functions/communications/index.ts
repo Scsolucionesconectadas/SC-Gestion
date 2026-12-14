@@ -54,12 +54,25 @@ Deno.serve(async request=>{
   const {count}=await supabase.from('email_messages').select('id',{count:'exact',head:true}).eq('organization_id',message.organization_id).eq('created_by',userData.user.id).eq('status','sent').gte('sent_at',oneHourAgo);
   if((count||0)>=100)return json({error:'Hourly usage limit reached'},429,headers);
 
+  const sales=message.related_type==='proposal'&&message.attachment_paths?.length>0;
+  if(sales){
+    if(message.status!=='queued'||message.created_by!==userData.user.id||!message.quote_version||message.attachment_paths.length>3)
+      return json({error:'Proposal unavailable'},403,headers);
+    const {data:quote}=await supabase.from('proposals').select('status,version,updated_at')
+      .eq('organization_id',message.organization_id).eq('id',message.related_id).maybeSingle();
+    if(!quote||!['aprobada','enviada','aceptada'].includes(quote.status)||quote.version!==message.quote_version||
+      quote.updated_at!==message.quote_updated_at)return json({error:'Review proposal version'},409,headers);
+  }
   const attachments=[];let attachmentBytes=0;
   for(const path of message.attachment_paths||[]){
     if(typeof path!=='string'||!path.startsWith(message.organization_id+'/'))return json({error:'Invalid attachment path'},400,headers);
-    const {data:file,error}=await supabase.storage.from('generated-pdfs').download(path);
+    if(sales&&!path.startsWith([message.organization_id,message.related_id,message.quote_version,userData.user.id,message.id,''].join('/')))
+      return json({error:'Invalid proposal attachment'},400,headers);
+    const {data:file,error}=await supabase.storage.from(sales?'sales-mail':'generated-pdfs').download(path);
     if(error||!file)return json({error:'Could not load an attachment'},422,headers);
     const bytes=new Uint8Array(await file.arrayBuffer());attachmentBytes+=bytes.length;
+    if(sales&&(file.type!=='application/pdf'||new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-'))
+      return json({error:'Invalid proposal PDF'},422,headers);
     if(attachmentBytes>10*1024*1024)return json({error:'Attachments are too large'},413,headers);
     attachments.push({filename:path.split('/').pop()||'documento.pdf',content:base64(bytes)});
   }

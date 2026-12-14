@@ -1,4 +1,5 @@
-import {clientSupport} from './support.js?v=20261214k';
+import {linkedProspects} from './sales-history.js?v=20261214za';
+import {clientSupport} from './support.js?v=20261214z';
 import {mountPortalAccess} from './portal-access.js?v=20261214u';
 const app=window.SC_APP;
 const $=id=>document.getElementById(id);
@@ -10,7 +11,7 @@ let selectedSavedViewId='';
 let lastContext='';
 
 const activeClients=()=>app.data.clients.filter(item=>item.status==='active'&&!item.merged_into_id);
-const clientById=id=>app.data.clients.find(item=>item.id===id);
+const clientById=id=>app.data.clients.find(item=>item.id===id&&item.organization_id===app.activeOrganization?.id);
 const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const currentUserId=()=>app.currentUser?.id||app.currentProfile?.id||'demo-maikol';
 const statusLabel=value=>({planned:'Planificado',in_progress:'En curso',paused:'Pausado',completed:'Completado',cancelled:'Cancelado',draft:'Borrador',sent:'Enviado',accepted:'Aceptado',rejected:'Rechazado',issued:'Emitido',partial:'Pago parcial',paid:'Pagado',pending:'Pendiente',approved:'Aprobado',completada:'Completada'}[value]||value||'Sin estado');
@@ -63,6 +64,7 @@ function filterSummary(filters){
   if(filters.search)labels.push('búsqueda');
   if(filters.owner)labels.push('responsable');
   if(filters.sector)labels.push('rubro');
+  if(filters.sales&&filters.sales!=='all')labels.push('presupuesto');
   if(filters.followup)labels.push('seguimiento');
   if(filters.probability)labels.push('probabilidad');
   if(filters.currency)labels.push('moneda');
@@ -110,21 +112,20 @@ async function deleteView(id){
 
 function clientContext(clientId){
   const client=clientById(clientId);
-  const family=[client,...app.data.clients.filter(item=>item.merged_into_id===clientId)].filter(Boolean);
+  const family=[client,...app.data.clients.filter(item=>item.organization_id===app.activeOrganization?.id&&item.merged_into_id===clientId)].filter(Boolean);
   const familyIds=new Set(family.map(item=>item.id));
-  const prospectIds=new Set(family.map(item=>item.source_prospect_id).filter(Boolean));
-  const projects=app.data.projects.filter(item=>familyIds.has(item.client_id));
-  projects.forEach(item=>{if(item.prospect_id)prospectIds.add(item.prospect_id)});
+  const projects=app.data.projects.filter(item=>familyIds.has(item.client_id)&&item.organization_id===app.activeOrganization?.id);
+  const prospectIds=linkedProspects(app,family,projects);
   const projectIds=new Set(projects.map(item=>item.id));
-  const proposals=app.data.proposals.filter(item=>familyIds.has(item.converted_client_id)||prospectIds.has(item.prospect_id)||family.some(source=>source.source_proposal_id===item.id));
+  const proposals=app.hasPermission('quotes.view')?app.data.proposals.filter(item=>item.organization_id===app.activeOrganization?.id&&(familyIds.has(item.converted_client_id)||prospectIds.has(item.prospect_id)||family.some(source=>source.source_proposal_id===item.id))):[];
   const proposalIds=new Set(proposals.map(item=>item.id));
   const tasks=app.data.tasks.filter(item=>projectIds.has(item.project_id)||prospectIds.has(item.prospect_id));
   const documents=app.data.documents.filter(item=>familyIds.has(item.client_id)||projectIds.has(item.project_id));
   const invoices=app.data.invoices.filter(item=>familyIds.has(item.client_id)||projectIds.has(item.project_id));
   const invoiceIds=new Set(invoices.map(item=>item.id));
   const payments=app.data.payments.filter(item=>invoiceIds.has(item.invoice_id));
-  const interactions=app.data.interactions.filter(item=>prospectIds.has(item.prospect_id));
-  const emails=app.data.emailMessages.filter(item=>(item.related_type==='prospect'&&prospectIds.has(item.related_id))||(item.related_type==='client'&&familyIds.has(item.related_id))||(item.related_type==='project'&&projectIds.has(item.related_id))||(item.related_type==='proposal'&&proposalIds.has(item.related_id))||(item.related_type==='invoice'&&invoiceIds.has(item.related_id)));
+  const interactions=app.hasPermission('crm.view')?app.data.interactions.filter(item=>item.organization_id===app.activeOrganization?.id&&prospectIds.has(item.prospect_id)):[];
+  const emails=app.hasPermission('communications.send')?app.data.emailMessages.filter(item=>item.organization_id===app.activeOrganization?.id&&((item.related_type==='prospect'&&prospectIds.has(item.related_id))||(item.related_type==='client'&&familyIds.has(item.related_id))||(item.related_type==='project'&&projectIds.has(item.related_id))||(item.related_type==='proposal'&&proposalIds.has(item.related_id))||(item.related_type==='invoice'&&invoiceIds.has(item.related_id)))):[];
   return {client,family,familyIds,prospectIds,projects,projectIds,proposals,tasks,documents,invoices,payments,interactions,emails};
 }
 
@@ -160,6 +161,7 @@ function renderClient360(clientId){
   $('client360Title').textContent=client.business_name;
   $('client360Subtitle').textContent=[client.contact_name,client.city].filter(Boolean).join(' · ')||'Ficha operativa';
   const actions=[
+    '<button type="button" class="btn btn-secondary" data-sales="clients" data-record="'+esc(client.id)+'"><i data-lucide="history"></i>Recorrido y archivos</button>',
     app.hasPermission('communications.send')?'<button class="btn btn-secondary" data-mail-kind="client" data-mail-id="'+esc(client.id)+'"><i data-lucide="mail"></i>Correo</button>':'',
     app.hasPermission('projects.write')?'<button class="btn btn-primary" data-client-action="project"><i data-lucide="folder-plus"></i>Nuevo proyecto</button>':'',
     app.hasPermission('documents.write')?'<button class="btn btn-secondary" data-client-action="document"><i data-lucide="file-plus-2"></i>Documento</button>':'',

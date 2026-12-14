@@ -1,3 +1,4 @@
+import {alertDays} from './sales-history.js?v=20261214za';
 import {contains} from './commercial.js?v=20261214p';
 import { jsPDF } from 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm';
 import dayjs from 'https://cdn.jsdelivr.net/npm/dayjs@1.11.23/+esm';
@@ -76,6 +77,8 @@ function render(){
   const allowed=app.hasPermission('quotes.view');
   if(nav)nav.hidden=!allowed;
   if(!allowed||!$('budgetRows'))return;
+  const dueOption=$('budgetFilter').querySelector('[value=due]');
+  if(dueOption)dueOption.textContent='Vencen en '+alertDays(app.activeOrganization)+' días';
   const filter=$('budgetStatusFilter');
   const selected=filter.value;
   filter.innerHTML='<option value="">Todos los estados</option>'+Object.entries(STATUS_LABELS).map(([value,label])=>'<option value="'+value+'" '+(selected===value?'selected':'')+'>'+label+'</option>').join('');
@@ -90,7 +93,8 @@ function render(){
     if(selected&&item.status!==selected||type&&(item.proposal_type||'detailed')!==type)return false;
     if(!contains(search,item.document_code,item.project_name,item.title,lead?.business_name,owner?.full_name,owner?.username))return false;
     if(priority==='latest')return versions.get(series(item)).max===number(item.version);
-    if(priority==='due')return !TERMINAL_STATUSES.has(item.status)&&item.valid_until>=today()&&item.valid_until<=datePlusDays(7);
+    if(priority==='due')return versions.get(series(item)).max===number(item.version)&&['aprobada','enviada'].includes(item.status)&&
+      item.valid_until>=today()&&item.valid_until<=datePlusDays(alertDays(app.activeOrganization));
     if(priority==='convert')return item.status==='aceptada'&&!item.converted_client_id;
     return true;
   }).sort((a,b)=>(b.updated_at||b.created_at||'').localeCompare(a.updated_at||a.created_at||''));
@@ -99,7 +103,8 @@ function render(){
     const id=esc(item.id);
     const mail=app.hasPermission('communications.send')&&prospect(item.prospect_id);
     const link=item.converted_project_id&&app.hasPermission('projects.view')&&app.data.projects.some(p=>p.id===item.converted_project_id);
-    return (versions.get(series(item)).count>1?`<button type="button" class="mini-btn" data-compare="${id}">Comparar</button>`:'')+
+    return `<button type="button" class="mini-btn" data-sales="proposals" data-record="${id}">Historial y archivos</button>`+
+      (versions.get(series(item)).count>1?`<button type="button" class="mini-btn" data-compare="${id}">Comparar</button>`:'')+
       (mail?`<button type="button" class="mini-btn" data-mail-kind="proposal" data-mail-id="${id}">Correo</button>`:'')+
       (link?`<button type="button" class="mini-btn" data-project-open="${esc(item.converted_project_id)}">Proyecto</button>`:'');
   };
@@ -457,7 +462,7 @@ function pdfText(doc,text,x,y,maxWidth,lineHeight=4){
   const lines=doc.splitTextToSize(String(text||''),maxWidth);doc.text(lines,x,y);return y+lines.length*lineHeight;
 }
 
-async function generatePdf(id){
+export async function generatePdf(id,asAttachment=false){
   const item=proposal(id);if(!item||!app.hasPermission('quotes.view'))return;
   const lead=prospect(item.prospect_id)||{},sections=proposalSections(id),org=app.activeOrganization||{};
   const conceptual=item.proposal_type==='conceptual';
@@ -496,7 +501,7 @@ async function generatePdf(id){
     const lines=doc.splitTextToSize(String(text||'No especificado.'),172);
     ensureSpace(13);
     doc.setFillColor(accent);doc.rect(16,y-4,2,8,'F');
-    doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(3,96,189);doc.text(title,22,y);y+=7;
+    doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(accent);doc.text(title,22,y);y+=7;
     doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(31,47,60);
     for(const line of lines){ensureSpace(5);doc.text(line,22,y);y+=4.2}
     y+=5;
@@ -508,7 +513,7 @@ async function generatePdf(id){
     drawLogo(20,18,24);
     doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(255,255,255);doc.text(fit(brand,138),51,27);
     doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(192,230,247);doc.text(sc?'SOLUCIONES CONECTADAS PARA OPERACIONES REALES':fit(contact,138),51,34);
-    doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(3,96,189);doc.text('PROPUESTA CONCEPTUAL',20,88);
+    doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(accent);doc.text('PROPUESTA CONCEPTUAL',20,88);
     doc.setFontSize(26);doc.setTextColor(31,47,60);
     const coverTitle=doc.splitTextToSize(String(item.title||'Propuesta comercial'),164);
     doc.text(coverTitle,20,104);
@@ -530,25 +535,29 @@ async function generatePdf(id){
   doc.setFont('helvetica','bold');doc.setFontSize(19);doc.setTextColor(31,47,60);
   const titleLines=doc.splitTextToSize(String(item.title||'Propuesta comercial'),112);doc.text(titleLines,16,y);
   doc.setFillColor(236,247,252);doc.roundedRect(138,38,56,29,2,2,'F');
-  doc.setFont('helvetica','bold');doc.setFontSize(6.5);doc.setTextColor(3,96,189);doc.text('INVERSIÓN TOTAL',144,47);
+  doc.setFont('helvetica','bold');doc.setFontSize(6.5);doc.setTextColor(accent);doc.text('INVERSIÓN TOTAL',144,47);
   doc.setFontSize(13);doc.setTextColor(31,47,60);doc.text(money(item.amount,item.currency),188,59,{align:'right',maxWidth:44});
   y=Math.max(76,43+titleLines.length*7+8);
 
+  const delivery=item.delivery_weeks?item.delivery_weeks+(Number(item.delivery_weeks)===1?' semana':' semanas'):'A convenir';
   const metadata=[
     ['CLIENTE / OPORTUNIDAD',lead.business_name||'Sin identificar'],
     ['PROYECTO',item.project_name||item.title],
     ['ESTADO',STATUS_LABELS[item.status]||item.status],
-    ['VIGENCIA','Hasta '+app.format.fmtDate(item.valid_until)],
-    ['PLAZO ESTIMADO',(item.delivery_weeks||'-')+' semanas'],
+    ['VIGENCIA',item.valid_until?'Hasta '+app.format.fmtDate(item.valid_until):'A convenir'],
+    ['PLAZO ESTIMADO',delivery],
     ['MONEDA',item.currency||'ARS']
   ];
+  doc.setFont('helvetica','bold').setFontSize(8);
+  const columns=metadata.every(([,value])=>doc.getTextWidth(String(value))<=47)?3:2;
+  const cell=(178-(columns-1)*4)/columns;
   metadata.forEach(([label,value],index)=>{
-    const column=index%2,row=Math.floor(index/2),x=16+column*91,top=y+row*20;
-    doc.setFillColor(247,250,252);doc.setDrawColor(224,233,239);doc.roundedRect(x,top,87,16,2,2,'FD');
+    const column=index%columns,row=Math.floor(index/columns),x=16+column*(cell+4),top=y+row*20;
+    doc.setFillColor(247,250,252);doc.setDrawColor(224,233,239);doc.roundedRect(x,top,cell,16,2,2,'FD');
     doc.setFont('helvetica','bold');doc.setFontSize(5.8);doc.setTextColor(94,115,130);doc.text(label,x+5,top+5);
     doc.setFontSize(8);doc.setTextColor(31,47,60);doc.text(short(value,44),x+5,top+11.5);
   });
-  y+=66;
+  y+=Math.ceil(metadata.length/columns)*20+6;
 
   if(conceptual){
     writeNarrative('RESUMEN EJECUTIVO',item.executive_summary);
@@ -580,16 +589,16 @@ async function generatePdf(id){
       doc.setFont('helvetica','bold');doc.setFontSize(conceptual?8.5:7.5);doc.setTextColor(31,47,60);doc.text(descriptionLines,conceptual?24:23,y);
       if(conceptual&&pricingDisplay==='itemized'){doc.setFontSize(8);doc.text(money(subtotal,item.currency),188,y,{align:'right'})}
       if(!conceptual){
-        doc.setFont('helvetica','normal');doc.setFontSize(7.2);doc.text(number(line.quantity)+' '+line.unit,132,y,{align:'right'});doc.text(money(line.unit_price||number(line.unit_cost)*(1+number(line.margin_percent)/100),item.currency),160,y,{align:'right'});doc.text(money(subtotal,item.currency),188,y,{align:'right'});
+        doc.setFont('helvetica','normal');doc.setFontSize(7.2);doc.text(number(line.quantity)+' '+(line.unit==='hora'?'h':line.unit),132,y,{align:'right'});doc.text(money(line.unit_price||number(line.unit_cost)*(1+number(line.margin_percent)/100),item.currency),160,y,{align:'right'});doc.text(money(subtotal,item.currency),188,y,{align:'right'});
       }
       y+=descriptionLines.length*4+1;
       if(conceptual){
-        doc.setFont('helvetica','normal');doc.setFontSize(6.7);doc.setTextColor(3,96,189);doc.text(String(line.category||'Solución').toUpperCase(),24,y);y+=4;
+        doc.setFont('helvetica','normal');doc.setFontSize(6.7);doc.setTextColor(accent);doc.text(String(line.category||'Solución').toUpperCase(),24,y);y+=4;
       }
       if(noteLines.length){doc.setFont('helvetica','normal');doc.setFontSize(7.2);doc.setTextColor(94,115,130);for(const noteLine of noteLines){ensureSpace(4);doc.text(noteLine,conceptual?28:24,y);y+=3.6}}
       doc.setDrawColor(232,238,242);doc.line(20,y+2,190,y+2);y+=7;
     }
-    if(pricingDisplay!=='total_only'){
+    if(pricingDisplay!=='total_only'&&(sections.length>1||conceptual)){
       ensureSpace(10);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(31,47,60);doc.text(conceptual?'Inversión del módulo':'Total etapa',158,y,{align:'right'});doc.text(money(sectionTotal,item.currency),190,y,{align:'right'});y+=11;
     }else y+=3;
   }
@@ -599,20 +608,20 @@ async function generatePdf(id){
   const saleBeforeDiscount=sections.flatMap(section=>section.items).reduce((sum,line)=>sum+lineSubtotal(line),0);
   const discount=Math.max(0,saleBeforeDiscount-number(item.subtotal_sale));
   doc.setFillColor(31,47,60);doc.roundedRect(16,y,178,38,3,3,'F');
-  doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(197,232,247);doc.text('INVERSIÓN PROPUESTA',24,y+10);
+  doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(197,232,247);doc.text('INVERSIÓN PROPUESTA · '+(item.currency||'ARS'),24,y+10);
   doc.setFontSize(19);doc.setTextColor(255,255,255);doc.text(money(item.amount,item.currency),186,y+24,{align:'right'});
   doc.setFont('helvetica','normal');doc.setFontSize(6.8);doc.setTextColor(218,229,236);doc.text('Base '+money(saleBeforeDiscount,item.currency)+(discount?' · Descuento '+money(discount,item.currency):'')+' · Impuestos '+number(item.tax_percent)+'%',24,y+31,{maxWidth:150});
   y+=48;
-  writeNarrative('CONDICIONES COMERCIALES','Forma de pago: '+(item.payment_terms||'A convenir')+'. Plazo estimado: '+(item.delivery_weeks||'-')+' semanas. Vigencia: hasta '+app.format.fmtDate(item.valid_until)+'.');
+  writeNarrative('CONDICIONES COMERCIALES','Forma de pago: '+(item.payment_terms||'A convenir')+'. Plazo estimado: '+delivery+'. Vigencia: '+(item.valid_until?'hasta '+app.format.fmtDate(item.valid_until):'a convenir')+'.');
   if(item.notes)writeNarrative('NOTAS COMERCIALES',item.notes);
   if(conceptual){
     ensureSpace(42);
-    doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(3,96,189);doc.text('PRÓXIMOS PASOS',16,y);y+=7;
+    doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(accent);doc.text('PRÓXIMOS PASOS',16,y);y+=7;
     const nextSteps=[['01','Validar alcance y prioridades'],['02','Confirmar inversión y cronograma'],['03','Iniciar relevamiento detallado']];
     nextSteps.forEach(([step,label],index)=>{
       const x=16+index*60;
       doc.setFillColor(247,250,252);doc.setDrawColor(224,233,239);doc.roundedRect(x,y,56,24,2,2,'FD');
-      doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(49,165,214);doc.text(step,x+5,y+8);
+      doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(accent);doc.text(step,x+5,y+8);
       doc.setFontSize(7.2);doc.setTextColor(31,47,60);doc.text(doc.splitTextToSize(label,43),x+5,y+14);
     });
     y+=32;
@@ -625,16 +634,17 @@ async function generatePdf(id){
   const pages=doc.getNumberOfPages();
   for(let page=1;page<=pages;page++){
     doc.setPage(page);
-    if(!['enviada','aceptada'].includes(item.status)){
-      doc.setFont('helvetica','bold');doc.setFontSize(40);doc.setTextColor(236,240,243);doc.text('BORRADOR',105,160,{align:'center',angle:35});
+    if(!['aprobada','enviada','aceptada'].includes(item.status)){
+      doc.setFont('helvetica','bold');doc.setFontSize(40);doc.setTextColor(236,240,243);doc.text(({vencida:'VENCIDO',rechazada:'RECHAZADO'})[item.status]||'BORRADOR',105,160,{align:'center',angle:35});
     }
     doc.setDrawColor(211,224,233);doc.line(16,277,194,277);
     drawLogo(16,282,10);
     doc.setFont('helvetica','bold');doc.setFontSize(5.7);doc.setTextColor(94,115,130);doc.text('ELABORADO POR',30,283);
-    doc.setFontSize(7);doc.setTextColor(31,47,60);doc.text(fit(brand,38),30,288);
+    doc.setFontSize(7);doc.setTextColor(31,47,60);doc.text(doc.splitTextToSize(brand,38).slice(0,2),30,287);
     doc.setFont('helvetica','normal');doc.setFontSize(5.8);doc.setTextColor(94,115,130);doc.text(fit(contact,70),105,284,{align:'center'});doc.text(website,105,289,{align:'center'});
     doc.setFont('helvetica','bold');doc.setTextColor(31,47,60);doc.text('PÁGINA '+page+' / '+pages,194,287,{align:'right'});
   }
+  if(asAttachment)return doc.output('blob');
   doc.save((item.document_code||'presupuesto')+'-v'+number(item.version||1)+'.pdf');
   app.notify((conceptual?'Propuesta conceptual':'Presupuesto')+' generado en PDF');
 }

@@ -1,3 +1,4 @@
+import {filterSales} from './sales-history.js?v=20261214za';
 import {layout,pipelineScreen,quickFilter,contains,duplicateIds,matches} from './commercial.js?v=20261214p';
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/+esm';
 import Chart from 'https://cdn.jsdelivr.net/npm/chart.js@4.5.1/auto/+esm';
@@ -12,7 +13,7 @@ import {taskControls} from './task-controls.js?v=20261214y';
 import {openDemoFile} from './task-files.js?v=20261214z';
 import {baseApps,dataModules,moduleAvailable,viewAllowed,initialPauses} from './module-store.js?v=20261214k';
 import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js?v=20261214z';
-import {setupHelp} from './context-help.js?v=20261214z';
+import {setupHelp} from './context-help.js?v=20261214za';
 import { backupOperations } from './operation-data.js?v=20261214q';
 import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes, showPilot } from './platform.js?v=20261214w';
 import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js?v=20261214u';
@@ -960,6 +961,7 @@ function renderFilters(){
   const scope=[mode,currentUser?.id,activeOrganizationId()].join('/');
   if($('dealScope').dataset.tenant!==scope){
     $('dealScope').dataset.tenant=scope;
+    delete $('followSales').dataset.filter;delete $('pipelineSales').dataset.filter;
     for(const id of ['prospectSearch','statusFilter','ownerFilter','sectorFilter','clientSearch','followSearch','followDate','followOwner','budgetQuery','budgetType','budgetFilter','budgetStatusFilter','emailQuery','emailState'])$(id).value='';
     $('clientStatusFilter').value='active';$('dealScope').dataset.scope=$('clientScope').dataset.scope='all';
     $('pipelineLimitFilter').dataset.organization='';
@@ -1068,7 +1070,7 @@ function renderPipeline(){
   const preferences=pipelinePreferences(),hideEmpty=$('pipelineHideEmpty').checked;
   const limitValue=$('pipelineLimitFilter').value,limit=limitValue==='all'?Number.POSITIVE_INFINITY:Number(limitValue||preferences.cardLimit);
   const stageProspects=companyProspects().filter(item=>stages.includes(item.status));
-  const filtered=stageProspects.filter(item=>{
+  const baseDeals=stageProspects.filter(item=>{
     const ownerMatches=!owner||(owner==='unassigned'?!item.owner_id:item.owner_id===owner);
     const days=daysFromToday(item.next_followup);
     const staleBase=item.updated_at||item.created_at;
@@ -1082,9 +1084,10 @@ function renderPipeline(){
     const currencyMatches=!currency||(currency==='no_value'?item.estimated_value==null:item.currency===currency&&item.estimated_value!=null);
     return matchesProspect(item,query)&&ownerMatches&&(!sector||item.sector===sector)&&followupMatches&&probabilityMatches&&currencyMatches;
   });
+  const filtered=filterSales(window.SC_APP,$('pipelineSales'),baseDeals,daysFromToday,renderPipeline);
   const visibleStages=hideEmpty?stages.filter(status=>filtered.some(item=>item.status===status)):stages;
   $('pipelineResultCount').textContent=filtered.length+' de '+stageProspects.length+' oportunidades';
-  $('pipelineClearFilters').disabled=!query&&!owner&&!sector&&!followup&&!probability&&!currency&&outcome==='active'&&limitValue===preferences.cardLimit&&hideEmpty===preferences.hideEmpty;
+  $('pipelineClearFilters').disabled=(!$('pipelineSales').dataset.filter||$('pipelineSales').dataset.filter==='all')&&!query&&!owner&&!sector&&!followup&&!probability&&!currency&&outcome==='active'&&limitValue===preferences.cardLimit&&hideEmpty===preferences.hideEmpty;
   renderPipelineInsights(filtered,preferences);
   filtered.sort((a,b)=>(a.next_followup||'9999').localeCompare(b.next_followup||'9999')||a.business_name.localeCompare(b.business_name));
   const screen=pipelineScreen(window.SC_APP,filtered,catalog,{dateLabel,ownerName,stageDays,daysFromToday});
@@ -1122,6 +1125,7 @@ function renderPipelineInsights(items,preferences){
   ].map(([label,value,icon,caption])=>'<article><span><i data-lucide="'+icon+'"></i></span><div><small>'+label+'</small><strong>'+esc(value)+'</strong><em>'+caption+'</em></div></article>').join('');
 }
 function clearPipelineFilters(){
+  delete $('pipelineSales').dataset.filter;
   const preferences=pipelinePreferences();
   $('pipelineSearch').value='';$('pipelineOwnerFilter').value='';$('pipelineSectorFilter').value='';$('pipelineFollowupFilter').value='';
   $('pipelineProbabilityFilter').value='';$('pipelineCurrencyFilter').value='';$('pipelineOutcomeFilter').value='active';
@@ -1132,7 +1136,7 @@ function clearPipelineFilters(){
 function getPipelineFilters(){
   return {
     search:$('pipelineSearch').value.trim(),owner:$('pipelineOwnerFilter').value,sector:$('pipelineSectorFilter').value,
-    followup:$('pipelineFollowupFilter').value,probability:$('pipelineProbabilityFilter').value,currency:$('pipelineCurrencyFilter').value,
+    sales:$('pipelineSales').dataset.filter||'all',followup:$('pipelineFollowupFilter').value,probability:$('pipelineProbabilityFilter').value,currency:$('pipelineCurrencyFilter').value,
     layout:layout($('pipelineModes').dataset.mode),outcome:$('pipelineOutcomeFilter').value,limit:$('pipelineLimitFilter').value,hide_empty:$('pipelineHideEmpty').checked
   };
 }
@@ -1145,6 +1149,7 @@ function applyPipelineFilters(filters={}){
   $('pipelineSearch').value=String(filters.search||'').slice(0,160);
   setValue('pipelineOwnerFilter',filters.owner);
   setValue('pipelineSectorFilter',filters.sector);
+  $('pipelineSales').dataset.filter=filters.sales||'all';
   setValue('pipelineFollowupFilter',filters.followup);
   setValue('pipelineProbabilityFilter',filters.probability);
   setValue('pipelineCurrencyFilter',filters.currency);
@@ -1189,14 +1194,16 @@ function renderFollowups(){
   const who=$('followOwner').value,period=$('followDate').value,canEdit=hasPermission('crm.write');
   const all=companyProspects().filter(p=>activeProspect(p)&&matchesProspect(p,$('followSearch').value)&&
     (!who||(who==='unassigned'?!p.owner_id:who===p.owner_id))).sort((a,b)=>(a.next_followup||'').localeCompare(b.next_followup||''));
+  const focused=filterSales(window.SC_APP,$('followSales'),all,daysFromToday,renderFollowups);
   let count=0;
   $('followupGroups').innerHTML=groups.filter(([id])=>!period||id===period).map(([id,name,test])=>{
-    const rows=all.filter(test);count+=rows.length;
+    const rows=focused.filter(test);count+=rows.length;
     if(!rows.length)return '';
     return `<article class="followup-card" data-bucket="${id}"><h3>${name} · ${rows.length}</h3><div class="follow-queue">${rows.map(p=>`
       <div><button type="button" data-open="${esc(p.id)}" class="deal-name">${esc(p.business_name)}</button>
       <small>${esc(ownerName(p.owner_id))} · ${fmtDate(p.next_followup)}</small>
       <p>${esc(p.next_action||'Definir próxima acción')}</p>
+      <button type="button" class="mini-btn" data-sales="prospects" data-record="${esc(p.id)}">Historial</button>
       ${canEdit?`<button type="button" class="mini-btn" data-next="${esc(p.id)}">${p.next_followup?'Reprogramar':'Agendar'}</button>
       <button type="button" class="mini-btn" data-action="interaction" data-prospect="${esc(p.id)}">Registrar resultado</button>`:''}</div>`).join('')}</div></article>`;
   }).join('')||emptyState('No hay seguimientos con estos filtros.','calendar-check');
@@ -1533,6 +1540,7 @@ function openDetail(id){
   ];
   $('detailBody').innerHTML=
     '<div class="quick-actions">'+
+      '<button type="button" class="btn btn-secondary" data-sales="prospects" data-record="'+esc(id)+'"><i data-lucide="messages-square"></i>Recorrido y archivos</button>'+
       (wa?'<a class="btn btn-primary" target="_blank" rel="noopener" href="'+wa+'" style="text-decoration:none"><i data-lucide="message-circle"></i>WhatsApp</a>':'')+
       (hasPermission('communications.send')?'<button class="btn btn-secondary" data-mail-kind="prospect" data-mail-id="'+esc(id)+'"><i data-lucide="mail"></i>Correo</button>':'')+
       (hasPermission('crm.write')?'<button class="btn btn-secondary" data-action="interaction" data-prospect="'+id+'"><i data-lucide="history"></i>Interacción</button>'+
@@ -2478,7 +2486,7 @@ function bindStaticEvents(){
   $('globalSearch').addEventListener('keydown',e=>{if(e.key==='Enter')globalSearch()});
   document.addEventListener('keydown',e=>{
     if(e.key==='/' && !['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){e.preventDefault();$('globalSearch').focus()}
-    if(e.key==='Escape'){
+    if(e.key==='Escape'&&!document.querySelector('dialog[open]')){
       if($('sidebar').classList.contains('open'))setSidebar(false,{restoreFocus:true});
       document.querySelectorAll('.modal-backdrop:not([hidden])').forEach(m=>closeModal(m.id));
     }

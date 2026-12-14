@@ -1,5 +1,11 @@
 # API y Webhooks
 
+## 2026-12-14 - Bloque 14.4
+
+- `communications` conserva la operación de envío por identificador de correo y JWT del remitente. Para mensajes de propuestas con adjuntos se verifica autor, estado en cola, versión, actualización y pertenencia de cada PDF a la empresa, versión y mensaje. La cuenta requiere permiso de comunicación y lectura de presupuesto y CRM para recuperar el archivo.
+- Una discrepancia de versión devuelve HTTP 409. Una ruta incorrecta o PDF inválido se rechaza antes de llamar al proveedor. Máximo tres archivos y 10 MB entre todos. Las facturas conservan su depósito original.
+- Los borradores y las descargas en el navegador no disparan correo. Si la respuesta del proveedor es incierta, revisar Comunicaciones antes de reintentar. La función conserva la clave de idempotencia por identificador del mensaje. Ver [[24_Historial_comercial]].
+
 ## 2026-12-14 - Bloque 14.3
 
 - `share_ticket_reply(company, ticket, expected_revision, body)` delega en el registro de respuesta con control de revisión y señala únicamente ese mensaje para el portal dentro de la misma transacción. Revisar el estado ante un conflicto antes de reintentar.

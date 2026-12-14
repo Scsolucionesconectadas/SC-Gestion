@@ -1,5 +1,11 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Bloque 14.4
+
+- Accesos desde Seguimientos, Oportunidades, Cliente 360, Presupuestos y Comunicaciones. El diálogo comercial incluye Recorrido, Presupuestos y Equipo y archivos. Los botones de filtro y de ficha indican la selección mediante texto y estado accesible. Escape cierra primero el diálogo nativo.
+- `assets/css/sales-history.css` utiliza la paleta activa, movimiento reducido y disposición en una columna para teléfonos. Se revisaron anchos de 320, 390, 768 y 1366 px.
+- Confirmación previa con destinatarios, texto, versión y tamaño de los archivos. Los PDF utilizan la marca activa y la moneda. Los campos cortos se distribuyen en tres columnas. Las propuestas aprobadas dejan de mostrar la marca de borrador. Ver [[24_Historial_comercial]].
+
 ## 2026-12-14 - Bloque 14.3
 
 - Configuración → Servicio y entregas reúne tres paneles con ejemplos, unidades, alcance y avisos para módulos inactivos. En el ticket se separan Movimientos, Equipo y archivos y Responder al cliente. El destinatario y el texto aparecen antes de confirmar.

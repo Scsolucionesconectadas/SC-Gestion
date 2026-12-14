@@ -1,5 +1,20 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Bloque 14.4
+
+**Cambios realizados**
+- Recorrido de la venta y registros privados por ficha. Filtros de vigencia y conversión, parámetros del propietario y guía contextual. Paquete opcional con presupuesto y anexos revisados.
+- Los PDF aprobados usan la marca de la empresa sin la indicación de borrador. Los dos ejemplos breves caben en una página.
+
+**Archivos modificados**
+- `index.html`, módulos comerciales de `assets/js/`, `assets/css/sales-history.css`, migración `20261214235500_sales_history.sql` y función `communications`. Pruebas y documentación en [[24_Historial_comercial]].
+
+**Validaciones realizadas**
+- Lint, 110 pruebas de navegador y 14 pruebas enfocadas tras los últimos ajustes visuales. Tres pruebas de la función con dependencias simuladas, 64 migraciones en PostgreSQL 17 aislado y ocho guiones SQL. Revisión de PDF en ARS y USD y del plan de 34 páginas.
+
+**Pendientes detectados**
+- Autenticación y Storage administrados, conciliación de archivos, inspección de contenido y entrega por correo en ensayo. Sin publicación ni mensajes externos.
+
 ## 2026-12-14 - Bloque 14.3
 
 **Cambios realizados**
