@@ -1,5 +1,9 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Compras y cuentas por pagar
+
+Implementados `purchases.js`, `purchase-data.js`, `purchase-pdf.js`, `purchases.css` y la migración `purchasing`, integrados con el menú, el respaldo, Inventario y Tesorería. La prueba SQL aislada verificó límites, permisos, duplicados, anulaciones y cantidades. En Playwright se compararon dos ofertas, descargó la orden, recibieron 4 y 6 unidades y registró el pago. Se corrigió una colisión de botones con el formulario general. Probado entre 320 y 1440 px. Ver [[08_Base_de_Datos]] y [[09_API_y_Webhooks]].
+
 ## 2026-12-14 - Consulta externa por cliente
 
 Se incorporaron `portal.html`, estilos, módulos de portal y control desde Cliente 360°, migración `client_portal`, pruebas, control de copias y validación HTML. Se ensayaron 44 migraciones en PostgreSQL 17 aislado sin la tarea de pg_cron y pasaron 11 suites SQL. También se probaron los dos niveles de autenticación con factores ficticios, 4 pruebas del comparador, lint y los recorridos de concesión, consulta y revocación en Edge. Se usó Playwright local porque el complemento de navegador no estaba disponible. No se crearon identidades reales ni se enviaron correos. Ver [[06_Comandos_Runbook]] y [[13_Deploy_Infraestructura]].

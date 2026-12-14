@@ -1,5 +1,9 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Compras y proveedores
+
+La vista `purchases` agrupa indicadores, búsqueda por concepto, orden o proveedor, filtros y listas de 12 registros por página. Las ofertas se ordenan por precio. Al completar la recepción desaparece la acción, y la facturación se limita a lo recibido. Las fichas usan diálogos nativos y animación CSS con movimiento reducido. `purchase-pdf.js` reutiliza jsPDF para generar la orden interna.
+
 ## 2026-12-14 - Portal de clientes
 
 `portal.html` y `portal.css` presentan un acceso separado, controles etiquetados, navegación con teclado, estados de error y tarjetas por sección. La vista se adapta de dos columnas a una y respeta movimiento reducido. En Cliente 360° el propietario revisa el correo, marca las secciones compartidas y confirma la vigencia o revocación. Se verificó el diseño entre 320 y 1440 px.

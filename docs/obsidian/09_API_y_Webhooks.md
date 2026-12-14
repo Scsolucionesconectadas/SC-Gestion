@@ -1,5 +1,9 @@
 # API y Webhooks
 
+## 2026-12-14 - Compras
+
+`purchase_step(team,target,expected,action,payload)` opera sobre una solicitud. Admitidos `quote` con proveedor, precio y días, `approve` con oferta, `cancel` antes de recibir, `receive` con cantidad y remito, y `bill` con cantidad, referencia y vencimiento. Los importes se calculan en el servidor. Un conflicto de revisión devuelve `40001`. Un duplicado devuelve `23505`. Actualizar la ficha antes de reintentar. Se requieren permisos explícitos de Compras, más escritura en Inventario al recibir mercadería y lectura y escritura de Administración para facturar.
+
 ## 2026-12-14 - Acceso del cliente
 
 - `manage_client_portal(team,customer,operation,expected,recipient,features,days)` acepta `status`, `grant` o `revoke` con rol propietario activo. La operación de escritura requiere la versión vigente del acceso, o nulo en la primera alta. Un cambio concurrente devuelve `40001`. Validación `23514` y denegación `42501`. No hay reintentos automáticos de escritura.

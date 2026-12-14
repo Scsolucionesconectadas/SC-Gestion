@@ -1,0 +1,47 @@
+.purchase-area{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.purchase-area .panel{padding:clamp(14px,2vw,24px);min-width:0}
+.purchase-area h2,.purchase-area h3,.purchase-area p{margin:0}
+.purchase-area h2{font-size:clamp(19px,2vw,24px);letter-spacing:-.025em}
+.purchase-area h3{font-size:16px}
+.purchase-area p,.purchase-area small,.po-label{color:var(--muted);font-size:13px}
+.purchase-area [hidden]{display:none!important}
+.po-tools,.po-line,.po-bid{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.po-line,.po-bid{justify-content:space-between;gap:14px}
+.purchase-area button.btn,.purchase-area button[data-tab]{height:auto;min-height:40px;white-space:normal}
+.purchase-area button[data-tab]{padding:8px 13px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font-weight:650}
+.purchase-area button[data-tab][aria-pressed=true]{color:white;background:#184da6;border-color:#184da6}
+.purchase-area :focus-visible{outline:3px solid #189de3;outline-offset:3px}
+.po-stats,.po-search,.po-grid{display:grid;gap:12px;margin-block:18px 12px;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr))}
+.po-stats{margin-bottom:0;grid-template-columns:repeat(4,minmax(0,1fr))}
+.po-stats div,.po-detail{background:var(--panel-2);border:1px solid var(--line);padding:15px;border-radius:12px}
+.po-stats strong{display:block;font-size:27px;line-height:1.2;color:var(--sc-blue);margin-top:5px}
+.dark .po-stats strong{color:var(--sc-cyan)}
+.po-stats span{font-weight:600;font-size:13px}
+.po-search{grid-template-columns:minmax(0,1fr) minmax(165px,30%)}
+.purchase-area label{display:grid;min-width:0;gap:6px;font-size:14px;font-weight:600}
+.purchase-area input,.purchase-area select{width:100%;min-width:0;max-width:100%;min-height:43px;font:inherit;font-weight:450;padding:10px;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;color:var(--ink)}
+.po-list{margin-block:12px}
+.po-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.75fr) auto;align-items:center;padding:16px 0;border-top:1px solid var(--line);gap:16px}
+.po-row p{margin-top:3px}
+.po-row .btn{justify-self:start}
+.po-empty{padding:28px 16px;text-align:center;border:1px dashed var(--line);border-radius:12px}
+.po-badge{display:inline-block;border-radius:7px;background:#e5efff;color:#124c9a;font-size:12px;font-weight:700;padding:4px 9px}
+.po-badge.received{background:#d6faea;color:#04594a}
+.po-badge.partial,.po-badge.quoted{background:#fff0cc;color:#70420a}
+.po-alert,.po-badge.cancelled{font-size:13px;background:#ffe6e5;color:#992220;padding:4px 8px;border-radius:7px}
+.purchase-area dialog{box-sizing:border-box;width:min(650px,calc(100% - 24px));max-width:none;max-height:90dvh;margin:auto;padding:clamp(16px,3vw,28px);border:1px solid var(--line);border-radius:18px;color:var(--ink);background:var(--panel);overscroll-behavior:contain;box-shadow:0 22px 80px #071e4133}
+.purchase-area dialog::backdrop{background:#101f32a1;backdrop-filter:blur(4px)}
+.purchase-area dialog>.po-line{flex-wrap:nowrap;align-items:flex-start;margin-bottom:16px}
+.purchase-area dialog>h3{margin:20px 0 8px}
+.purchase-area dialog .po-tools{justify-content:flex-end;margin:16px 0}
+.po-bid{padding-block:12px;border-bottom:1px solid var(--line)}
+.po-bid>div{flex:1 1 280px}
+.po-detail{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.po-detail p,.po-detail progress{flex-basis:100%;min-width:0;accent-color:#168457}
+.po-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+.po-wide{grid-column:1/-1}
+.purchase-area output{font-weight:700;padding-block:10px}
+.purchase-area [role=alert]:not(:empty){background:#ffe7df;color:#8f2c08;padding:12px;border-radius:10px;margin-top:14px}
+@media(max-width:850px){.po-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.po-row{grid-template-columns:1fr;gap:10px}.po-stats div{padding:10px}}
+@media(max-width:560px){.po-grid,.po-search{grid-template-columns:minmax(0,1fr)}.purchase-area input,.purchase-area select{font-size:16px}.purchase-area button.btn{min-height:44px}.po-tools{gap:6px}}
+@media(prefers-reduced-motion:no-preference){.purchase-area dialog[open]{animation:po-entry .18s ease-out}.purchase-area [data-tab]{transition:background .16s,color .16s}@keyframes po-entry{from{opacity:0;transform:translateY(6px)}}}

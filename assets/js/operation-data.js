@@ -17,7 +17,7 @@ export function operationError(error){
 }
 
 // Read all authorized pages for export and totals. Stable cursor even with a server row cap.
-async function rows(app,org,table,kind){
+export async function rows(app,org,table,kind){
   if(app.mode==='demo')return (app.data[table]||[]).filter(row=>
     row.organization_id===org && (!kind || row.kind===kind));
   const items=[];

@@ -1,5 +1,11 @@
 # Base de Datos
 
+## 2026-12-14 - Compras
+
+`purchasing` agrega proveedores, límites por moneda, solicitudes, cotizaciones y recepciones. Las cinco tablas usan RLS y referencias entre registros de la misma empresa. `private.purchase_step` bloquea la solicitud y verifica su revisión. La numeración de órdenes se serializa por empresa al aprobar. La orden conserva los datos del proveedor elegidos al aprobar. Se admite una oferta por proveedor y solicitud.
+
+Los remitos tienen referencia única por orden. La recepción de mercadería comparte UUID con el movimiento de entrada. `operating_expenses` conserva la cantidad y referencia facturadas por orden y proveedor. Los comprobantes anulados liberan cantidad facturable, los pagos no. El respaldo incluye las nuevas relaciones.
+
 ## 2026-12-14 - Acceso externo por ficha
 
 `client_portal` crea `private.portal_access`, protegida por RLS, sin lecturas ni escrituras directas para roles web. La clave compuesta mantiene el cliente dentro de su empresa. El índice parcial garantiza una autorización sin revocar por ficha. Un segundo índice permite consultar por usuario y vencimiento. Las renovaciones sustituyen al permiso anterior bajo bloqueo y preservan el historial mientras exista la ficha. Cambiar el correo de la ficha, desactivarla o unificarla cierra la autorización.

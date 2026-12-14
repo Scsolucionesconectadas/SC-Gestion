@@ -2,6 +2,16 @@
 -- the original schema and before applying subsequent ERP migrations.
 -- Exposes only counts and aggregate digests, never rows or credential values.
 with rows_to_check as (
+  select 'public.suppliers' as relation, to_jsonb(t) as payload from public.suppliers t
+  union all
+  select 'public.purchase_limits' as relation, to_jsonb(t) as payload from public.purchase_limits t
+  union all
+  select 'public.purchase_orders' as relation, to_jsonb(t) as payload from public.purchase_orders t
+  union all
+  select 'public.purchase_quotes' as relation, to_jsonb(t) as payload from public.purchase_quotes t
+  union all
+  select 'public.purchase_receipts' as relation, to_jsonb(t) as payload from public.purchase_receipts t
+  union all
   select 'private.portal_access' as relation, to_jsonb(t) as payload from private.portal_access t
   union all
   select 'private.sc_events' as relation, to_jsonb(t) as payload from private.sc_events t

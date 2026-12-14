@@ -12,6 +12,7 @@ import { staffRows } from './people.js';
 import { renderTreasury } from './treasury.js';
 import { renderContracts, clearContracts } from './contracts.js';
 import { renderSupport, clearSupport, canSupport } from './support.js';
+import { renderPurchases, clearPurchases, purchaseBackup } from './purchases.js';
 
 const cfg = window.SC_CONFIG || {};
 const initialAuthHash = new URLSearchParams(location.hash.replace(/^#/,''));
@@ -47,6 +48,7 @@ const VIEW_META = {
   followups:['Seguimientos','AGENDA COMERCIAL'],
   tasks:['Tareas','ORGANIZACIÓN'],
   support:['Mesa de ayuda','ATENCIÓN AL CLIENTE'],
+  purchases:['Compras','ABASTECIMIENTO'],
   documents:['Documentos','TRAZABILIDAD'],
   billing:['Administración','CONTROL INTERNO'],
   communications:['Comunicaciones','MENSAJERÍA TRAZABLE'],
@@ -310,6 +312,7 @@ function showAuth(){
   endBoot();
   clearContracts();
   clearSupport();
+  clearPurchases();
   $('expenseEditor').close();
   $('expenseEditor').replaceChildren();
   $('treasury').replaceChildren();
@@ -494,6 +497,7 @@ function renderOrganizationSwitcher(){
   renderPlatformAccess();
   document.querySelector('[data-view="employees"]').hidden=!canReadEmployees(window.SC_APP)||requiresPasswordChange();
   document.querySelector('[data-view="support"]').hidden=!canSupport(window.SC_APP)||requiresPasswordChange();
+  document.querySelector('[data-view="purchases"]').hidden=!hasPermission('purchases.view')||requiresPasswordChange();
   document.querySelectorAll('[data-view="settings"]').forEach(element=>element.hidden=!(hasPermission('organization.manage')||hasPermission('team.manage')));
 }
 
@@ -800,6 +804,8 @@ function setView(view){
   if(!Object.hasOwn(VIEW_META,view))view='dashboard';
   if(view==='support'&&(!canSupport(window.SC_APP)||requiresPasswordChange()))view='dashboard';
   if(view!=='support')clearSupport();
+  if(view==='purchases'&&(!hasPermission('purchases.view')||requiresPasswordChange()))view='dashboard';
+  if(view!=='purchases')clearPurchases();
   if(view==='employees'&&(!canReadEmployees(window.SC_APP)||requiresPasswordChange()))view='dashboard';
   if(view==='platform'&&!canOperatePlatform())view='dashboard';
   if(view!=='employees')clearEmployees();
@@ -826,6 +832,7 @@ function setView(view){
   if(view==='reports') renderReports();
   if(view==='employees')showEmployees(window.SC_APP);
   if(view==='support')renderSupport(window.SC_APP);
+  if(view==='purchases')renderPurchases(window.SC_APP);
   if(view==='platform')showPlatform();
   if(view==='operations')renderOperations(window.SC_APP,true);
   if(view==='pipeline') setTimeout(enableKanban,0);
@@ -835,6 +842,7 @@ function setView(view){
 
 function renderAll(){
   renderPriorities(window.SC_APP,activeOrganization?.slug==='soluciones-conectadas');
+  if(activeView==='purchases'&&(!hasPermission('purchases.view')||requiresPasswordChange()))setView('dashboard');
   if(activeView==='employees'&&!canReadEmployees(window.SC_APP))setView('dashboard');
   if(activeView==='support'){
     if(canSupport(window.SC_APP)&&!requiresPasswordChange())renderSupport(window.SC_APP);
@@ -2029,6 +2037,11 @@ async function exportBackup(){
     catch{notify('No se pudo completar el respaldo de empleados. Volvé a intentarlo.');return}
   }
   if(org!==activeOrganizationId() || viewer!==currentUser?.id)return;
+  if(hasPermission('purchases.view')){
+    try{Object.assign(clean,await purchaseBackup(window.SC_APP,org))}
+    catch{return notify('No se pudo completar el respaldo de Compras. Actualizá la página.')}
+    if(org!==activeOrganizationId()||viewer!==currentUser?.id||!hasPermission('purchases.view'))return;
+  }
   if(canSupport(window.SC_APP)){
     if(data.supportUnavailable)return notify('Actualizá Mesa de ayuda antes de exportar.');
     clean.tickets=data.tickets||[];
