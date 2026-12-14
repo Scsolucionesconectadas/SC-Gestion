@@ -1,5 +1,11 @@
 # Base de Datos
 
+## 2026-12-14 - Preferencias y restricciones por empresa
+
+`20261214153000_company_module_store.sql` agrega a `industry_profiles` listas separadas de pausas y exclusiones. Las exclusiones deben estar pausadas. Pausar CRM exige pausar Reportes y Presupuestos. Pausar Tareas exige pausar Mesa de ayuda. Se registran nueve parámetros tipados, la revisión y el cambio en `industry_history.preferences`. El propietario no puede escribir directamente `excluded_modules`.
+
+`private.has_org_permission` consulta las pausas antes del rol. Se actualizan soporte, portal, lecturas de agentes y plantillas, altas guiadas y SC Admin. Cuatro políticas restrictivas alcanzan el depósito `organization-documents`. En SC Admin las restricciones de gestión aplican solo a empresas externas y exigen la revisión esperada. Las pruebas SQL cubren propietario, miembro, operador, cuenta externa, aislamiento, historial y reactivación.
+
 ## 2026-12-14 - Detalle de compra y parámetros por empresa
 
 `20261214143053_purchase_lines.sql` crea `purchase_lines` con RLS de lectura por empresa y permiso, secuencia inmutable, lote único por orden y claves compuestas. Copia cada cabecera anterior a su primera línea. `purchase_quotes.unit_prices`, `purchase_receipts.quantities` y `operating_expenses.purchase_quantities` conservan el orden de las líneas. `stock_movements.purchase_receipt_id` identifica el remito o la devolución. La operación transaccional bloquea la orden, valida la revisión y registra los movimientos por producto en orden estable.

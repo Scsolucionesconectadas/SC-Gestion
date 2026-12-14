@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 
 const minimum={
-  'schema.migrations':50,'schema.tables':71,'schema.policies':170,'schema.triggers':68,'schema.realtime':1,
+  'schema.migrations':51,'schema.tables':71,'schema.policies':174,'schema.triggers':68,'schema.realtime':1,
   'private.sc_operators':1,'private.sc_subscriptions':1,
   'auth.users':3,'auth.identities':3,'public.profiles':3,'public.memberships':3,'public.organizations':1,
   'public.prospects':65,'public.interactions':66,'storage.buckets':4,'storage.objects':4

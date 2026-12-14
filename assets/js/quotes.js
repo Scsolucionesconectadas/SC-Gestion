@@ -59,8 +59,9 @@ function render(){
   const selected=filter.value;
   filter.innerHTML='<option value="">Todos los estados</option>'+Object.entries(STATUS_LABELS).map(([value,label])=>'<option value="'+value+'" '+(selected===value?'selected':'')+'>'+label+'</option>').join('');
   const rows=app.data.proposals.filter(item=>!selected||item.status===selected).sort((a,b)=>(b.updated_at||b.created_at||'').localeCompare(a.updated_at||a.created_at||''));
-  const canWrite=app.mode==='demo'||app.hasPermission('quotes.write');
-  const canConvert=app.mode==='demo'||(app.hasPermission('crm.write')&&app.hasPermission('clients.write'));
+  const canWrite=app.hasPermission('quotes.write');
+  const canConvert=app.hasPermission('crm.write')&&app.hasPermission('clients.write');
+  $('newBudgetBtn').hidden=!canWrite;
   $('budgetRows').innerHTML=rows.length?rows.map(item=>{
     const lead=prospect(item.prospect_id);
     return '<tr><td><span class="row-main"><b>'+esc(item.document_code||'Sin código')+'</b><small>'+esc(proposalType(item))+' · '+app.format.fmtDate(item.issue_date||item.created_at)+'</small></span></td>'+
@@ -301,7 +302,7 @@ function updateCalculations(){
 }
 
 function openBuilder(id=null,prospectId=null,{newVersion=false}={}){
-  if(!(app.mode==='demo'||app.hasPermission('quotes.write'))&&!id){app.notify('Tu rol no puede crear presupuestos.');return}
+  if(!app.hasPermission('quotes.view')||((!id||newVersion)&&!app.hasPermission('quotes.write'))){app.notify('No tenés acceso a esta acción de presupuestos.');return}
   const item=id?proposal(id):null;
   editor=item?editFromProposal(item,{newVersion}):createEditor(prospectId);
   app.setView('budgets');

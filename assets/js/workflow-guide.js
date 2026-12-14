@@ -1,0 +1,143 @@
+import {templateFor,healthSectors} from './industries.js';
+
+// One guide for the product and its public, disconnected preview. Text is rendered as text nodes.
+export function workflow(key,profile={},stages=[]){
+  const {sectors=[]}=profile;
+  const context=templateFor(sectors,key==='pos'?'sales':key==='buy'?'stock':key);
+  const medical=healthSectors.includes(context.id);
+  const person=medical?'paciente':'cliente';
+  const minutes=profile.agenda_minutes??30;
+  const offers=profile.purchase_offers??1;
+  const first=stages.find(s=>s.stage_type==='open')?.label;
+  const guides={
+    dashboard:[
+      ['Ubicate','Verificá la empresa activa y tu rol.'],
+      ['Priorizá','Consultá tus pendientes desde Ayuda.'],
+      ['Abrí el módulo','Elegí el acceso del menú para continuar.']
+    ],
+    crm:[
+      ['Identificá el negocio','Buscá coincidencias antes de darlo de alta.'],
+      ['Registrá la necesidad','Anotá el contacto y asigná un responsable.'],
+      ['Programá el contacto','Definí la próxima acción y su fecha.'],
+      ['Actualizá el estado','Registrá la respuesta antes de avanzar.']
+    ],
+    pipeline:[
+      ['Filtrá la cartera',first?'Primera etapa abierta · '+first:'Elegí un responsable y una etapa.'],
+      ['Revisá la ficha','Confirmá el último contacto y la próxima acción.'],
+      ['Mové la oportunidad','Elegí la etapa que corresponde al resultado.'],
+      ['Cerrá la venta','Revisá la vinculación del cliente o indicá el motivo de pérdida.']
+    ],
+    follow:[
+      ['Revisá vencidos','Priorizá los contactos con fecha anterior a hoy.'],
+      ['Contactá','Registrá el canal y la respuesta del negocio.'],
+      ['Agendá','Cargá la próxima acción o una reunión de '+(profile.meeting_minutes??30)+' min.']
+    ],
+    quotes:[
+      ['Definí el alcance','Elegí la oportunidad y el tipo de propuesta.'],
+      ['Cotizá','Revisá conceptos, moneda, plazos y totales.'],
+      ['Presentá la versión','Registrá el envío y la respuesta del cliente.'],
+      ['Revisá la aceptación','Verificá el cliente y los entregables acordados.']
+    ],
+    clients:[
+      ['Buscá al '+person,'Compará nombre y datos de contacto antes de crear otra ficha.'],
+      ['Completá la ficha',medical?'Usá solo datos administrativos.':'Revisá el contacto y la localidad'+(profile.contact_city?' inicial de '+profile.contact_city:'')+'.'],
+      ['Consultá la actividad','Revisá los registros vinculados que permite tu rol.']
+    ],
+    mail:[
+      ['Elegí destinatario','Verificá la dirección y el propósito del mensaje.'],
+      ['Prepará el borrador','Revisá texto, firma y adjuntos autorizados.'],
+      ['Comprobá el envío','Enviá solo con autorización y revisá el estado.']
+    ],
+    projects:[
+      ['Acordá el alcance','Verificá cliente y fecha objetivo.'],
+      ['Definí hitos','Separá las entregas y asigná responsables.'],
+      ['Registrá horas','Asociá el trabajo al hito correspondiente.'],
+      ['Cerrá la entrega','Revisá los pendientes antes de finalizar.']
+    ],
+    tasks:[
+      ['Definí la tarea','Explicá qué resultado se espera.'],
+      ['Asigná','Elegí responsable, vencimiento y prioridad'+(profile.task_priority?' inicial '+profile.task_priority:'')+'.'],
+      ['Compartí avances','Pasá a en curso y registrá novedades.'],
+      ['Completá','Verificá el resultado y cerrá la tarea.']
+    ],
+    support:[
+      ['Identificá el caso','Ubicá al cliente y describí el problema.'],
+      ['Asigná','Fijá prioridad y responsable de atención.'],
+      ['Respondé','Separá los comentarios internos de la respuesta al cliente.'],
+      ['Resolvé','Comprobá la solución antes de cerrar.']
+    ],
+    docs:[
+      ['Elegí el destino','Verificá la empresa y la ficha asociada.'],
+      ['Clasificá el archivo','Revisá categoría y vencimiento.'],
+      ['Comprobá el acceso','Abrí el documento y revisá a quién se comparte.']
+    ],
+    agenda:[
+      ['Identificá al '+person,medical?'Verificá los datos administrativos. Sin información clínica.':'Buscá el contacto para la reserva.'],
+      [context.id==='practice'?'Elegí consultorio':'Elegí el recurso',context.resource+' · '+context.example+'.'],
+      ['Confirmá el turno','Revisá fecha y disponibilidad para '+minutes+' min.'],
+      [medical?'Registrá la atención':'Finalizá la reserva',medical?'Registrá la llegada y finalizá el turno.':'Al terminar el servicio marcá el turno como finalizado.']
+    ],
+    orders:[
+      ['Recibí el pedido','Detallá el trabajo y el compromiso de entrega.'],
+      ['Iniciá el trabajo','Estimación inicial de '+(profile.orders_minutes??60)+' min.'],
+      ['Marcá como lista','Confirmá que se completó el trabajo.'],
+      ['Entregá','Registrá la entrega para cerrar la orden.']
+    ],
+    stock:[
+      ['Identificá el artículo',context.variant+'.'],
+      ['Registrá existencias','Depósito inicial · '+(profile.stock_depot||'Principal')+'.'],
+      ['Controlá los lotes','Verificá unidades y vencimientos.'],
+      ['Reponé','Revisá alertas. Mínimo inicial de '+(profile.stock_minimum??0)+' unidades.']
+    ],
+    sales:[
+      ['Elegí el producto',context.variant+'.'],
+      ['Revisá el lote','Confirmá disponibilidad y precio.'],
+      ['Registrá la venta','Verificá la cantidad y el descuento de stock.']
+    ],
+    pos:[
+      ['Abrí la caja',profile.pos_register||'Mostrador'],
+      ['Armá la venta','Revisá cantidades y precios. '+context.variant+'.'],
+      ['Cobrá','Verificá el medio de pago y el total.'],
+      ['Cerrá la caja','Contá el efectivo y revisá diferencias.']
+    ],
+    buy:[
+      ['Prepará la solicitud','Cargá cantidades y fecha esperada por artículo.'],
+      ['Compará ofertas','Mínimo para aprobar · '+offers+(offers===1?' oferta.':' ofertas.')],
+      ['Autorizá y recibí','Respetá los límites y registrá lo recibido por línea.'],
+      ['Conciliá','Contrastá la factura con las entregas y devoluciones.']
+    ],
+    billing:[
+      ['Elegí el cliente','Verificá datos y moneda del comprobante interno.'],
+      ['Revisá conceptos',profile.payment_days==null?'Confirmá importes y vencimiento.':'Vencimiento inicial a '+profile.payment_days+' días.'],
+      ['Registrá el pago','Imputá el importe al comprobante correcto.'],
+      ['Controlá el saldo','Comprobá si queda un importe pendiente.']
+    ],
+    cash:[['Revisá el período','Elegí las fechas y la moneda.'],['Contrastá movimientos','Revisá ingresos, gastos y pagos.'],['Conciliá','Verificá diferencias antes del cierre.']],
+    plans:[['Revisá el acuerdo','Confirmá cliente, período y condiciones.'],['Verificá consumos','Contrastá servicios y límites contratados.'],['Cerrá el período','Controlá la liquidación y la próxima renovación.']],
+    hr:[['Prepará el puesto','Verificá área, cargo y jornada.'],['Creá el legajo','Vinculá el usuario si necesita acceso.'],['Definí el responsable','Comprobá la relación en el organigrama.'],['Revisá disponibilidad','Consultá ausencias y jornada asignada.']],
+    team:[['Verificá la cuenta','Comprobá si ya integra la empresa.'],['Definí el rol','Asigná los permisos necesarios para sus tareas.'],['Revisá el acceso','Contrastá las acciones habilitadas con su función.']],
+    reports:[['Elegí la pregunta','Definí qué indicador comercial necesitás.'],['Compará rubros','Revisá el embudo y los '+(profile.report_limit??10)+' rubros destacados.'],['Decidí el próximo paso','Contrastá el resultado con las oportunidades abiertas.']],
+    agents:[['Verificá la conexión','Confirmá el proveedor disponible para la empresa.'],['Elegí el agente','Revisá instrucciones y fuentes permitidas.'],['Validá el resultado','Comprobá el borrador antes de utilizarlo.']],
+    portal:[['Seleccioná el cliente','Verificá el usuario que recibirá acceso.'],['Limitá las secciones','Revisá qué puede consultar y hasta cuándo.'],['Controlá la vigencia','Revocá los accesos que ya no correspondan.']],
+    settings:[['Revisá la empresa','Confirmá la identidad y el rubro principal.'],['Elegí los módulos','Revisá plan, dependencias y parámetros.'],['Aplicá los cambios','Leé el resumen y comprobá el menú de la empresa.']],
+    admin:[['Verificá la empresa','Confirmá la cuenta externa y su plan.'],['Revisá límites','Comprobá cupos y módulos pausados.'],['Auditá','Verificá el historial después de cada cambio.']]
+  };
+  return {sector:sectors.length?context.title:'',steps:guides[key]||[]};
+}
+
+export function showWorkflow(root,flow,title){
+  const heading=document.createElement('h3');
+  heading.textContent='Cómo funciona'+(title?' · '+title:'');
+  const list=document.createElement('ol');
+  for(const [label,detail] of flow.steps){
+    const li=document.createElement('li');
+    const strong=document.createElement('strong');
+    strong.textContent=label;
+    const description=document.createElement('span');
+    description.textContent=detail;
+    li.append(strong,description);
+    list.append(li);
+  }
+  root.classList.add('sc-flow');
+  root.replaceChildren(heading,list);
+}

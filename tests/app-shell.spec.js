@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { stat } from 'node:fs/promises';
+import { readFile,stat } from 'node:fs/promises';
 
 async function enterDemo(page) {
   const runtimeErrors = [];
@@ -16,6 +16,41 @@ async function enterDemo(page) {
   await expect(page.locator('#authShell')).toBeHidden();
   return runtimeErrors;
 }
+
+test('con proyectos y tareas en pausa convierte solo al cliente y conserva el histórico',async({page})=>{
+  const errors=await enterDemo(page);
+  const before=await page.evaluate(()=>{
+    const app=window.SC_APP, data=app.data;
+    Object.assign(data.proposals[0],{status:'aceptada',converted_client_id:null,converted_project_id:null,converted_at:null});
+    const counts=[data.projects.length,data.tasks.length];
+    data.industry.paused_modules=['projects','tasks','support'];
+    app.saveDemo();
+    return counts;
+  });
+  await page.locator('[data-view=budgets]').click();
+  await page.locator('#budgetRows tr').filter({hasText:'PRE-2026-0001'}).locator('[data-convert]').click();
+  await page.locator('[data-conversion-next]').click();
+  await expect(page.locator('#conversionForm [name=create_project]')).toBeDisabled();
+  await expect(page.locator('#conversionForm [name=initial_task]')).toHaveCount(0);
+  await page.locator('[data-conversion-next]').click();
+  await page.locator('[data-conversion-finish]').click();
+  await expect(page.locator('#conversionModal')).toBeHidden();
+  const download=page.waitForEvent('download');
+  await page.locator('#exportBtn').click();
+  const backup=JSON.parse(await readFile(await (await download).path(),'utf8'));
+  expect(backup).not.toHaveProperty('tasks');
+  expect(backup).not.toHaveProperty('projects');
+  await page.reload();
+  await page.getByRole('button',{name:/Entrar a la demo/i}).click();
+  await expect(page.locator('#appShell')).toBeVisible();
+  expect(await page.evaluate(()=>{
+    const app=window.SC_APP,data=app.data;
+    data.industry.paused_modules=[];
+    app.saveDemo();
+    return [data.projects.length,data.tasks.length];
+  })).toEqual(before);
+  expect(errors).toEqual([]);
+});
 
 test('planifica una entrega, registra un exceso de horas y conserva la aceptación', async ({ page }) => {
   const errors = await enterDemo(page);

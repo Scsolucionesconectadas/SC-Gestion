@@ -41,7 +41,7 @@ async function mockSession(page,state='active'){
           if(state!=='active')return {data:[]};
           if(name==='sc_accounts')return {data:[
             {...organizations,internal:true,modules:[],users:1,plan:'pilot'},
-            {id:'client',name:'Tienda Sur',status:'active',users:2,seats:2,modules:['stock'],plan:'retail',revision:1,subscription_revision:2}
+            {id:'client',name:'Tienda Sur',status:'active',paused_modules:['projects'],excluded_modules:[],users:2,seats:2,modules:['stock'],plan:'retail',revision:1,subscription_revision:2}
           ]};
           if(name==='sc_account_history'&&payload.target==='client')return {data:[{at:'2026-11-02T12:00:00Z',action:'plan',before:'pilot',after:'retail',actor:'<b>SC</b>'}]};
           (window.writes??=[]).push({name,payload});
@@ -103,6 +103,19 @@ test('el nombre y el rol de propietario no otorgan SC Admin sin designación',as
   await page.evaluate(()=>document.getElementById('newOrganizationBtn').click());
   await expect(page.locator('#newOrganizationForm')).toHaveCount(0);
 });
+test('SC solo limita módulos ya pausados por la empresa',async({page})=>{
+  await mockSession(page);
+  await page.goto('/?view=platform');
+  await page.locator('.sc-entitlements summary').click();
+  const form=page.locator('[data-limits-for]');
+  await expect(form.locator('[value=tasks]')).toBeDisabled();
+  await form.locator('[value=projects]').uncheck();
+  page.once('dialog',d=>d.accept());
+  await form.getByRole('button').click();
+  expect(await page.evaluate(()=>window.writes)).toEqual([{name:'sc_set_module_limits',
+    payload:{target:'client',excluded:['projects'],expected_revision:1}}]);
+});
+
 test('el operador administra el cupo desde SC y confirma suspensiones',async({page})=>{
   await mockSession(page);
   await page.goto('/?view=platform');

@@ -1,3 +1,4 @@
+import {workflow,showWorkflow} from './workflow-guide.js?v=20261214k';
 const rows=[
   ["crm","Oportunidades","Comercial","inbox","Bandeja de oportunidades","Nueva oportunidad","Hoy,Cartera,Sin asignar","Origen, responsable inicial y campos obligatorios","Ficha lateral, control de duplicados y siguiente acción al guardar","Calificar consulta web"],
   ["pipeline","Pipeline","Comercial","board","Tablero por etapa","Mover oportunidad","Tablero,Lista,Pronóstico","Etapas, probabilidad y días sin actividad","Columnas con altura limitada, mover con teclado, registrar motivo de pérdida y recuperar filtros","Revisar propuesta pendiente"],
@@ -55,17 +56,17 @@ const icons={
 };
 // Interactive design preview. All data is synthetic and lives only in this document.
 const by=id=>rows.find(r=>r[0]===id), $=id=>document.getElementById(id);
-const presets={sc:'crm pipeline follow quotes clients mail projects tasks support docs buy billing cash plans hr team reports agents portal settings admin',wine:'pos stock sales buy clients tasks docs billing cash hr team reports settings',beauty:'agenda pos sales clients stock buy tasks docs billing cash hr team reports settings',practice:'agenda clients tasks docs billing cash hr team reports settings'};
+const presets={sc:'crm pipeline follow quotes clients mail projects tasks support docs buy billing cash plans hr team reports agents portal settings admin',wine:'pos stock sales buy clients tasks docs billing cash hr team settings',beauty:'agenda pos sales clients stock buy tasks docs billing cash hr team settings',practice:'agenda clients tasks docs billing cash hr team settings'};
 const modes={apps:['Aplicaciones','Entrá a un módulo o marcá la estrella para fijarlo.'],today:['Mi día','Empezá por una tarea y abrí su módulo con el contexto a mano.'],pins:['Favoritos','Tus accesos directos y las últimas pantallas que visitaste.'],store:['Tienda de módulos','Probá cómo cambia el menú de esta empresa.']};
-const colors=[['#2270c4','#27c8df'],['#6353bb','#ea84b3'],['#018b80','#56dac2'],['#d65435','#ffbc4b'],['#314fb2','#7aa6fa'],['#a73a76','#f58f77']];
+const colors=['#006e98','#6451b7','#007b78','#c44d1b','#2554ac','#9f386d'];
 const state={};
 for(const [k,v] of Object.entries(presets))state[k]={on:v.split(' '),pins:v.split(' ').slice(0,3),recent:[],done:new Set()};
 let mode='apps',selected='',section=0;
 const co=()=>$('company').value,current=()=>state[co()];
 for(const g of new Set(rows.map(r=>r[2])))$('group').add(new Option(g,g));
 const icon=r=>{
- const [a,b]=colors[rows.indexOf(r)%colors.length];
- return `<span class="icon"><svg aria-hidden="true" viewBox="0 0 60 60"><rect x="9" y="10" rx="13" width="42" height="40" transform="rotate(-12 30 30)" fill="${b}"/><rect x="9" y="13" rx="11" width="43" height="39" fill="${a}"/><path transform="translate(15 17) scale(1.28)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" d="${icons[r[3]]}"/></svg></span>`;
+ const color=colors[rows.indexOf(r)%colors.length];
+ return `<span class="icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="none" stroke="${color}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" d="${icons[r[3]]}"/></svg></span>`;
 };
 const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function tile(r){
@@ -80,19 +81,23 @@ function detail(r){
  const [id,name,area,,home,cta,views,config,improvement,task]=r;
  const tabs=views.split(',');
  const columns={pipeline:['Contacto','Interés','Propuesta'],agenda:['09:00','10:00','11:00'],orders:['Recibida','En proceso','Lista'],tasks:['Por hacer','En curso','Hecho'],projects:['En revisión','En marcha','Entregado'],buy:['Solicitud','Cotización','Recepción']};
- const body=section===0&&columns[id]?'<div class="cols">'+columns[id].map((col,i)=>'<div><h3>'+col+'</h3><p>'+([task,'Revisión del equipo','Confirmación pendiente'][i])+'</p><small>Ejemplo 0'+(i+1)+'</small></div>').join('')+'</div>':
+ const samples=co()==='practice'?['Consulta particular','Control programado','Consulta inicial']:['Reserva confirmada',task,'Horario disponible'];
+ const body=section===0&&id==='agenda'?'<div class="cols">'+columns.agenda.map((col,i)=>'<div><h3>'+col+'</h3><p>'+samples[i]+'</p><small>'+(co()==='practice'?'Consultorio':'Recurso')+' '+(i+1)+'</small></div>').join('')+'</div>':
+ section===0&&columns[id]?'<div class="cols">'+columns[id].map((col,i)=>'<div><h3>'+col+'</h3><p>'+([task,'Revisión del equipo','Confirmación pendiente'][i])+'</p><small>Ejemplo 0'+(i+1)+'</small></div>').join('')+'</div>':
  line(r,area+' · '+tabs[section],'<button data-done="'+id+'">'+(current().done.has(id)?'Reabrir':'Marcar como hecho')+'</button>',section===0?task:tabs[section]+' · ejemplo de consulta');
  return `<button data-back class="link">← Volver a ${modes[mode][0]}</button><article class="box">
- <div class="bar"><div class="line">${icon(r)}<h2>${home}</h2></div><button class="action" data-action>${cta}</button></div>
+ <div class="bar"><div class="line">${icon(r)}<h2>${home}</h2></div><button class="action" data-action>${id==='agenda'?'Nuevo turno':cta}</button></div>
  <div class="tab">${tabs.map((t,i)=>`<button data-tab="${i}" aria-pressed="${section===i}">${t}</button>`).join('')}</div>
- ${body}<span class="sub">Mejora funcional propuesta</span><h3>${improvement}</h3>
- <span class="sub">Configuración por empresa</span><p>${config}.</p></article>`;
+ <section id="guide"></section>
+ ${body}
+ <dl class="facts"><dt>Configuración por empresa</dt><dd>${config}.</dd>
+ <dt>Mejora en el prototipo</dt><dd>${improvement}.</dd></dl></article>`;
 }
-const requires={pos:'sales',sales:'stock',pipeline:'crm',follow:'crm',cash:'billing',plans:'billing',agenda:'clients',portal:'clients'};
+const requires={quotes:'crm',reports:'crm',pos:'sales',sales:'stock',pipeline:'crm',follow:'crm',cash:'billing',plans:'billing',agenda:'clients',portal:'clients'};
 function storeRow(r){
  const id=r[0],on=current().on;
  const active=on.includes(id),needed=on.find(k=>requires[k]===id);
- const reason=['settings','team','admin'].includes(id)?'Administración protegida':needed?'Necesario para '+by(needed)[1]:
+ const reason=['settings','team','admin','clients'].includes(id)?'Administración protegida':needed?'Necesario para '+by(needed)[1]:
  requires[id]&&!on.includes(requires[id])?'Primero activá '+by(requires[id])[1]:'';
  return line(r,reason||(presets[co()].split(' ').includes(id)?'Sugerido para este perfil':'Opcional'),
  `<button data-open="${id}">Ver ficha</button><button data-toggle="${id}" aria-pressed="${active}" ${reason?'disabled':''}>${active?'✓ Activo':'Activar'}</button>`);
@@ -100,9 +105,9 @@ function storeRow(r){
 function draw(message=''){
  const s=current(),isStore=mode==='store',mod=by(selected),list=(isStore?rows.filter(r=>r[0]!=='admin'||co()==='sc'):s.on.map(by))
  .filter(r=>(!$('group').value||r[2]===$('group').value)&&normalize(r.join(' ')).includes(normalize($('query').value.trim())));
- $('title').textContent=mod?mod[1]:modes[mode][0];
- $('intro').textContent=mod?mod[2]+' · Propuesta de entrada':modes[mode][1];
- document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode&&!mod)));
+ $('title').textContent=modes[mode][0];
+ $('intro').textContent=mod?$('company').selectedOptions[0].text:modes[mode][1];
+ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
  document.querySelector('.tools').hidden=!!mod;
  $('notice').textContent=message;
  $('count').textContent=list.length+' '+(list.length===1?'módulo':'módulos');
@@ -121,6 +126,10 @@ function draw(message=''){
      `<button data-done="${r[0]}" aria-pressed="${s.done.has(r[0])}">${s.done.has(r[0])?'✓ Hecho':'Completar'}</button><button data-open="${r[0]}">Abrir →</button>`,r[9])).join('')||'<p>No hay tareas para ese filtro.</p>';
  }
  $('out').innerHTML=content;
+ if(mod){
+   const sectors={sc:['services'],beauty:['beauty','cosmetics'],wine:['wine'],practice:['practice']}[co()];
+   showWorkflow($('guide'),workflow(selected,{sectors}),$('company').selectedOptions[0].text);
+ }
 }
 function reset(){selected='';section=0;$('query').value='';$('group').value='';draw()}
 $('company').onchange=reset;$('query').oninput=()=>draw();$('group').onchange=()=>draw();
@@ -134,7 +143,7 @@ document.addEventListener('click',e=>{
  if('tab'in d){section=Number(d.tab);focus='[data-tab="'+section+'"]'}
  if('action'in d){
    const r=by(selected);
-   $('notice').textContent='Vista previa de «'+r[5]+'». El formulario usaría estos ajustes de la empresa — '+r[7].toLowerCase()+'. No se guarda ningún registro.';
+   $('notice').textContent='Vista previa de «'+b.textContent+'». El formulario usaría estos ajustes de la empresa — '+r[7].toLowerCase()+'. No se guarda ningún registro.';
    $('notice').scrollIntoView({block:'nearest'});return;
  }
  if(d.pin){const k=d.pin;s.pins=s.pins.includes(k)?s.pins.filter(i=>i!==k):[...s.pins,k];focus='[data-pin="'+k+'"]'}
@@ -145,5 +154,9 @@ document.addEventListener('click',e=>{
  }
  draw(feedback);if(focus)(document.querySelector(focus)||document.querySelector('nav button')).focus({preventScroll:!('back'in d)});
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&selected)document.querySelector('[data-back]').click()});
+document.addEventListener('keydown',e=>{
+ if(e.key==='/'&&!selected&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest('input,select')){
+   e.preventDefault();$('query').focus();
+ }
+ if(e.key==='Escape'&&selected)document.querySelector('[data-back]').click()});
 draw();

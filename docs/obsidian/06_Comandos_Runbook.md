@@ -1,5 +1,13 @@
 # Comandos y Runbook
 
+## 2026-12-14 - Pruebas de tienda, aplicaciones y ayuda
+
+- `npm run lint` y `npx --no-install html-validate prototipo.html`.
+- `npx playwright test tests/context-help.spec.js tests/prototipo.spec.js tests/module-store.spec.js tests/industries.spec.js tests/session-employees.spec.js tests/app-shell.spec.js`. Usar `npx playwright test` para toda la suite.
+- `node --test tests/sc-copy.test.mjs` comprueba la comparación del manifiesto.
+- En PostgreSQL desechable con las migraciones y las identidades de prueba, correr `psql -X -v ON_ERROR_STOP=1 -f tests/sql/company-modules.sql` y repetir con `tests/sql/client-portal.sql`. Los archivos contienen sus propios datos ficticios y revierten la transacción. Nunca ejecutar esos datos en producción.
+- En la prueba de consultorio cambiar la duración. En vinoteca abrir Gestión, activar CRM y validar dependencias. Marcar Inventario como favorito. Abrir estética y comprobar que ese favorito no se comparte. En Ayuda probar un término sin coincidencias y Escape.
+
 ## 2026-12-14 - Pruebas de compras y configuración
 
 Con el entorno de pruebas instalado, ejecutar `npx playwright test tests/module-store.spec.js tests/purchases.spec.js tests/industries.spec.js tests/point-of-sale.spec.js` y `node --test tests/sc-copy.test.mjs`. En una base de prueba aislada con el esquema completo, ejecutar con `psql -X -v ON_ERROR_STOP=1` los archivos `tests/sql/purchase-lines.sql`, `tests/sql/module-preferences.sql`, `tests/sql/purchasing.sql` y `tests/sql/employees-platform.sql`. Crean datos sintéticos con reversión. No ejecutar esas pruebas en producción.

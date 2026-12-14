@@ -4,14 +4,16 @@ import Sortable from 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/+esm';
 import dayjs from 'https://cdn.jsdelivr.net/npm/dayjs@1.11.23/+esm';
 import { mountExecution, readExecution, seedDemoStages } from './project-execution.js?v=20261214d';
 import { pilotProfile } from './industries.js';
-import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js?v=20261214j';
+import {baseApps,dataModules,moduleAvailable,viewAllowed,initialPauses} from './module-store.js?v=20261214k';
+import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js?v=20261214k';
+import {setupHelp} from './context-help.js?v=20261214k';
 import { backupOperations } from './operation-data.js?v=20261214i';
-import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes } from './platform.js?v=20261214j';
+import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes } from './platform.js?v=20261214k';
 import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js';
 import { staffRows } from './people.js';
 import { renderTreasury } from './treasury.js';
 import { renderContracts, clearContracts } from './contracts.js';
-import { renderSupport, clearSupport, canSupport } from './support.js';
+import { renderSupport, clearSupport, canSupport } from './support.js?v=20261214k';
 import { renderPurchases, clearPurchases, purchaseBackup } from './purchases.js?v=20261214j';
 
 const cfg = window.SC_CONFIG || {};
@@ -153,10 +155,12 @@ function pipelinePreferences(){
   const staleDays=Math.max(1,Math.min(365,Number(settings.stale_days)||30));
   return {cardLimit,hideEmpty:settings.hide_empty===true,staleDays};
 }
-// The three public samples demonstrate operations rather than the internal SC pipeline.
-const internalDemoViews=new Set(['prospects','pipeline','followups','support','communications','projects','budgets']);
 function hasPermission(code){
-  if(sandbox&&/^(crm|support|communications|quotes|projects)\./.test(code))return false;
+  const key=code?.split('.')[0];
+  if(Object.hasOwn(baseApps,key)){
+    if(mode==='supabase'&&data.industry?.organization_id!==activeOrganization?.id)return false;
+    if(!moduleAvailable(data.industry,key))return false;
+  }
   if(code?.startsWith('purchases.')||code?.startsWith('pos.')){
     const cfg=data.industry;
     if(!cfg||cfg.organization_id!==activeOrganization?.id||cfg[code.split('.')[0]+'_enabled']===false)return false;
@@ -168,8 +172,8 @@ function hasPermission(code){
   return rolePermissionDefaults.some(item=>item.role===currentMembership?.role&&item.permission_code===code&&item.allowed!==false);
 }
 const canWrite = () => mode==='demo'?WRITE_ROLES.has(currentMembership?.role):['crm.write','clients.write','projects.write','tasks.write','documents.write'].some(hasPermission);
-const canViewFinance = () => mode==='demo'?FINANCE_ROLES.has(currentMembership?.role):hasPermission('billing.view');
-const canManageFinance = () => mode==='demo'?FINANCE_ROLES.has(currentMembership?.role):hasPermission('billing.write');
+const canViewFinance = () => hasPermission('billing.view')&&(mode!=='demo'||FINANCE_ROLES.has(currentMembership?.role));
+const canManageFinance = () => hasPermission('billing.write')&&(mode!=='demo'||FINANCE_ROLES.has(currentMembership?.role));
 const canManageTeam = () => hasPermission('team.manage');
 const canEditTeamProfiles = () => currentMembership?.role==='owner';
 const activeMemberIds = () => new Set(data.organizationMemberships.filter(m=>m.active!==false).map(m=>m.user_id));
@@ -316,6 +320,7 @@ function endBoot(){
   document.body.classList.remove('session-loading');
 }
 function showAuth(){
+  help.clear();
   endBoot();
   clearContracts();
   clearSupport();
@@ -464,12 +469,13 @@ function enterDemo(){
     currentUser={id:currentProfile.id};
     $('trialBanner').hidden=false;
     document.querySelector('.agent-link').hidden=true;
-    document.querySelector('.global-search').hidden=true;
   }
   organizations=[activeOrganization];
   currentMembership={organization_id:activeOrganization.id,user_id:currentUser.id,role:'owner',active:true,permission_overrides:{},notification_preferences:{in_app:true,email:true,daily_digest:false},organizations:activeOrganization};
   memberships=[currentMembership];
   data=loadDemoData();
+  pausedDemoRows.clear();
+  syncDemoModules();
   activeOrganization.settings=data.organizationSettings||{};
   currentProfile=profileById(currentUser.id)||currentProfile;
   $('authShell').hidden=true;
@@ -498,7 +504,7 @@ function renderOrganizationSwitcher(){
   select.value=activeOrganization?.id||'';
   document.querySelectorAll('[data-role-scope="finance"]').forEach(element=>element.hidden=!canViewFinance());
   const actionPermissions={newProspectBtn:'crm.write',quickInteractionBtn:'crm.write',newTaskBtn:'tasks.write',newClientBtn:'clients.write',newProjectBtn:'projects.write',newDocumentBtn:'documents.write'};
-  Object.entries(actionPermissions).forEach(([id,permission])=>{const element=$(id);if(element)element.hidden=!(mode==='demo'?canWrite():hasPermission(permission))});
+  Object.entries(actionPermissions).forEach(([id,permission])=>{const element=$(id);if(element)element.hidden=!hasPermission(permission)});
   if($('newInvoiceBtn'))$('newInvoiceBtn').hidden=!canManageFinance();
   if($('composeEmailBtn'))$('composeEmailBtn').hidden=!hasPermission('communications.send');
   if($('addMemberBtn'))$('addMemberBtn').hidden=!hasPermission('team.manage');
@@ -506,12 +512,6 @@ function renderOrganizationSwitcher(){
   document.querySelector('[data-view="employees"]').hidden=!canReadEmployees(window.SC_APP)||requiresPasswordChange();
   document.querySelector('[data-view="support"]').hidden=!canSupport(window.SC_APP)||requiresPasswordChange();
   document.querySelector('[data-view="purchases"]').hidden=!hasPermission('purchases.view')||requiresPasswordChange();
-  if(sandbox){
-    document.querySelectorAll('.nav [data-view],[data-view-jump]').forEach(el=>{
-      if(internalDemoViews.has(el.dataset.view||el.dataset.viewJump))el.hidden=true;
-    });
-    $('quickInteractionBtn').hidden=$('newProspectBtn').hidden=$('newProjectBtn').hidden=true;
-  }
   document.querySelectorAll('[data-view="settings"]').forEach(element=>element.hidden=!(hasPermission('organization.manage')||hasPermission('team.manage')));
 }
 
@@ -577,6 +577,7 @@ async function login(event){
   await continueAuthentication(auth.user);
 }
 async function logout(){
+  help.clear();
   if(sandbox)return location.replace('./');
   if(mode==='supabase' && supabase) await supabase.auth.signOut({scope:'local'});
   else showAuth();
@@ -618,6 +619,7 @@ async function loadRemoteData(){
   const viewer=currentUser?.id;
   if(!organizationId)return;
   setSync('Sincronizando','PostgreSQL');
+  help.sync(false);
   const [profileQuery,membersQuery]=await Promise.all([
     supabase.from('industry_profiles').select('*').eq('organization_id',organizationId).maybeSingle(),
     supabase.from('memberships')
@@ -627,6 +629,8 @@ async function loadRemoteData(){
   const permissionDefaultsQuery=await supabase.from('role_permission_defaults').select('role,permission_code,allowed');
   if(viewer!==currentUser?.id||organizationId!==activeOrganizationId()||mode!=='supabase')return;
   if(!permissionDefaultsQuery.error)rolePermissionDefaults=permissionDefaultsQuery.data||[];
+  data.industry=membersQuery.data?.some(member=>member.user_id===viewer && member.active)
+    ? profileQuery.data : null;
   const profileIds=(membersQuery.data||[]).map(item=>item.user_id);
   const queries = await Promise.all([
     supabase.from('permission_catalog').select('*').order('position'),
@@ -666,8 +670,6 @@ async function loadRemoteData(){
   names.push('expenses','contracts','servicePeriods','tickets','supportMessages','supportUsage');
   let failed=Boolean(membersQuery.error||permissionDefaultsQuery.error);
   if(viewer!==currentUser?.id||organizationId!==activeOrganizationId()||mode!=='supabase')return;
-  data.industry=membersQuery.data?.some(member=>member.user_id===viewer && member.active)
-    ? profileQuery.data : null;
   failed=failed||Boolean(profileQuery.error);
   data.cashUnavailable=['invoices','payments','expenses'].some(name=>queries[names.indexOf(name)].error);
   data.contractsUnavailable=['contracts','servicePeriods','invoices'].some(name=>queries[names.indexOf(name)].error);
@@ -692,6 +694,7 @@ async function loadRemoteData(){
   applyUserIdentity();
   renderOrganizationSwitcher();
   setSync(failed?'Con advertencias':'Conectado',failed?'Revisar consola':'Supabase · tiempo real',!failed);
+  help.sync(!failed);
   renderAll();
 }
 function setupRealtime(){
@@ -763,6 +766,7 @@ function loadDemoData(){
 }
 function normalizeDemoData(demo){
   demo.industry ||= pilotProfile(activeOrganization.id);
+  demo.industry.paused_modules??=sandbox?initialPauses(demo):[];
   if(sandbox)demo.industry.purchases_enabled??=sandbox!=='practice'||Boolean(demo.purchase_orders?.length);
   demo.profiles=(demo.profiles||[]).map(profile=>({email:'',phone:'',job_title:'',bio:'',avatar_url:null,...profile}));
   ['pipelineStages','prospects','prospectStageHistory','pipelineSavedViews','interactions','tasks','meetings','proposals','proposalSections','proposalItems','proposalVersions','clients','projects','documents','invoices','invoiceItems','payments','taskComments','taskWatchers','notifications','emailMessages','emailTemplates','generatedDocuments','agentDefinitions'].forEach(key=>{
@@ -795,7 +799,26 @@ function normalizeDemoData(demo){
   }
   return demo;
 }
-function saveDemo(){ localStorage.setItem(DEMO_KEY,JSON.stringify(data)); renderAll(); }
+// Pausing a sample removes its rows from projections without erasing saved examples.
+const pausedDemoRows=new Map();
+function syncDemoModules(){
+  for(const [key,names] of Object.entries(dataModules)){
+    for(const name of names){
+      if(!moduleAvailable(data.industry,key)){
+        if(!pausedDemoRows.has(name))pausedDemoRows.set(name,data[name]||[]);
+        data[name]=[];
+      }else if(pausedDemoRows.has(name)){
+        data[name]=pausedDemoRows.get(name);
+        pausedDemoRows.delete(name);
+      }
+    }
+  }
+}
+function saveDemo(){
+  localStorage.setItem(DEMO_KEY,JSON.stringify({...data,...Object.fromEntries(pausedDemoRows)}));
+  syncDemoModules();
+  renderAll();
+}
 
 function isMobileSidebar(){
   return window.matchMedia('(max-width: 840px)').matches;
@@ -816,7 +839,7 @@ function setSidebar(open,{restoreFocus=false}={}){
 }
 
 function setView(view,options){
-  if(sandbox&&internalDemoViews.has(view))view='operations';
+  if(!viewAllowed(window.SC_APP,view))view=sandbox?'operations':'dashboard';
   if(!Object.hasOwn(VIEW_META,view))view='dashboard';
   if(view==='support'&&(!canSupport(window.SC_APP)||requiresPasswordChange()))view='dashboard';
   if(view!=='support')clearSupport();
@@ -858,6 +881,21 @@ function setView(view,options){
 }
 
 function renderAll(){
+  for(const app of Object.values(baseApps)){
+    for(const view of app.views){
+      const nav=document.querySelector('.nav [data-view="'+view+'"]');
+      if(nav)nav.hidden=!viewAllowed(window.SC_APP,view)||
+        (['employees','support'].includes(view)&&requiresPasswordChange())||
+        (view==='billing'&&!canViewFinance());
+    }
+  }
+  if(!viewAllowed(window.SC_APP,activeView))setView('dashboard');
+  const commercial=hasPermission('crm.view');
+  document.querySelector('.global-search').hidden=!commercial;
+  document.querySelector('.agent-link').hidden=Boolean(sandbox)||!(hasPermission('agents.run')||hasPermission('agents.manage'));
+  $('dashboardView').classList.toggle('without-crm',!commercial);
+  $('heroText').textContent=commercial?'Estas son las oportunidades que requieren atención comercial.':'Entrá a los módulos activos de tu empresa.';
+  if(mode==='demo')renderOrganizationSwitcher();
   document.querySelector('[data-view="purchases"]').hidden=!hasPermission('purchases.view')||requiresPasswordChange();
   renderPriorities(window.SC_APP,activeOrganization?.slug==='soluciones-conectadas');
   if(activeView==='purchases'&&(!hasPermission('purchases.view')||requiresPasswordChange()))setView('dashboard');
@@ -930,6 +968,7 @@ function renderDashboard(){
     ['Reuniones',meetingsUpcoming,'calendar-check-2','Próximas programadas'],
     ['Propuestas',data.proposals.filter(x=>x.status==='enviada').length,'file-check-2','Esperando decisión']
   ];
+  if(!hasPermission('quotes.view'))kpis.pop();
   $('kpiGrid').innerHTML=kpis.map(k=>'<article class="kpi"><div class="kpi-top"><span class="kpi-label">'+k[0]+'</span><span class="kpi-icon"><i data-lucide="'+k[2]+'"></i></span></div><strong>'+k[1]+'</strong><small>'+k[3]+'</small></article>').join('');
 
   const priority=p.filter(x=>x.next_followup && activeProspect(x)).sort((a,b)=>a.next_followup.localeCompare(b.next_followup)).slice(0,7);
@@ -1303,13 +1342,16 @@ function renderReports(){
   const sc=getComputedStyle(document.documentElement).getPropertyValue('--sc-blue').trim()||'#0360BD';
   const cyan=getComputedStyle(document.documentElement).getPropertyValue('--sc-cyan').trim()||'#31A5D6';
   charts.push(new Chart($('pipelineChart'),{type:'bar',data:{labels:reportStages.map(stage=>stage.label),datasets:[{data:statusCounts,backgroundColor:sc,borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:9},color:getComputedStyle(document.body).getPropertyValue('--muted')}},y:{beginAtZero:true,ticks:{precision:0},grid:{color:'rgba(120,140,155,.12)'}}}}}));
-  const sectorOpp=sectors.map(s=>p.filter(x=>(x.sector||'Sin rubro')===s&&isOpportunity(x)).length);
-  charts.push(new Chart($('sectorChart'),{type:'doughnut',data:{labels:sectors,datasets:[{data:sectorOpp,backgroundColor:sectors.map((_,i)=>i%2?cyan:sc),borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:9},color:getComputedStyle(document.body).getPropertyValue('--muted')}}}}}));
+  const ranking=sectors.map(s=>p.filter(x=>(x.sector||'Sin rubro')===s&&isOpportunity(x)).length);
+  const top=sectors.map((name,i)=>({name,value:ranking[i]})).sort((a,b)=>b.value-a.value).slice(0,data.industry?.report_limit??10);
+  const others=ranking.reduce((sum,n)=>sum+n,0)-top.reduce((sum,x)=>sum+x.value,0);
+  if(others>0)top.push({name:'Otros rubros',value:others});
+  charts.push(new Chart($('sectorChart'),{type:'doughnut',data:{labels:top.map(x=>x.name),datasets:[{data:top.map(x=>x.value),backgroundColor:top.map((_,i)=>i%2?cyan:sc),borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:9},color:getComputedStyle(document.body).getPropertyValue('--muted')}}}}}));
   lucideRefresh();
 }
 
 function resetProspectForm(){
-  $('prospectForm').reset();$('prospectId').value='';$('city').value='Cdelu';$('brand').value='SC';$('status').value='Prospecto';$('prospectCurrency').value=activeOrganization?.default_currency||'ARS';$('probability').value=stageProbability('Prospecto');$('owner').value=currentProfile?.id||'';$('prospectModalTitle').textContent='Nuevo prospecto';syncLostReasonField();
+  $('prospectForm').reset();$('prospectId').value='';$('city').value=data.industry?.contact_city||'Cdelu';$('brand').value='SC';$('status').value='Prospecto';$('prospectCurrency').value=activeOrganization?.default_currency||'ARS';$('probability').value=stageProbability('Prospecto');$('owner').value=currentProfile?.id||'';$('prospectModalTitle').textContent='Nuevo prospecto';syncLostReasonField();
 }
 function syncLostReasonField(){
   const closed=stageType($('status').value)==='lost',field=$('lostReasonField');
@@ -1390,9 +1432,9 @@ function openDetail(id){
       (wa?'<a class="btn btn-primary" target="_blank" rel="noopener" href="'+wa+'" style="text-decoration:none"><i data-lucide="message-circle"></i>WhatsApp</a>':'')+
       (hasPermission('crm.write')?'<button class="btn btn-secondary" data-action="interaction" data-prospect="'+id+'"><i data-lucide="history"></i>Interacción</button>'+
       '<button class="btn btn-secondary" data-action="meeting" data-prospect="'+id+'"><i data-lucide="calendar-plus"></i>Reunión</button>'+
-      '<button class="btn btn-secondary" data-action="task" data-prospect="'+id+'"><i data-lucide="list-plus"></i>Tarea</button>'+
-      '<button class="btn btn-secondary" data-action="proposal" data-prospect="'+id+'"><i data-lucide="file-plus-2"></i>Propuesta</button>'+
-      (convertible?'<button class="btn btn-primary" data-convert="'+convertible.id+'"><i data-lucide="badge-check"></i>Convertir</button>':'')+
+      (hasPermission('tasks.write')?'<button class="btn btn-secondary" data-action="task" data-prospect="'+id+'"><i data-lucide="list-plus"></i>Tarea</button>':'')+
+      (hasPermission('quotes.write')&&hasPermission('quotes.view')?'<button class="btn btn-secondary" data-action="proposal" data-prospect="'+id+'"><i data-lucide="file-plus-2"></i>Propuesta</button>':'')+
+      (convertible&&hasPermission('clients.write')&&hasPermission('quotes.view')?'<button class="btn btn-primary" data-convert="'+convertible.id+'"><i data-lucide="badge-check"></i>Convertir</button>':'')+
       '<button class="btn btn-secondary" data-edit="'+id+'"><i data-lucide="pencil"></i>Editar</button>':'')+
     '</div>'+
     '<div class="detail-layout">'+
@@ -1476,19 +1518,23 @@ function openAction(type,prospectId=null){
   }
   if(type==='meeting'){
     $('actionBody').innerHTML='<form class="action-form" id="actionForm"><label>Prospecto<select name="prospect_id" '+(p?'disabled':'')+'>'+prospectSelect(prospectId)+'</select></label><label>Fecha y hora<input name="starts_at" type="datetime-local" required></label><label>Duración (min)<input name="duration_minutes" type="number" min="10" max="480" value="30"></label><label>Modalidad<select name="modality"><option>Presencial</option><option>Videollamada</option><option>Llamada</option></select></label><label>Lugar / enlace<input name="location"></label><label>Objetivo<textarea name="agenda" rows="3"></textarea></label><div class="form-actions"><button type="button" class="btn btn-secondary" data-close="actionModal">Cancelar</button><button class="btn btn-primary">Programar</button></div></form>';
+    $('actionForm').elements.duration_minutes.value=data.industry?.meeting_minutes??30;
     $('actionForm').onsubmit=e=>submitMeeting(e,prospectId);
   }
   if(type==='task'){
     $('actionBody').innerHTML='<form class="action-form" id="actionForm"><label>Prospecto<select name="prospect_id"><option value="">Sin prospecto</option>'+prospectSelect(prospectId,true)+'</select></label><label>Título<input name="title" required></label><label>Descripción<textarea name="description" rows="3"></textarea></label><label>Asignar a<select name="assigned_to">'+ownerOptions(currentProfile?.id)+'</select></label><label>Prioridad<select name="priority"><option>baja</option><option selected>media</option><option>alta</option><option>urgente</option></select></label><label>Vencimiento<input name="due_at" type="datetime-local"></label><div class="form-actions"><button type="button" class="btn btn-secondary" data-close="actionModal">Cancelar</button><button class="btn btn-primary">Crear tarea</button></div></form>';
     if(prospectId) $('actionForm').elements.prospect_id.value=prospectId;
+    $('actionForm').elements.priority.value=data.industry?.task_priority||'media';
     $('actionForm').onsubmit=e=>submitTask(e);
   }
   if(type==='client'){
     $('actionBody').innerHTML='<form class="action-form" id="actionForm"><label>Razón comercial / nombre<input name="business_name" required maxlength="160"></label><label>CUIT o identificación opcional<input name="tax_identifier" maxlength="40"></label><label>Persona de contacto<input name="contact_name" maxlength="120"></label><label>Email<input name="email" type="email" maxlength="180"></label><label>Teléfono<input name="phone" inputmode="tel" maxlength="40"></label><label>Localidad<input name="city" maxlength="100"></label><label>Dirección<input name="address" maxlength="220"></label><label>Estado<select name="status"><option value="active">Activo</option><option value="inactive">Inactivo</option></select></label><label>Notas<textarea name="notes" rows="3" maxlength="2000"></textarea></label><div class="form-actions"><button type="button" class="btn btn-secondary" data-close="actionModal">Cancelar</button><button class="btn btn-primary">Guardar cliente</button></div></form>';
+    $('actionForm').elements.city.value=data.industry?.contact_city||'';
     $('actionForm').onsubmit=submitClient;
   }
   if(type==='project'){
     $('actionBody').innerHTML='<form class="action-form" id="actionForm"><label>Proyecto<input name="name" required maxlength="180"></label><label>Cliente<select name="client_id"><option value="">Proyecto interno</option>'+clientOptions()+'</select></label><label>Descripción<textarea name="description" rows="3" maxlength="3000"></textarea></label><label>Responsable<select name="owner_id"><option value="">Sin asignar</option>'+ownerOptions(currentProfile?.id)+'</select></label><label>Estado<select name="status"><option value="planned">Planificado</option><option value="in_progress">En curso</option><option value="waiting">En espera</option><option value="review">En revisión</option><option value="completed">Completado</option></select></label><label>Prioridad<select name="priority"><option value="low">Baja</option><option value="medium" selected>Media</option><option value="high">Alta</option><option value="urgent">Urgente</option></select></label><label>Inicio<input name="start_date" type="date" value="'+isoDate()+'"></label><label>Fecha objetivo<input name="due_date" type="date"></label><label>Presupuesto estimado<input name="budget" type="number" min="0" step="0.01"></label><label>Moneda<select name="currency"><option>ARS</option><option>USD</option></select></label><div class="form-actions"><button type="button" class="btn btn-secondary" data-close="actionModal">Cancelar</button><button class="btn btn-primary">Crear proyecto</button></div></form>';
+    $('actionForm').elements.priority.value=data.industry?.project_priority||'medium';
     $('actionForm').onsubmit=submitProject;
   }
   if(type==='projectProgress'){
@@ -1500,11 +1546,13 @@ function openAction(type,prospectId=null){
   }
   if(type==='document'){
     $('actionBody').innerHTML='<form class="action-form" id="actionForm"><label>Título<input name="title" required maxlength="180"></label><label>Categoría<select name="category">'+Object.entries(DOCUMENT_CATEGORY_LABELS).map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('')+'</select></label><label>Cliente<select name="client_id"><option value="">Sin cliente</option>'+clientOptions()+'</select></label><label>Proyecto<select name="project_id"><option value="">Sin proyecto</option>'+projectOptions()+'</select></label><label>Estado<select name="status"><option value="draft">Borrador</option><option value="pending_review">En revisión</option><option value="approved">Aprobado</option></select></label><label>Vencimiento<input name="expires_at" type="date"></label><label class="file-label">Archivo<input name="file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.csv" '+(mode==='supabase'?'required':'')+'><small>PDF, PNG, JPG, WebP o CSV. Máximo 15 MB.</small></label><div class="form-actions"><button type="button" class="btn btn-secondary" data-close="actionModal">Cancelar</button><button class="btn btn-primary">Guardar documento</button></div></form>';
+    $('actionForm').elements.category.value=data.industry?.document_category||'general';
     $('actionForm').onsubmit=submitDocument;
   }
   if(type==='invoice'){
     const number='INT-'+dayjs().format('YYYYMM')+'-'+String(data.invoices.length+1).padStart(4,'0');
     $('actionBody').innerHTML='<form class="action-form" id="actionForm"><label>Número interno<input name="internal_number" value="'+number+'" required maxlength="60"></label><label>Cliente<select name="client_id" required><option value="">Seleccionar</option>'+clientOptions()+'</select></label><label>Proyecto<select name="project_id"><option value="">Sin proyecto</option>'+projectOptions()+'</select></label><label>Tipo<select name="document_type"><option value="quote">Presupuesto</option><option value="invoice">Comprobante</option><option value="receipt">Recibo</option><option value="credit_note">Nota de crédito</option><option value="debit_note">Nota de débito</option></select></label><label>Descripción<textarea name="description" rows="3" maxlength="2000"></textarea></label><label>Importe total<input name="total" type="number" min="0" step="0.01" required></label><label>Moneda<select name="currency"><option>ARS</option><option>USD</option></select></label><label>Estado<select name="status"><option value="draft">Borrador</option><option value="pending_approval">Pendiente de aprobación</option><option value="issued">Emitido</option></select></label><label>Fecha de emisión<input name="issue_date" type="date" value="'+isoDate()+'"></label><label>Vencimiento<input name="due_date" type="date"></label><label>Notas<textarea name="notes" rows="2" maxlength="2000"></textarea></label><p class="form-hint">Documento interno no fiscal. No reemplaza comprobantes emitidos ante ARCA.</p><div class="form-actions"><button type="button" class="btn btn-secondary" data-close="actionModal">Cancelar</button><button class="btn btn-primary">Guardar comprobante</button></div></form>';
+    if(data.industry?.payment_days!=null)$('actionForm').elements.due_date.value=dayjs(isoDate()).add(data.industry.payment_days,'day').format('YYYY-MM-DD');
     $('actionForm').onsubmit=submitInvoice;
   }
   if(type==='payment'){
@@ -2073,10 +2121,16 @@ async function exportBackup(){
     clean.contracts=data.contracts||[];
     clean.servicePeriods=data.servicePeriods||[];
   }
+  if(org!==activeOrganizationId()||viewer!==currentUser?.id)return;
+  for(const [key,fields] of Object.entries(dataModules)){
+    const permitted=key==='support'?canSupport(window.SC_APP):hasPermission(baseApps[key].permission||key+'.view');
+    if(!permitted)for(const field of fields)delete clean[field];
+  }
   const blob=new Blob([JSON.stringify(clean,null,2)],{type:'application/json'}),a=document.createElement('a');
   a.href=URL.createObjectURL(blob);a.download='sc-gestion-'+(activeOrganization?.slug||'empresa')+'-'+isoDate()+'.json';a.click();URL.revokeObjectURL(a.href);
 }
 function globalSearch(){
+  if(!hasPermission('crm.view'))return;
   const v=$('globalSearch').value.trim();
   if(!v)return;
   $('prospectSearch').value=v;setView('prospects');renderProspects();$('globalSearch').value='';
@@ -2139,6 +2193,7 @@ function bindStaticEvents(){
 }
 
 window.SC_APP={
+  showOperationGuide:(key,rows)=>help.operation(key,rows),
   get mode(){return mode},
   get supabase(){return supabase},
   get data(){return data},
@@ -2174,6 +2229,7 @@ window.SC_APP={
   format:{esc,money,fmtDate,fmtDateTime,labelFrom,roleLabel,initials}
 };
 
+const help=setupHelp(window.SC_APP,()=>!requiresPasswordChange()&&!$('appShell').hidden,isoDate);
 init().catch(()=>{
   $('appShell').hidden=true;
   $('authShell').hidden=true;

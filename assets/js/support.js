@@ -4,7 +4,7 @@ const updates={note:'Nota interna',answer:'Respuesta del equipo',waiting:'Pedir 
 const options=(dict,esc)=>Object.entries(dict).map(([key,value])=>`<option value="${esc(key)}">${esc(value)}</option>`).join('');
 const choices=(rows,name,esc)=>options(Object.fromEntries(rows.map(row=>[row.id,row[name]])),esc);
 const hours=n=>Number(n).toLocaleString('es-AR',{maximumFractionDigits:2})+' h';
-export const canSupport=app=>app.hasPermission('clients.view')&&app.hasPermission('tasks.view');
+export const canSupport=app=>!app.data.industry?.paused_modules?.includes('support')&&app.hasPermission('clients.view')&&app.hasPermission('tasks.view');
 const short=day=>day.split('-').reverse().join('/');
 
 export function usageRows(app){
@@ -136,7 +136,7 @@ export function renderSupport(app){
       <label class="wide">Descripción<textarea name="description" rows="3" required minlength="3" maxlength="3000"></textarea></label>
       ${assignFields}<button type="submit" class="btn btn-primary">Crear ticket</button></form>`);
     const form=dlg.querySelector('form'),fields=form.elements;
-    fields.priority.value='normal';
+    fields.priority.value=app.data.industry?.ticket_priority||'normal';
     fields.project_id.onchange=()=>{
       const eligible=(store.contracts||[]).filter(c=>own(c)&&c.active&&c.client_id===fields.client_id.value&&
         fields.project_id.value&&(!c.project_id||c.project_id===fields.project_id.value));

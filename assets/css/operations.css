@@ -143,6 +143,24 @@ body.dark .industry{color-scheme:dark}
 .module-footer button svg{width:16px;height:16px}
 .module-fields:not([hidden]){display:grid;gap:12px;padding:8px 16px 16px}
 .industry .module-fields input{width:100%;min-width:0}
+.store-toolbar,.store-groups{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.store-toolbar{justify-content:space-between;margin:18px 0 12px}
+.industry .store-toolbar input{min-width:0;width:100%;flex:1 1 210px}
+.store-groups{padding:4px;gap:4px;background:var(--panel-2);border:1px solid var(--line);border-radius:13px}
+.store-groups button{cursor:pointer;border:0;font:inherit;font-size:13px;font-weight:650;color:var(--body-muted);
+  background:transparent;padding:0 14px;border-radius:9px;min-height:38px}
+.store-groups button[aria-pressed=true]{background:var(--panel);color:var(--accent);box-shadow:0 2px 5px #24405d15}
+.store-groups button:hover{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.industry [data-store-count]{font-weight:600;font-size:13px;margin:0 0 14px}
+.industry .module-fields select{min-width:0;width:100%}
+.module-tile:is([data-module-card=tasks],[data-module-card=support],[data-module-card=employees]){--tone:#008678}
+.module-tile:is([data-module-card=quotes],[data-module-card=reports],[data-module-card=projects]){--tone:#7655bb}
+.sc-entitlements{padding:12px;border:1px solid var(--line);border-radius:14px;grid-column:1/-1;min-width:0}
+.sc-entitlements summary{cursor:pointer;font-weight:650;line-height:1.5}
+.sc-entitlements .entitlement-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px;margin:14px 0}
+.sc-entitlements .entitlement-list label{display:flex;align-items:center;gap:10px;min-height:42px;cursor:pointer}
+.sc-entitlements .entitlement-list input[type=checkbox]{width:18px;height:18px;flex-shrink:0;accent-color:var(--accent)}
+#appShell .agent-link[hidden],#dashboardView.without-crm :is(.hero-actions,#kpiGrid,.dashboard-grid){display:none!important}
 @media(min-width:1101px) and (min-height:760px){
   #industryForm .industry-preview{position:sticky;top:88px}
 }

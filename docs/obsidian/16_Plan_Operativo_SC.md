@@ -1,5 +1,9 @@
 # Plan operativo de SC Gestión
 
+## 2026-12-14 - Continuidad
+
+Consultar [[20_Plan_Maestro_SC]] para el orden vigente. Se mantiene este documento como historial operativo. Las prioridades comerciales continúan en los bloques 9 y 11. La tienda y la navegación ya tienen una primera entrega.
+
 ## 2026-12-14 - Bloque 6 · Compras y tienda de módulos
 
 Órdenes multilínea, cotizaciones, entregas y devoluciones por artículo, precios históricos, conciliación y deuda neta. La tienda ya permite ajustar seis módulos por empresa. El siguiente bloque prioriza el catálogo común de derechos y parámetros de los módulos anteriores, seguido del inicio interactivo y la revisión por proceso. Ver [[19_Navegacion_y_modulos]] para alternativas, fichas, orden y criterios de aceptación. Mantener separados el desarrollo clínico y la migración de infraestructura.

@@ -1,0 +1,56 @@
+# SC Gestión · Plan maestro
+
+**Corte del 14 de diciembre de 2026.** Esta nota ordena la próxima entrega. Los números de bloque identifican entregas de desarrollo. Las etapas 0 a 15 del plan SaaS identifican objetivos de producto y pueden abarcar varias entregas. Para retomar, leer esta nota junto a [[00_Contexto_Proyecto]] y [[05_Pendientes]].
+
+## Qué se puede probar
+
+- [Aplicaciones, Mi día y Favoritos](https://erp.scsolucionesconectadas.com.ar/prototipo.html). Cuatro perfiles y 26 fichas. El prototipo usa ejemplos, mantiene los cambios hasta recargar y no envía datos. Permite abrir propuestas de módulos fuera del perfil en la tienda.
+- [Consultorio](https://erp.scsolucionesconectadas.com.ar/?sandbox=practice&view=operations), [vinoteca](https://erp.scsolucionesconectadas.com.ar/?sandbox=wine&view=operations) y [estética con tienda](https://erp.scsolucionesconectadas.com.ar/?sandbox=beauty&view=operations). Empresas de prueba independientes en el navegador. Usar datos ficticios.
+- [Tienda de prueba](https://erp.scsolucionesconectadas.com.ar/?sandbox=wine&view=settings&tab=industry). Cambiar un módulo en Gestión, revisar el impacto, aplicar y recargar. Verificar acceso, parámetros y recuperación de los datos de ejemplo.
+- La operación de Soluciones Conectadas permanece separada. SC administra cuentas desde su empresa de origen y usa su propio CRM. Una empresa cliente conserva sus permisos y registros.
+
+## Estado de las entregas
+
+| Entrega | Alcance implementado | Evidencia que falta |
+| --- | --- | --- |
+| Base y bloques 1 a 6 | CRM, conversión, presupuestos, proyectos, horas, costos, administración interna, abonos, soporte, RR. HH., portal, rubros, inventario, ventas, caja y compras por línea. | Probar con dos organizaciones separadas, sesiones y roles reales en un entorno de ensayo. Revisar [[16_Plan_Operativo_SC]] y [[17_SaaS_por_rubros]]. |
+| 7 · Tienda y accesos | Seis opciones operativas y once de gestión, más Clientes compartido. Recomendaciones según actividad, preferencias de empresa, pausas, límites de SC, validación de dependencias e historial. | Revisar con propietarios la selección inicial, el cambio de plan y las restricciones en datos, archivos, exportaciones y sesiones simultáneas. |
+| 8 · Primera entrega de navegación y ayuda | Menú opcional de aplicaciones, búsqueda, favoritos del navegador por usuario y empresa, Mi día, recorridos por módulo y consultas de lectura con fuente. La barra lateral sigue disponible. | Probar encontrabilidad con usuarios y medir tiempo hasta la primera acción. Falta sincronizar favoritos entre equipos y permitir elegir la vista inicial por usuario. |
+
+La disponibilidad en la web se verifica contra el último commit publicado en Pages y las migraciones del proyecto activo. Para el procedimiento y las limitaciones ver [[13_Deploy_Infraestructura]]. Los archivos del prototipo y las pruebas aisladas no demuestran que una empresa real haya sido migrada o validada.
+
+## Decisiones comunes a todos los módulos
+
+1. SC define el plan y las excepciones de acceso. El propietario de cada empresa decide qué activar dentro de ese límite. El rol y los permisos de la persona acotan las acciones. El rubro recomienda y aporta lenguaje y valores iniciales. Cambiar el rubro requiere revisar los cambios antes de guardar.
+2. Pausar conserva el historial. Para retirar una opción de gestión del plan, la empresa debe pausarla. Al volver a incluirla se mantiene en pausa hasta que el propietario la active. Las empresas existentes conservan inicialmente sus módulos. No se generan cobros.
+3. Cada módulo nuevo necesita configuración de empresa, acción principal, búsqueda, estados vacíos y de error, pasos con resultado esperado, permisos de lectura y escritura, acceso directo, prueba de pausa y comprobación móvil. Una guía explica el proceso. Solo los registros de negocio acreditan que un paso ocurrió.
+4. Unificar los accesos que trabajan sobre las mismas entidades. CRM, Pipeline y Seguimientos comparten oportunidades. Administración agrupa comprobantes, Tesorería y Abonos. Una ficha del prototipo no equivale a una licencia.
+5. Los cambios de datos, las comunicaciones, la IA y las publicaciones deben conservar el alcance de autorización. Los datos del negocio de SC se mantienen fuera de las empresas de prueba.
+
+## Próximas entregas y cómo aceptarlas
+
+| Prioridad | Trabajo | Criterio de aceptación |
+| --- | --- | --- |
+| Transversal · antes del piloto externo | Restauración aislada de archivos y base, verificación de aislamiento, MFA, correo y recuperación con una cuenta de prueba autorizada. Mantener pospuesta la recuperación personal. | Probar dos empresas, invitación y revocación, cambio de rol con sesión abierta, exportación y restauración sin pérdida. Completar el acceso administrativo antes de cambiar de proyecto. |
+| 8.2 · Inicio y ayuda | Personalizar el inicio por rol. Sincronizar favoritos, admitir enlaces a listas filtradas, guías con versión por empresa y explicación de cada permiso faltante. | La persona llega al registro que sustenta el indicador, puede volver al módulo sin perder filtros y pierde el acceso si cambia su rol. |
+| 9 · Comercial | Rediseñar Oportunidades, Pipeline, Seguimientos, Clientes, Presupuestos y correo. Filtros guardados, búsqueda por propietario, conversión con duplicados, PDF con marca y estados del envío. | Recorrer desde la consulta hasta una propuesta conceptual y otra detallada, aceptación, alta de cliente y proyecto opcional. Repetir sin duplicar. |
+| 10 · Operación | Agenda por profesional y recurso, ausencias, reprogramación y órdenes con aprobación del cliente. Comercio con notas de crédito para devoluciones facturadas, devoluciones parciales en caja y depósitos con responsables. | Evitar cruces, revisar terminales, comprobar saldo por línea y conciliar inventario, cobros y caja. |
+| 11 · Proyectos y administración | Comparar presupuesto, tarifas históricas, horas aprobadas, margen y cobros por moneda. Probar pagos parciales, renovaciones y horas de soporte. | Repetir la imputación y la renovación sin duplicar importes. Validar comprobante interno y saldo. |
+| 12 · Personas y portal | Organigrama, legajo, foto, usuario, jornadas, reemplazos y acceso externo por sección. | Demostrar aislamiento de fotos y documentos entre dos empresas. Verificar revocación y caducidad del portal. |
+| 13 · Ayuda avanzada, reportes y automatización | Catálogo de consultas autorizadas en servidor con enlaces a fuentes, auditoría y límites. Evaluar después lenguaje natural y automatizaciones con vista previa. | Probar respuestas correctas, resultados vacíos, datos incompletos, acceso revocado e intento entre empresas. Ninguna acción externa desde una consulta. |
+| 14 · Pilotos por rubro | Servicios SC, estética con venta, cosmética, vinotecas, talleres, consultorios, oftalmología y luego otros rubros de [[17_SaaS_por_rubros]]. | Medir un flujo completo con cada piloto. La historia clínica y lectura de fotos se mantienen en pruebas aisladas, con datos ficticios y revisión humana. |
+| 15 · SaaS comercial | Pruebas, cupos, contratación, mora, bajas, renovación, costo de atención, activación, MRR y retención de cuentas SC. | Diferenciar abonos de cada negocio y planes que SC vende. Simular reintentos, consentimiento de cargos y devolución de datos antes de cobrar. |
+
+## Centro de ayuda
+
+**Disponible en la primera entrega.** El buscador filtra preguntas predefinidas. Puede contar tareas propias pendientes, seguimientos propios vencidos, presupuestos enviados y clientes activos. En Agenda, Órdenes o Inventario, suma una consulta contextual cuando la lista está cargada. Los totales se limitan a los registros cargados y autorizados. El enlace abre el módulo de origen. No se envían las preguntas ni los registros a un modelo externo.
+
+**Siguiente prueba.** En una vinoteca consultar los lotes que alcanzaron el mínimo y abrir el listado filtrado. En un consultorio consultar turnos por confirmar sin exponer información de salud. En SC consultar propuestas enviadas sin respuesta. Verificar que un usuario sin acceso no reciba cifras ni sugerencias del módulo.
+
+**Asistente conversacional pendiente.** Confirmar primero la disponibilidad de la integración oficial para la empresa. Resolver la identidad desde la sesión, elegir una consulta permitida y limitada, verificar el acceso en el servidor en cada petición y devolver una respuesta con fuente, período y alcance. Evitar SQL arbitrario, documentos privados y datos clínicos. Ante una solicitud ambigua, pedir precisión. Una escritura o un envío requiere un circuito de autorización separado.
+
+## Trazabilidad y mantenimiento
+
+- Las etapas iniciales 0 a 2 de [[17_SaaS_por_rubros]] se revisan en los controles transversales, 11 y 12. Las etapas 3 a 6 corresponden a catálogo, rubros, formularios y alta. Continúan en 7 y 8.2. Las etapas 7 y 15 de contratación y métricas siguen en 15. Las etapas 8 a 14 se distribuyen entre navegación, pilotos y operación de los bloques 8 a 14.
+- [[19_Navegacion_y_modulos]] conserva las 26 fichas con los objetivos visuales y funcionales. [[10_UI_UX_Diseno]] mantiene los patrones compartidos. [[05_Pendientes]] recoge incidencias concretas. [[03_Bitacora_Desarrollo]] registra las pruebas y entregas.
+- Al cerrar un bloque, registrar en esta nota qué cambió, la evidencia, las limitaciones, el próximo criterio de aceptación y la fecha. Marcar o reabrir las tareas respectivas en Pendientes y enlazar las pruebas en la bitácora. Conservar los planes originales para consultar el motivo de cada decisión.

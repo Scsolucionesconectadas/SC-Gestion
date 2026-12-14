@@ -1,5 +1,9 @@
 # API y Webhooks
 
+## 2026-12-14 - Límites de gestión por cuenta
+
+`sc_accounts()` devuelve `paused_modules` y `excluded_modules` por empresa al operador. `sc_set_module_limits(target uuid, excluded text[], expected_revision integer)` cambia exclusiones en una empresa externa. Solo puede retirar opciones previamente pausadas. Una revisión desactualizada o una opción activa exige recargar y revisar. La empresa puede actualizar `paused_modules` y los parámetros de `industry_profiles` con su revisión vigente. No hay cobro, reactivación automática ni nuevo endpoint de consultas libres.
+
 ## 2026-12-14 - Compras por línea
 
 `purchase_step(team,target,expected,action,payload)` conserva su firma. Para `request` usar UUID de orden nuevo, revisión 0, fecha requerida, moneda, proyecto opcional y `lines` con 1 a 40 elementos de concepto `subject`, `quantity` entera e `item_id` opcional. Luego usar la revisión leída. `quote` recibe `unit_prices`, `approve` selecciona `quote_id`, `receive` y `return` reciben `reference` y `quantities` en orden de línea. La devolución requiere `reason`, `purchases.return`, recepción y escritura de inventario. `bill` recibe cantidades, precios acordados por línea, referencia y vencimiento. Los pedidos anteriores de un artículo mantienen el formato escalar. Ante revisión vencida recargar antes de reintentar. Las diferencias bloquean el gasto completo.

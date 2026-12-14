@@ -1,5 +1,28 @@
 # Decisiones Técnicas
 
+## 2026-12-14 - Separar disponibilidad, activación y uso
+
+**Decisión**
+
+El plan fija el máximo, el propietario selecciona módulos y los permisos de cada usuario limitan las acciones. Las empresas existentes parten sin pausas. Los favoritos del dispositivo solo almacenan identificadores de vistas por empresa y usuario.
+
+**Motivo**
+
+Una sugerencia por rubro puede cambiar sin interrumpir registros existentes. Un enlace guardado tampoco debe habilitar una función por sí mismo.
+
+**Impacto**
+
+La tienda necesita dependencias, historial y comprobación en servidor. La ayuda parte de consultas permitidas sobre datos ya disponibles. Evitamos agregar bibliotecas para el menú, la animación o las consultas.
+
+**Alternativas consideradas**
+
+- Ocultar solo el menú dejaría rutas y acciones sin cubrir.
+- Enviar el contexto completo a un modelo expondría información innecesaria.
+
+**Archivos relacionados**
+
+- `assets/js/module-store.js`, `assets/js/launcher.js`, `assets/js/context-help.js` y la migración `company_module_store`.
+
 ## 2026-12-14 - Administración central y fichas laborales por empresa
 
 **Decisión**

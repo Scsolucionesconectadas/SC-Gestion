@@ -6,8 +6,9 @@
 
 ## Pendientes activos
 
-- [ ] [[19_Navegacion_y_modulos]] Unificar catálogo, activación, parámetros y permisos de los módulos anteriores en demos y empresas conectadas. Revisar accesos directos y exportaciones por plan, rol y empresa.
-- [ ] Validar Aplicaciones, Mi día y Favoritos con los cuatro perfiles. Renovar navegación, formularios, tablas, fichas y acciones de los 26 destinos según su proceso y verificar uso móvil y teclado.
+- [ ] [[20_Plan_Maestro_SC]] Continuar con 8.2. Sincronizar favoritos por empresa y usuario, guardar la vista inicial, abrir resultados filtrados desde la ayuda y versionar los recorridos por empresa. Validar con usuarios de los cuatro perfiles.
+- [ ] Verificar permisos de tienda y portal, sesiones concurrentes, cambios de plan y exportación de archivos en dos empresas de ensayo. Revisar los parámetros pendientes y los rediseños de las 26 fichas de [[19_Navegacion_y_modulos]].
+- [ ] Ampliar las preguntas predefinidas con consultas de servidor paginadas, acotadas y auditables. Probar el acceso por rol antes de conectar un modelo conversacional.
 
 - [ ] [[17_SaaS_por_rubros]] Probar el piloto con dos empresas en staging, sesiones reales y roles delegados. Comprobar la publicación de Realtime, el respaldo y la restauración.
 - [ ] Habilitar invitaciones para cuentas externas y probar el ciclo de alta, segundo factor y revocación con una identidad externa autorizada. El portal actual requiere un usuario ya confirmado. Validar los módulos previos del ERP por plan y definir la facturación SaaS.
@@ -32,7 +33,7 @@
 - [ ] Completar identidad legal, CUIT y domicilio solo cuando estén formalmente disponibles.
 - [ ] Revisión legal argentina de privacidad, términos y cookies del sitio público.
 - [ ] Configurar `RESEND_API_KEY`, remitente verificado y ejecutar un envío controlado.
-- [ ] Esperar la respuesta de OpenAI a la solicitud comercial de Sign in with ChatGPT; el formulario informa una ampliación de acceso prevista para comienzos del cuarto trimestre.
+- [ ] Verificar la habilitación comercial de Sign in with ChatGPT. La recepción del formulario por sí sola no acredita la habilitación.
 - [ ] Configurar `CHATGPT_CLIENT_ID`, `CHATGPT_REDIRECT_URI` y `CHATGPT_TOKEN_ENCRYPTION_KEY` en Supabase Secrets; agregar secreto y método de autenticación solo si el registro lo exige.
 - [ ] Conectar una cuenta real de ChatGPT, validar el catálogo de modelos y ejecutar un agente controlado con `store: false` y `stream: true`.
 - [ ] Validar el primer presupuesto detallado y la primera propuesta conceptual real con un usuario autenticado.
@@ -51,6 +52,9 @@
 - [ ] IA: límites por rol, aprobación humana por agente, consumo visible y políticas de herramientas por empresa.
 
 ## Resueltos
+
+- [x] 2026-12-14. Tienda de gestión por empresa, dependencias, excepciones de SC Admin y pruebas de pausa, reactivación, exportación y conversión.
+- [x] 2026-12-14. Primera navegación compartida, favoritos locales, guías, centro de ayuda de lectura y prototipo de 26 fichas con ejemplos aislados.
 
 - [x] Compras con varias líneas, devolución de mercadería sin facturar y conciliación de precios y cantidades antes de crear deuda. Primera tienda configurable para seis módulos operativos. 2026-12-14.
 

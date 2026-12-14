@@ -50,6 +50,15 @@ select pg_temp.denied('select * from private.portal_access','42501');
 select pg_temp.check_true(jsonb_array_length(public.client_portal())=1 and public.client_portal()::text not like '%PRIVADO%','company and fields');
 select pg_temp.check_true(public.client_portal()#>>'{0,billing,0,title}'='DOC-1' and public.client_portal()#>>'{0,quotes,0,title}'='PRE-1','published documents');
 select pg_temp.check_true(public.client_portal()#>>'{0,support,0,title}'='Consulta','only subject');
+select set_config('request.jwt.claim.sub',md5('owner1')::uuid::text,true);
+update public.industry_profiles set paused_modules='{billing,support,projects,quotes}' where organization_id=md5('a')::uuid;
+select set_config('request.jwt.claim.sub',md5('buyer')::uuid::text,true);
+select pg_temp.check_true(public.client_portal()#>>'{0,projects}' is null and public.client_portal()#>>'{0,quotes}' is null
+  and public.client_portal()#>>'{0,billing}' is null and public.client_portal()#>>'{0,support}' is null,'paused portal');
+select set_config('request.jwt.claim.sub',md5('owner1')::uuid::text,true);
+update public.industry_profiles set paused_modules='{}' where organization_id=md5('a')::uuid;
+select set_config('request.jwt.claim.sub',md5('buyer')::uuid::text,true);
+select pg_temp.check_true(public.client_portal()#>>'{0,support,0,title}'='Consulta','restored without a new grant');
 reset role;
 update public.organizations set status='suspended' where id=md5('a')::uuid;
 select pg_temp.check_true(public.client_portal()='[]','suspension');

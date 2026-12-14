@@ -14,7 +14,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./assets/css/app.css">
-  <link rel="stylesheet" href="./assets/css/operations.css?v=20261214j">
+  <link rel="stylesheet" href="./assets/css/operations.css?v=20261214k">
+  <link rel="stylesheet" href="./assets/css/workflow.css?v=20261214k">
+  <link rel="stylesheet" href="./assets/css/context-help.css?v=20261214k">
   <link rel="stylesheet" href="./assets/css/pos.css?v=20261214i">
   <link rel="stylesheet" href="./assets/css/platform.css?v=20261214f">
   <link rel="stylesheet" href="./assets/css/employees.css">
@@ -204,6 +206,16 @@
       </header>
 
       <div id="trialBanner" hidden>Empresa de prueba · Usá solo datos ficticios. Los cambios quedan en este navegador. <a href="./">Salir de la prueba</a></div>
+      <aside id="helpStrip" aria-label="Guía del módulo" hidden>
+        <div class="help-links">
+          <button type="button" id="appOpen" aria-haspopup="dialog"><i data-lucide="layout-grid"></i> Aplicaciones</button>
+          <button type="button" id="guideToggle" aria-controls="moduleGuide" aria-expanded="false">
+            <i data-lucide="route"></i> Cómo funciona <span id="guideName"></span><i data-lucide="chevron-down"></i>
+          </button>
+          <button type="button" id="helpOpen" aria-haspopup="dialog"><i data-lucide="circle-help"></i> Ayuda</button>
+        </div>
+        <div id="moduleGuide" hidden></div>
+      </aside>
       <section class="content view" id="dashboardView">
         <div class="hero-panel">
           <div class="hero-copy">
@@ -478,6 +490,33 @@
     </div>
   </div>
 
+  <dialog id="appLauncher" aria-labelledby="appTitle">
+    <div class="help-links"><div><h2 id="appTitle">Aplicaciones</h2><p id="appCompany"></p></div>
+      <button type="button" id="appClose" aria-label="Cerrar aplicaciones"><i data-lucide="x"></i></button>
+    </div>
+    <div class="launcher-tools">
+      <div role="group" aria-label="Vistas de aplicaciones">
+        <button type="button" data-start="apps">Aplicaciones</button>
+        <button type="button" data-start="today">Mi día</button>
+        <button type="button" data-start="pins">Favoritos</button>
+      </div>
+      <input id="appFind" type="search" aria-label="Buscar aplicación" placeholder="Buscar aplicación…" maxlength="80">
+    </div>
+    <p id="appCount" role="status"></p>
+    <div id="appGrid"></div>
+  </dialog>
+  <dialog id="helpDialog" aria-labelledby="helpTitle">
+    <div class="help-links">
+      <h2 id="helpTitle">Centro de ayuda</h2>
+      <button type="button" id="helpClose" aria-label="Cerrar ayuda"><i data-lucide="x"></i></button>
+    </div>
+    <p id="helpScope"></p>
+    <button type="button" id="helpGuide">Ver el recorrido de este módulo →</button>
+    <label for="helpQuery">Buscar entre consultas disponibles</label>
+    <input type="search" id="helpQuery" autocomplete="off" placeholder="Ej. tareas o clientes" maxlength="100">
+    <div id="helpTopics"></div>
+    <div id="helpAnswer" role="status" aria-live="polite"></div>
+  </dialog>
   <div class="modal-backdrop" id="actionModal" hidden>
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="actionTitle">
       <div class="modal-head"><div><span class="eyebrow" id="actionEyebrow">ACCIÓN</span><h2 id="actionTitle">Acción</h2></div><button type="button" class="icon-btn" data-close="actionModal" aria-label="Cerrar"><i data-lucide="x"></i></button></div>
@@ -487,10 +526,10 @@
 
   <div class="toast" id="toast" hidden></div>
 
-  <script type="module" src="./assets/js/app.js?v=20261214j"></script>
-  <script type="module" src="./assets/js/workspace.js?v=20261214j"></script>
-  <script type="module" src="./assets/js/quotes.js?v=20261214j"></script>
-  <script type="module" src="./assets/js/conversion.js"></script>
-  <script type="module" src="./assets/js/customer360.js?v=20261214f"></script>
+  <script type="module" src="./assets/js/app.js?v=20261214k"></script>
+  <script type="module" src="./assets/js/workspace.js?v=20261214k"></script>
+  <script type="module" src="./assets/js/quotes.js?v=20261214k"></script>
+  <script type="module" src="./assets/js/conversion.js?v=20261214k"></script>
+  <script type="module" src="./assets/js/customer360.js?v=20261214k"></script>
 </body>
 </html>

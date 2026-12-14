@@ -4,7 +4,7 @@ Propuesta del 14 de diciembre de 2026 para el ERP multiempresa. La referencia de
 
 ## Qué hay hoy y qué se propone
 
-En este bloque la tienda operativa cubre Agenda, Órdenes de trabajo, Inventario, Ventas, Punto de venta y Compras. El resto de esta nota es una propuesta de producto. Las 26 fichas son destinos de navegación, incluidos submódulos y vistas existentes que comparten datos. Por ejemplo, Oportunidades y Pipeline usan los mismos registros. No se crean dos aplicaciones de CRM, ni se ofrecen 26 licencias independientes.
+El corte vigente está en [[20_Plan_Maestro_SC]]. La tienda combina seis opciones de Operación y once de Gestión. La primera entrega incorpora un menú opcional con tres vistas, guías de trabajo y consultas predefinidas. El [prototipo interactivo](https://erp.scsolucionesconectadas.com.ar/prototipo.html) permite explorar las 26 fichas con ejemplos. La matriz de mejoras que sigue es una propuesta para cada destino. Algunas vistas comparten datos y licencia, por ejemplo Oportunidades y Pipeline.
 
 ## Tres maneras de entrar
 

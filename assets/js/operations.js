@@ -221,6 +221,7 @@ export async function renderOperations(app,force=false,feedback='',filters){
     ...['discount','refund','manage'].map(k=>canPos(app,k))].join('/');
   if(!force&&root.dataset.stamp===stamp&&root.firstChild)return;
   root.dataset.stamp=stamp;
+  app.showOperationGuide(key);
   const token=++renderId;
   const current=()=>token===renderId&&org===app.activeOrganization?.id&&user===app.currentUser?.id&&
     (key==='pos'?canPos(app):allowed(app,key));
@@ -250,6 +251,7 @@ export async function renderOperations(app,force=false,feedback='',filters){
     const data=await readOperations(app,org,key);
     if(!current())return;
     const jobs=Boolean(data.jobs);
+    app.showOperationGuide(key,{jobs:data.jobs,items:data.items});
     data.items?.sort((a,b)=>a.name.localeCompare(b.name,'es'));
     const form=write?(jobs?jobForm(app,key,template,data.jobs):inventoryForm(app,key,template,data.items)):'';
     const history=jobs?jobRows(app,key,data.jobs):inventoryRows(app,key,data.items,data.moves);

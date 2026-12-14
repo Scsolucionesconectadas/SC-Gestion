@@ -1,5 +1,23 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Tienda de gestión, navegación y ayuda contextual
+
+**Cambios realizados**
+
+Primera entrega de los bloques 7 y 8. El propietario activa módulos dentro del plan, ve dependencias y configura valores iniciales. SC Admin limita opciones en pausa. El menú de aplicaciones, favoritos por usuario y empresa, los recorridos y las preguntas de lectura usan el contexto activo. Ajustada la conversión sin proyectos o tareas. Actualizado el prototipo con 26 fichas. El orden vigente queda en [[20_Plan_Maestro_SC]].
+
+**Archivos modificados**
+
+`index.html`, `prototipo.html`, `portal.html`, `agents.html`, estilos y módulos de `assets`, `company_module_store`, comparación de copia, pruebas y notas enlazadas desde el plan.
+
+**Validaciones realizadas**
+
+59 pruebas de Playwright, 17 archivos SQL en PostgreSQL aislado, 4 pruebas del comparador, validación HTML y revisión visual de menú, guía y ayuda. El ensayo local omite la programación de cron. Las funciones modificadas se compararon con las definiciones previas del proyecto activo.
+
+**Pendientes detectados**
+
+Validación independiente de dos empresas en staging, restauración aislada, sincronización de favoritos y fuentes filtradas. No se conectó IA ni se ejecutaron comunicaciones.
+
 ## 2026-12-14 - Acceso al prototipo de navegación
 
 Se separaron el HTML, los estilos y el script del prototipo en `prototipo.html` y `assets`. El servidor de pruebas admite la ruta. `tests/prototipo.spec.js` comprobó las tres entradas, tienda, teclado, anchos entre 320 y 1440 px y ausencia de peticiones al ERP. El selector de empresa solo alterna ejemplos ficticios.

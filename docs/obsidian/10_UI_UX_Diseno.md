@@ -1,5 +1,18 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Aplicaciones, recorridos y ayuda
+
+El prototipo conserva el encabezado azul marino, selección de empresa, tres vistas e iconos lineales con acentos por módulo. El detalle usa pestañas subrayadas, un recorrido celeste numerado, ejemplos y ajustes. El ERP incorpora la navegación como diálogo opcional. Los accesos se generan a partir del menú visible. La guía pasa de columnas a lista según el ancho disponible. El centro de ayuda lateral filtra preguntas y devuelve cantidad, fuente y enlace al módulo.
+
+Se aplican CSS nativo, movimiento de 160 a 200 ms, entrada escalonada de pasos, foco visible, Escape y `prefers-reduced-motion`. Se mantienen los iconos existentes. Los favoritos no sincronizan entre navegadores. La muestra pública usa datos ficticios y se reinicia al recargar.
+
+Referencias de diseño aplicadas el 14 de diciembre de 2026
+
+- [Actividades de Odoo](https://www.odoo.com/documentation/20.0/applications/essentials/activities.html) y [dependencias de aplicaciones](https://www.odoo.com/documentation/20.0/applications/general/apps_modules.html) para hacer visible la siguiente acción y explicar dependencias.
+- [Favoritos de Linear](https://linear.app/docs/favorites) para separar atajos personales del catálogo.
+- [Ayuda de Intercom](https://www.intercom.com/help/en/articles/5241719-let-customers-search-for-articles-in-the-messenger) y [búsqueda de Notion](https://www.notion.com/help/enterprise-search) para mantener el contexto y mostrar la fuente.
+- [Movimiento de Carbon](https://www.carbondesignsystem.com/building-blocks/foundations/motion/overview) para transiciones breves y funcionales.
+
 ## 2026-12-14 - Comparar tres inicios
 
 [Prototipo de navegación](https://erp.scsolucionesconectadas.com.ar/prototipo.html). Cambiar de empresa, probar Aplicaciones, Mi día y Favoritos y simular activaciones en Tienda. El contenido es ficticio. Se restablece al recargar. Las fichas muestran objetivos de diseño de [[19_Navegacion_y_modulos]]. No modifica el inicio del ERP. La política de la página bloquea las conexiones de datos.

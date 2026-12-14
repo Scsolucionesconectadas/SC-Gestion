@@ -1,5 +1,9 @@
 # SC Gestión por rubro
 
+## 2026-12-14 - Catálogo de gestión
+
+El orden de desarrollo se mantiene en [[20_Plan_Maestro_SC]]. El catálogo agrega once opciones de gestión a las seis operativas y mantiene Clientes compartido. Las nuevas altas guiadas para actividades especializadas y las pruebas empiezan con una selección reducida. En una empresa existente el propietario revisa las sugerencias antes de aplicar. SC puede retirar del plan una opción de gestión pausada y volver a ofrecerla sin activarla. Mantener los ensayos de dos empresas, los límites de comercialización y la contratación como pendientes.
+
 ## 2026-12-14 - Tienda de módulos operativos
 
 El conjunto del plan sigue compuesto por Agenda, Órdenes, Inventario y Ventas. Punto de venta requiere Inventario y Ventas habilitados, además de su interruptor y permisos. Compras es una opción transversal que permite solicitar servicios sin inventario. Las nuevas altas guiadas la activan cuando el perfil incluye Inventario y habilitan Caja con Ventas. El propietario puede cambiarlo y ver el impacto antes de aplicar. Los perfiles existentes conservan ambos interruptores habilitados inicialmente para mantener el servicio.

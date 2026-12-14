@@ -1,5 +1,27 @@
 # Errores y Soluciones
 
+## 2026-12-14 - Tienda vacía y acciones fuera del módulo
+
+**Síntoma**
+
+En la prueba de ampliación del catálogo faltaban las tarjetas y el resumen. En la conversión todavía se ofrecía crear un proyecto aunque estuviera en pausa.
+
+**Causa**
+
+El renderizador conservaba una referencia a `needsSales` después de generalizar dependencias. La conversión suponía que Proyectos y Tareas siempre estaban disponibles.
+
+**Solución aplicada**
+
+Usar la dependencia del catálogo, comprobar los permisos de alta al abrir y al confirmar, y conservar la conversión del cliente por separado.
+
+**Cómo evitarlo**
+
+Ejecutar las pruebas de rubros, condiciones de venta y conversión con y sin los módulos. Verificar exportación y reactivación tras volver a entrar en la demo.
+
+**Archivos relacionados**
+
+- `assets/js/industry-settings.js`, `assets/js/conversion.js`, `tests/app-shell.spec.js` y `tests/context-help.spec.js`.
+
 ## 2026-12-14 - El prototipo no abría desde el enlace compartido
 
 La copia inicial existía en una ruta local de Windows. El ERP no servía una URL para verla. Se añadió `/prototipo.html` en el mismo dominio, con recursos propios y una prueba por HTTP en `tests/prototipo.spec.js`. Comprobar el código HTTP y abrirlo sin sesión después de publicar.

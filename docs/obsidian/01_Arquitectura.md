@@ -1,5 +1,9 @@
 # Arquitectura
 
+## 2026-12-14 - Catálogo, accesos y orientación
+
+`module-store.js` agrupa vistas y parámetros, `industry-settings.js` prepara los cambios de la empresa y `platform.js` administra excepciones. Las restricciones se comprueban también en PostgreSQL. `launcher.js` toma destinos del menú y de los accesos operativos disponibles. `context-help.js` conserva solo la referencia a las listas autorizadas de la operación abierta. `workflow-guide.js` comparte recorridos sin acceso a la sesión ni a la red. Ver [[20_Plan_Maestro_SC]].
+
 ## 2026-12-14 - Portal externo
 
 `portal.html` y `assets/js/portal.js` forman una entrada de consulta independiente. Usan la configuración pública de Supabase y una sesión propia en memoria. No cargan el cliente interno del ERP. El propietario configura el acceso en Cliente 360° mediante `assets/js/portal-access.js`. Las consultas devuelven proyecciones explícitas por ficha, con límite de 30 filas por sección. Ver [[08_Base_de_Datos]] y [[09_API_y_Webhooks]].

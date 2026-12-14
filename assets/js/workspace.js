@@ -1,7 +1,7 @@
 import { jsPDF } from 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm';
-import { mountIndustrySettings } from './industry-settings.js?v=20261214j';
+import { mountIndustrySettings } from './industry-settings.js?v=20261214k';
 import {canConfigureStaff,mountStaffSettings} from './people.js';
-import { onboarding,bindOnboarding,sampleLinks } from './platform.js?v=20261214j';
+import { onboarding,bindOnboarding,sampleLinks } from './platform.js?v=20261214k';
 import { modules as industryModules, moduleIds } from './industries.js';
 
 const app=window.SC_APP;
@@ -72,7 +72,7 @@ function renderQuickCreate(){
     ['budget','Presupuesto','file-spreadsheet','quotes.write'],
     ['project','Proyecto','briefcase-business','projects.write'],['task','Tarea','list-plus','tasks.write'],
     ['invoice','Comprobante','receipt-text','billing.write'],['email','Correo','mail-plus','communications.send']
-  ].filter(item=>app.hasPermission(item[3])||(app.mode==='demo'&&app.activeOrganization?.id==='demo-sc'&&item[3]!=='communications.send'));
+  ].filter(item=>app.hasPermission(item[3]));
   $('quickCreateMenu').innerHTML='<span class="popover-label">CREAR NUEVO</span>'+options.map(item=>'<button type="button" role="menuitem" data-quick-create="'+item[0]+'"><i data-lucide="'+item[2]+'"></i><span><b>'+item[1]+'</b><small>En '+item[3].split('.')[0]+'</small></span></button>').join('');
 }
 
@@ -447,8 +447,10 @@ async function toggleTaskWatch(taskId){
 function openEmailComposer({invoiceId=null,attachmentPath=null}={}){
   const inv=invoice(invoiceId),customer=client(inv?.client_id),templates=app.data.emailTemplates||[];
   showAction('Nuevo correo','COMUNICACIÓN TRAZABLE','<form class="action-form" id="emailComposerForm"><label class="full-field">Plantilla<select name="template"><option value="">Sin plantilla</option>'+templates.map(item=>'<option value="'+item.id+'">'+esc(item.name)+'</option>').join('')+'</select></label><label class="full-field">Para<input name="to" type="text" required value="'+esc(customer?.email||'')+'" placeholder="cliente@empresa.com"></label><label class="full-field">Asunto<input name="subject" required maxlength="240" value="'+esc(inv?'Comprobante interno '+inv.internal_number:'')+'"></label><label class="full-field">Mensaje<textarea name="body" rows="8" required placeholder="Escribí el mensaje para el destinatario.">'+esc(inv?'Hola '+(customer?.contact_name||'')+',\n\nAdjuntamos el comprobante interno '+inv.internal_number+'.\n\nSaludos,\n'+(app.activeOrganization?.name||'SC Gestión'):'')+'</textarea></label><input type="hidden" name="invoice_id" value="'+esc(invoiceId||'')+'"><input type="hidden" name="attachment_path" value="'+esc(attachmentPath||'')+'">'+(attachmentPath?'<p class="module-form-note"><i data-lucide="paperclip"></i> Se adjuntará el PDF generado.</p>':'')+'<div class="form-actions"><button type="button" class="btn btn-secondary" data-close="actionModal">Cancelar</button><button class="btn btn-secondary" type="submit" name="intent" value="draft">Guardar borrador</button><button class="btn btn-primary" type="submit" name="intent" value="send"><i data-lucide="send"></i>Enviar ahora</button></div></form>',{wide:true});
+  const signature=app.data.industry?.mail_signature;
+  if(signature)$('emailComposerForm').elements.body.value+='\n\n'+signature;
   $('emailComposerForm').onsubmit=saveEmail;
-  $('emailComposerForm').elements.template.onchange=event=>{const template=templates.find(item=>item.id===event.target.value);if(template){event.target.form.elements.subject.value=template.subject;event.target.form.elements.body.value=htmlToText(template.html_body)}};
+  $('emailComposerForm').elements.template.onchange=event=>{const template=templates.find(item=>item.id===event.target.value);if(template){event.target.form.elements.subject.value=template.subject;event.target.form.elements.body.value=htmlToText(template.html_body)+(signature?'\n\n'+signature:'')}};
 }
 const htmlToText=html=>String(html||'').replace(/<br\s*\/?\s*>/gi,'\n').replace(/<[^>]+>/g,'').trim();
 const parseEmails=value=>String(value||'').split(/[;,\s]+/).map(item=>item.trim()).filter(Boolean);

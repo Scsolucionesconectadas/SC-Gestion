@@ -1,3 +1,4 @@
+import {workflow,showWorkflow} from './workflow-guide.js?v=20261214k';
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/+esm';
 
 const cfg=window.SC_CONFIG||{};
@@ -111,6 +112,9 @@ async function init(){
     :'Acceso restringido · '+organization.name;
   $('quoteProspect').innerHTML='<option value="">Sin prospecto asociado</option>'+prospects.map(p=>'<option value="'+p.id+'">'+esc(p.business_name)+'</option>').join('');
   $('agentStudioBtn').hidden=!canManage;$('newAgentBtn').hidden=!canManage;
+  const guide=$('agentGuide');
+  guide.hidden=!canRun;
+  if(canRun)showWorkflow(guide.querySelector('div'),workflow('agents'),organization.name);
   $('agentConnectionStatus').hidden=!canManage;
   await loadConnectionStatus();
   renderAgentSelector();

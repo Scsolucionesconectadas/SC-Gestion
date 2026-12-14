@@ -1,5 +1,9 @@
 # Deploy e Infraestructura
 
+## 2026-12-14 - Entrega de tienda de gestión y ayuda
+
+Primero aplicar la migración `company_module_store` en el proyecto que ya sirve el ERP. Después servir `20261214k` y `prototipo.html` con sus recursos versión 2. Verificar el manifiesto mínimo de 51 migraciones, 71 tablas, 174 políticas y 68 disparadores, ausencia de nuevas pausas en las empresas previas y denegación de la función de límites a `anon`. Verificar la portada sin sesión y las tres pruebas locales por rubro. No cambiar DNS, secretos o proyecto de Supabase. Si el control de acceso falla, limitar cambios de catálogo, preservar las pausas y corregir hacia adelante. Evitar volver a un cliente que desconoce esas restricciones.
+
 ## 2026-12-14 - Entrega de Compras y tienda
 
 Aplicar `purchase_lines` y `module_preferences` en ese orden antes de servir la interfaz `20261214j` en el proyecto activo. El manifiesto espera como mínimo 50 migraciones, 71 tablas, 170 políticas y 68 disparadores. Comprobar RLS, acceso anónimo denegado, historial, configuración, apertura de empresa y menús locales. Conservar el proyecto activo hasta validar la copia integral. Ante un problema con órdenes de varias líneas pausar nuevas operaciones, preservar los movimientos y corregir hacia adelante. La interfaz anterior solo entiende una línea. Evitar volver a usarla para operar sobre órdenes nuevas.

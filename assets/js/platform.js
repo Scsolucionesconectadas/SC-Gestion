@@ -1,4 +1,5 @@
 import {industries, modules, suggestions, pilotProfile, healthSectors, allowed} from './industries.js';
+import {baseApps,baseIds,suggestedPauses} from './module-store.js?v=20261214k';
 
 export const sandboxes = {
   practice:{name:'Consultorio · Prueba',sectors:['ophthalmology','practice']},
@@ -27,7 +28,7 @@ export function sampleWorkspace(key,profile){
     ['Martín Ruiz','Comercial','Asesor','Prepara propuestas y sigue oportunidades.',0]
   ];
   return {
-    profiles:[profile],industry:{...pilotProfile(org),sectors,modules:suggestions(sectors)},
+    profiles:[profile],industry:{...pilotProfile(org),sectors,modules:suggestions(sectors),paused_modules:suggestedPauses(sectors)},
     staff_catalog:['position','title'].flatMap(kind=>(kind==='position'?roles:titles).map((label,i)=>({
       id:kind+'-'+i,organization_id:org,kind,label,active:true,revision:1,description:kind==='position'?employees[i][3]:''
     }))),
@@ -60,8 +61,10 @@ export function bindOnboarding(app,form,onCreated){
   fields.activity.onchange=()=>{
     fields.accept.checked=false;
     const features=suggestions([fields.activity.value]);
+    const pause=suggestedPauses([fields.activity.value]);
     form.querySelector('[data-setup]').textContent='Módulos iniciales · '+names(features)+
       (features.includes('stock')?' · Compras':'')+(features.includes('sales')?' · Punto de venta':'')+
+      ' · Gestión con '+baseIds.filter(k=>!pause.includes(k)).map(k=>baseApps[k].title).join(', ')+
       '. Vas a ser propietario. Podés personalizar el perfil después del alta. Sin cargos en el piloto.';
   };
   fields.name.oninput=()=>{
@@ -155,6 +158,22 @@ function bindAccounts(app,root,accounts,today){
   });
 }
 
+function companyModules(row,index){
+  if(!Array.isArray(row.paused_modules)||!Array.isArray(row.excluded_modules))return '';
+  const live=baseIds.filter(key=>!row.paused_modules.includes(key));
+  const editable=!row.internal&&row.status!=='archived';
+  return `<details class="sc-entitlements">
+    <summary>Gestión · ${live.length} de ${baseIds.length} módulos activos</summary>
+    <p>${editable?'Marcá las opciones incluidas en el plan. Para retirar una, el propietario debe pausarla primero. Habilitar una opción no la activa.':'Módulos de gestión de la empresa.'}</p>
+    <form data-limits-for="${index}">
+      <div class="entitlement-list">${baseIds.map(key=>`<label>
+        <input type="checkbox" value="${key}" ${row.excluded_modules.includes(key)?'':'checked'} ${!editable||live.includes(key)?'disabled':''}>
+        <span>${baseApps[key].title}<small> · ${live.includes(key)?'Activo':row.excluded_modules.includes(key)?'Fuera del plan':'Pausado'}</small></span>
+      </label>`).join('')}</div>
+      ${editable?'<button type="submit" class="btn btn-secondary" disabled>Guardar acceso del plan</button>':''}
+    </form></details>`;
+}
+
 export function renderPlatform(app,accounts,refresh){
   const root=$('platformView'),esc=app.format.esc;
   const home=accounts.find(row=>row.internal);
@@ -179,7 +198,7 @@ export function renderPlatform(app,accounts,refresh){
       </form><p role="status" data-count></p>
       ${accounts.map((row,i)=>`<article class="sc-account">
         <div><b>${esc(row.name)}</b><p>${row.internal?'Empresa propia':'Empresa'} · ${Number(row.users)===1?'1 integrante':Number(row.users)+' integrantes'} · ${esc(row.status==='active'?'Activa':row.status==='suspended'?'Suspendida':'Archivada')}</p>
-          <small>Activos · ${esc(names(row.modules))}</small>
+          <small>Operación · ${esc(names(row.modules))}${row.purchases_enabled?' · Compras':''}${row.pos_enabled&&row.modules.includes('sales')?' · Punto de venta':''}</small>
           ${atCapacity(row)?'<strong class="sc-flag">Cupo completo</strong>':''}
           ${row.review_on&&row.review_on<=today?'<strong class="sc-flag">Revisión pendiente</strong>':''}</div>
         ${row.internal?'<strong>Uso interno</strong>':row.status==='archived'?'':`<form data-index="${i}">
@@ -188,6 +207,7 @@ export function renderPlatform(app,accounts,refresh){
           <button type="submit" class="btn btn-secondary" disabled>Aplicar plan</button>
           <small aria-live="polite">${esc(names(plans[row.plan][1]))}</small>
         </form>${subscription(row,i,esc,today)}`}
+        ${companyModules(row,i)}
         <details data-history><summary>Historial de cambios · últimos 20</summary><ol aria-live="polite"></ol></details>
       </article>`).join('')}
       ${accounts.length>1?'<p>Para bajar de plan, primero el propietario debe desactivar los módulos que queden fuera.</p>':''}
@@ -197,6 +217,27 @@ export function renderPlatform(app,accounts,refresh){
   root.querySelector('[data-own]').onclick=()=>home.id===app.activeOrganization.id?app.setView('dashboard'):app.switchOrganization(home.id);
   root.querySelector('[data-new-company]').onclick=()=>$('newOrganizationBtn').click();
   root.querySelector('[data-reload]').onclick=refresh;
+  for(const form of root.querySelectorAll('form[data-limits-for]')){
+    const row=accounts[form.dataset.limitsFor],save=form.querySelector('button');
+    if(!save)continue;
+    const changed=()=>[...form.querySelectorAll('input')].filter(el=>el.checked!==el.defaultChecked);
+    form.onchange=()=>{save.disabled=!changed().length};
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      if(!app.canOperatePlatform()||form.inert||save.disabled)return;
+      const detail=changed().map(el=>(el.checked?'Incluir ':'Retirar ')+baseApps[el.value].title);
+      if(!confirm(row.name+' · '+detail.join(', ')+'. ¿Guardar sin generar cargos?'))return;
+      form.inert=true;
+      try{
+        const excluded=[...form.querySelectorAll('input:not(:checked)')].map(el=>el.value);
+        const {error}=await app.supabase.rpc('sc_set_module_limits',{target:row.id,excluded,expected_revision:row.revision});
+        if(error)throw error;
+        app.notify('Acceso del plan actualizado.');
+      }catch{app.notify('Revisá los módulos activos, la revisión y los permisos.')}
+      finally{form.inert=false}
+      if(form.isConnected&&app.canOperatePlatform())await refresh();
+    };
+  }
   for(const form of root.querySelectorAll('[data-subscription]')){
     const row=accounts[form.dataset.subscription],fields=form.elements;
     form.oninput=()=>{form.querySelector('button').disabled=false};

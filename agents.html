@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="./assets/css/app.css">
   <link rel="stylesheet" href="./assets/css/agents.css">
   <link rel="stylesheet" href="./assets/css/agents-studio.css">
+  <link rel="stylesheet" href="./assets/css/workflow.css?v=20261214k">
   <script src="https://unpkg.com/lucide@1.48.0/dist/umd/lucide.js" defer></script>
   <script src="./assets/js/config.js"></script>
 </head>
@@ -40,6 +41,10 @@
         <div><span class="eyebrow">SC · INTELIGENCIA COMERCIAL</span><h1 id="agentPageTitle">Agente Comercial</h1><p id="agentPageSub">Encontrá negocios con afinidad real para SC y prepará el primer contacto.</p></div>
         <div class="agents-top-actions"><div class="agent-provider is-pending" id="agentConnectionStatus"><span></span><div><b>OpenAI</b><small>Verificando conexión...</small></div></div><button type="button" class="btn btn-secondary" id="agentStudioBtn" hidden><i data-lucide="sliders-horizontal"></i>Configurar agentes</button><div class="agents-user"><span class="live-dot"></span><span id="agentUserLabel">Conectando...</span></div></div>
       </header>
+      <details id="agentGuide" class="sc-mini-guide" hidden>
+        <summary>Cómo funcionan los agentes</summary>
+        <div></div>
+      </details>
 
       <section class="agent-workspace active" id="prospectingWorkspace">
         <div class="agent-grid">
@@ -132,6 +137,6 @@
   </div>
 
   <div class="toast" id="toast" hidden></div>
-  <script type="module" src="./assets/js/agents.js"></script>
+  <script type="module" src="./assets/js/agents.js?v=20261214k"></script>
 </body>
 </html>

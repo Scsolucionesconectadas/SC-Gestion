@@ -1,4 +1,4 @@
-import {clientSupport} from './support.js';
+import {clientSupport} from './support.js?v=20261214k';
 import {mountPortalAccess} from './portal-access.js';
 const app=window.SC_APP;
 const $=id=>document.getElementById(id);

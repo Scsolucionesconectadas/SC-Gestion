@@ -2,6 +2,9 @@ import dayjs from 'https://cdn.jsdelivr.net/npm/dayjs@1.11.23/+esm';
 import { seedDemoStages } from './project-execution.js';
 
 const app=window.SC_APP;
+const canConvert=()=>['quotes.view','clients.view','clients.write','crm.view','crm.write'].every(app.hasPermission);
+const canProject=()=>app.hasPermission('projects.write')&&app.hasPermission('projects.view');
+const canTasks=()=>app.hasPermission('tasks.write')&&app.hasPermission('tasks.view');
 const $=id=>document.getElementById(id);
 const esc=value=>app.format.esc(value);
 const uuid=()=>crypto.randomUUID?.()||(Date.now().toString(36)+Math.random().toString(36).slice(2));
@@ -50,6 +53,11 @@ function renderSetup(){
   const project=flow.projectData||{create_project:true,project_name:flow.quote.project_name||flow.quote.title,due_date:dayjs().add(Math.max(2,Number(flow.quote.delivery_weeks)||4),'week').format('YYYY-MM-DD'),tasks:taskTemplates.map(item=>item.id)};
   $('conversionBody').innerHTML=progress()+'<form id="conversionForm" class="conversion-step"><div class="conversion-step-head"><span><i data-lucide="contact-round"></i></span><div><h3>Definí el alta operativa</h3><p>Completá el cliente y decidí si el proyecto comienza ahora.</p></div></div>'+clientBlock+'<label class="conversion-switch"><input type="checkbox" name="create_project" '+(project.create_project?'checked':'')+'><span aria-hidden="true"></span><b>Crear proyecto a partir de la propuesta</b></label><div class="conversion-project" '+(project.create_project?'':'hidden')+'><div class="conversion-form-grid"><label>Nombre del proyecto*<input name="project_name" value="'+esc(project.project_name)+'" maxlength="180"></label><label>Fecha objetivo<input name="due_date" type="date" value="'+esc(project.due_date)+'"></label></div><fieldset class="conversion-tasks"><legend>Tareas iniciales</legend>'+taskTemplates.map(item=>'<label><input type="checkbox" name="initial_task" value="'+item.id+'" '+(project.tasks.includes(item.id)?'checked':'')+'><span><b>'+esc(item.title)+'</b><small>'+esc(item.description)+'</small></span></label>').join('')+'</fieldset></div>'+actions(true,'Revisar conversión','arrow-right')+'</form>';
   const toggle=$('conversionForm').elements.create_project,projectPanel=$('conversionBody').querySelector('.conversion-project');
+  if(!canProject()){
+    toggle.disabled=true;toggle.checked=false;
+    toggle.closest('label').hidden=true;projectPanel.hidden=true;
+  }
+  if(!canTasks())projectPanel.querySelector('fieldset')?.remove();
   toggle.addEventListener('change',()=>{projectPanel.hidden=!toggle.checked});
 }
 function renderConfirmation(){
@@ -68,6 +76,7 @@ function render(){
   window.lucide?.createIcons();
 }
 function open(proposalId){
+  if(!canConvert())return app.notify('No tenés acceso a la conversión.');
   const quote=proposal(proposalId),lead=quote?prospect(quote.prospect_id):null;
   if(!quote||!lead){app.notify('No se encontró la propuesta vinculada.');return}
   if(quote.status!=='aceptada'){app.notify('La propuesta debe estar aceptada antes de convertirla.');return}
@@ -83,7 +92,7 @@ function captureSetup(){
     business_name:values.get('business_name').trim(),tax_identifier:values.get('tax_identifier').trim(),contact_name:values.get('contact_name').trim(),
     email:values.get('email').trim(),phone:values.get('phone').trim(),city:values.get('city').trim(),address:values.get('address').trim(),notes:values.get('notes').trim()
   };
-  flow.projectData={create_project:values.get('create_project')==='on',project_name:values.get('project_name')?.trim()||'',due_date:values.get('due_date')||'',tasks:values.getAll('initial_task')};
+  flow.projectData={create_project:values.get('create_project')==='on',project_name:values.get('project_name')?.trim()||'',due_date:values.get('due_date')||'',tasks:values.has('create_project')&&canTasks()?values.getAll('initial_task'):[]};
   if(flow.projectData.create_project&&!flow.projectData.project_name){app.notify('Indicá el nombre del proyecto.');return false}
   return true;
 }
@@ -91,7 +100,7 @@ function payload(){
   return {
     client_id:flow.clientChoice==='new'?null:flow.clientChoice,...flow.clientData,
     create_project:flow.projectData.create_project,project_name:flow.projectData.project_name,
-    project_description:flow.quote.scope||flow.lead.need_interest||'',project_priority:'medium',
+    project_description:flow.quote.scope||flow.lead.need_interest||'',project_priority:app.data.industry?.project_priority||'medium',
     owner_id:flow.lead.owner_id||app.currentProfile?.id,due_date:flow.projectData.due_date,
     tasks:flow.projectData.create_project?taskTemplates.filter(item=>flow.projectData.tasks.includes(item.id)):[]
   };
@@ -104,7 +113,7 @@ async function convertDemo(conversion){
   }
   if(conversion.create_project){
     projectId=uuid();
-    app.data.projects.unshift({id:projectId,organization_id:app.activeOrganization?.id||'demo-sc',client_id:clientId,prospect_id:flow.lead.id,name:conversion.project_name,description:conversion.project_description,status:'planned',priority:'medium',owner_id:conversion.owner_id,start_date:dayjs().format('YYYY-MM-DD'),due_date:conversion.due_date||null,budget:flow.quote.amount,currency:flow.quote.currency||'ARS',progress:0,created_by:app.currentProfile?.id,created_at:now,updated_at:now});
+    app.data.projects.unshift({id:projectId,organization_id:app.activeOrganization?.id||'demo-sc',client_id:clientId,prospect_id:flow.lead.id,name:conversion.project_name,description:conversion.project_description,status:'planned',priority:conversion.project_priority,owner_id:conversion.owner_id,start_date:dayjs().format('YYYY-MM-DD'),due_date:conversion.due_date||null,budget:flow.quote.amount,currency:flow.quote.currency||'ARS',progress:0,created_by:app.currentProfile?.id,created_at:now,updated_at:now});
     conversion.tasks.forEach(item=>app.data.tasks.unshift({id:uuid(),organization_id:app.activeOrganization?.id||'demo-sc',prospect_id:flow.lead.id,project_id:projectId,assigned_to:conversion.owner_id,created_by:app.currentProfile?.id,title:item.title,description:item.description,priority:item.priority,status:'pendiente',due_at:dayjs().add(item.offset_days,'day').toISOString(),created_at:now}));
   }
   const previous=flow.lead.status;
@@ -115,6 +124,10 @@ async function convertDemo(conversion){
   app.saveDemo();
 }
 async function finish(button){
+  if(!canConvert()||(flow.projectData.create_project&&(!canProject()||(flow.projectData.tasks.length&&!canTasks())))){
+    app.closeModal('conversionModal');flow=null;
+    return app.notify('Cambiaron tus permisos. Revisá las opciones de conversión.');
+  }
   button.disabled=true;button.innerHTML='<span class="btn-spinner"></span>Convirtiendo...';
   try{
     const conversion=payload();

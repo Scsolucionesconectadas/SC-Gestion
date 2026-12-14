@@ -1,0 +1,75 @@
+#helpStrip{padding:6px clamp(12px,1.55vw,29px) 0;min-width:0}
+.help-links{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#helpStrip button,#helpDialog button{
+  font:inherit;font-weight:600;font-size:13px;line-height:1.4;
+  background:none;border:1px solid transparent;border-radius:7px;color:#1f5588;cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px;padding:7px 9px;min-height:36px;text-align:left
+}
+#helpStrip svg,#helpDialog svg{width:16px;height:16px;flex:none}
+#helpStrip button:hover,#helpDialog button:hover,#helpStrip [aria-expanded=true],#helpDialog [aria-pressed=true]{background:#e8f2fe;color:#08418b}
+#helpStrip button:focus-visible,#helpDialog :focus-visible{outline:2px solid #1466be;outline-offset:2px}
+#guideToggle[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+#guideName{font-weight:500;color:#546477}
+#appOpen{margin-right:auto}
+#appLauncher{width:min(980px,96vw);max-height:90dvh;padding:clamp(14px,2.3vw,30px);border:1px solid #dbe5ee;border-radius:18px;background:#f7f9fc;color:#11263e;box-shadow:0 20px 70px #0b233735;overscroll-behavior:contain}
+#appLauncher::backdrop{background:#081e3a70}
+#appLauncher h2{font-size:22px;margin:0;letter-spacing:-.03em}
+#appLauncher p{margin:3px 0;color:#4d627b;font-size:13px;overflow-wrap:anywhere}
+#appLauncher button{font:inherit;font-size:14px;background:transparent;color:inherit;border:1px solid transparent;border-radius:8px;min-height:36px;cursor:pointer;padding:8px}
+#appLauncher button:hover{background:#e7f0fa}
+#appLauncher :focus-visible{outline:2px solid #1466be;outline-offset:1px}
+#appLauncher .launcher-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 12px}
+.launcher-tools [role=group]{display:flex;border:1px solid #dbe4ec;background:white;border-radius:10px;padding:2px}
+#appLauncher .launcher-tools [aria-pressed=true]{background:#075bc1;color:white}
+#appFind{background:white;color:inherit;border:1px solid #c5d4e2;border-radius:9px;min-width:0;max-width:100%;padding:11px}
+#appGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:12px 4px;margin-top:18px}
+#appGrid>div{position:relative;max-width:210px}
+#appGrid [data-launch]{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;overflow-wrap:anywhere;line-height:1.25;font-weight:600}
+#appGrid svg{width:58px;height:58px;color:#1461ab;padding:14px;background:#fff;border:1px solid #dbe5ee;border-radius:15px;box-shadow:0 4px 8px #23456a0f}
+#appGrid>div:nth-child(3n+2) svg{color:#00716f}
+#appGrid>div:nth-child(3n+3) svg{color:#6e4bb0}
+#appGrid [data-favorite]{position:absolute;right:0;top:0;color:#5b7089;font-size:19px;line-height:1;min-width:36px}
+#appGrid [data-favorite][aria-pressed=true]{color:#995700}
+#appGrid.today{grid-template-columns:minmax(0,1fr)}
+#appGrid.today>div{max-width:none}
+#appGrid.today [data-launch]{flex-direction:row;text-align:left;background:white;border-color:#dbe5ee}
+#appGrid.today [data-launch]:hover{border-color:#4386cb}
+#appGrid.today svg{flex:none;width:34px;height:34px;padding:6px}
+#appGrid.today strong{margin-left:auto;font-size:18px;color:#075bc1}
+@media(max-width:620px){
+  #appLauncher{max-width:100%;width:100%;border-radius:12px}
+  #appGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #appFind{width:100%;font-size:16px}
+  #appLauncher .launcher-tools button{padding:6px;font-size:13px}
+  #helpStrip .help-links{flex-wrap:wrap;gap:2px}
+  #helpStrip #guideToggle svg:first-child,#helpStrip #appOpen svg{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  #appLauncher[open]{animation:sc-start .18s ease-out}
+  #appGrid svg{transition:transform .16s ease}
+  #appGrid [data-launch]:hover svg{transform:translateY(-2px)}
+  @keyframes sc-start{from{opacity:0;transform:translateY(7px)}}
+}
+#moduleGuide{margin-top:6px;border:1px solid #cde6f8}
+#helpDialog{
+  position:fixed;box-sizing:border-box;width:min(440px,100%);height:100dvh;max-height:100dvh;max-width:100%;
+  margin:0 0 0 auto;border:none;background:white;box-shadow:-6px 0 40px #071b3821;
+  padding:clamp(16px,2vw,26px);overflow-y:auto;overscroll-behavior:contain;color:#142940;
+  overflow-wrap:anywhere;font-size:14px
+}
+#helpDialog::backdrop{background:#081e3a54}
+#helpDialog h2{margin:0;font-size:21px;letter-spacing:-.035em}
+#helpScope{color:#526580;margin:3px 0 14px}
+#helpDialog label{display:block;font-size:13px;font-weight:650;margin:22px 0 6px}
+#helpQuery{width:100%;font:inherit;border:1px solid #bacbdf;border-radius:8px;padding:12px;color:#1a3350}
+#helpTopics{display:grid;gap:5px;margin-block:16px;color:#526580}
+#helpTopics button{border-color:#d8e3ed;min-height:43px;padding-inline:12px}
+#helpAnswer:not(:empty){display:grid;gap:10px;background:#e8f5ff;border-radius:10px;padding:18px;font-size:13px}
+#helpAnswer strong{font-size:18px}
+#helpAnswer button{background:#fff;justify-self:start}
+@media(max-width:620px){#guideName{display:none}#helpStrip button{min-height:42px;padding:6px;font-size:12px}#helpQuery{font-size:16px}}
+@media(prefers-reduced-motion:no-preference){
+  #guideToggle svg:last-child{transition:transform .16s}
+  #helpDialog[open]{animation:sc-open-help .2s cubic-bezier(.2,0,.38,.9)}
+  @keyframes sc-open-help{from{opacity:0;transform:translateX(18px)}}
+}
