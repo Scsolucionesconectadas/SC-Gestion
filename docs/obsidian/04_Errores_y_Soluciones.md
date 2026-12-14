@@ -12,7 +12,7 @@ El formulario solo vinculaba perfiles existentes y forzaba `new_active`. Una fic
 
 **Solución aplicada**
 
-`assets/js/team-access.js` distingue la vinculación de la invitación y conserva el estado del acceso. Empleados y Equipo validan el mismo formato de usuario. El alta efectiva se hace al aceptar el enlace.
+`assets/js/team-access.js` distingue la vinculación de la invitación y conserva el estado del acceso. Empleados y Equipo validan el mismo formato de usuario. En Empleados se distingue un usuario mal formado de un rol previsto sin seleccionar. Ambos casos se cubren en `tests/shared-management.spec.js`. El alta efectiva se hace al aceptar el enlace.
 
 **Prevención**
 

@@ -12,6 +12,9 @@ test('dos responsables comparten una ficha pendiente sin crear usuarios',async({
   await detail.locator('[data-edit]').click();
   await expect(field('co_manager_id').locator('[value=emp-1]')).toHaveJSProperty('disabled',true);
   await field('co_manager_id').selectOption('emp-3');
+  await field('pending_username').fill('a.');
+  await dlg.locator('[type=submit]').click();
+  await expect(dlg.locator('div[role=alert]')).toContainText('usuario previsto');
   await field('pending_username').fill('Prueba.Ventas');
   await dlg.locator('[type=submit]').click();
   await expect(dlg.locator('div[role=alert]')).toContainText('rol previsto');

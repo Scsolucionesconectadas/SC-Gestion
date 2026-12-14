@@ -360,8 +360,11 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
       }
       if(values.pending_username||values.pending_role){
         const login=values.pending_username?.toLowerCase();
-        if(!validPendingLogin(login)||!Object.hasOwn(pendingRoles,values.pending_role)){
-          feedback.textContent='Indicá el rol y un usuario de 3 a 32 caracteres que empiece con una letra y termine con letra o número, sin espacios ni puntos consecutivos. Podés dejar ambos campos vacíos.';return;
+        if(!validPendingLogin(login)){
+          feedback.textContent='El usuario previsto debe tener de 3 a 32 caracteres, empezar con una letra y terminar con letra o número. Evitá espacios y puntos consecutivos.';return;
+        }
+        if(!Object.hasOwn(pendingRoles,values.pending_role)){
+          feedback.textContent='Elegí el rol previsto para ese usuario o dejá ambos campos vacíos.';return;
         }
         if(team.some(member=>member.username?.toLowerCase()===login)||rows.some(r=>r.id!==p?.id&&r.pending_username===login)){
           feedback.textContent='Ese usuario ya está en Equipo o figura en otra ficha. Revisá la vinculación.';return;
