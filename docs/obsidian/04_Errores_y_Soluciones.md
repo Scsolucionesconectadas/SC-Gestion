@@ -1,5 +1,11 @@
 # Errores y Soluciones
 
+## 2026-12-14 - Pipeline extenso y duplicados aparentes
+
+Con muchas oportunidades en una etapa, el tablero alargaba el recorrido y los filtros demoraban el acceso en celular. Se limitó la altura por columna, se compactaron los controles y se añadió una alternativa en lista. Se conserva el texto si cambia la oportunidad durante un cierre.
+
+La comparación de contactos podía confundir datos ausentes con coincidencias. `assets/js/commercial.js` omite claves vacías y fichas ya unificadas. `tests/commercial.spec.js` cubre estos casos, las seis vistas y el manejo de 64 oportunidades.
+
 ## 2026-12-14 - Agregar usuario no permitía crear cuentas
 
 **Síntoma**

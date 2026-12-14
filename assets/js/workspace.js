@@ -1,3 +1,4 @@
+import {layout,contains} from './commercial.js?v=20261214p';
 import {setupTeamAccess} from './team-access.js?v=20261214n';
 import { jsPDF } from 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm';
 import { mountIndustrySettings } from './industry-settings.js?v=20261214k';
@@ -100,12 +101,23 @@ function renderNotifications(){
 
 function renderCommunications(){
   if(!$('emailRows'))return;
-  const rows=app.data.emailMessages||[];
+  const relations={client:'Cliente',proposal:'Presupuesto',prospect:'Oportunidad',invoice:'Comprobante',general:'General'};
+  const relation=row=>{
+    if(row.related_type==='proposal'&&app.hasPermission('quotes.view')){
+      const quote=app.data.proposals.find(q=>q.id===row.related_id&&q.organization_id===app.activeOrganization?.id);
+      if(quote)return (quote.document_code||'Propuesta')+' · v'+(quote.version||1);
+    }
+    return relations[row.related_type]||app.format.labelFrom(row.related_type||'general');
+  };
+  const permitted=app.currentMembership?.active&&app.hasPermission('communications.send');
+  const rows=(app.data.emailMessages||[]).filter(row=>permitted&&row.organization_id===app.activeOrganization?.id&&
+    (!$('emailState').value||row.status===$('emailState').value)&&contains($('emailQuery').value,row.subject,(row.to_addresses||[]).join(' '),relation(row)));
+  $('emailCount').textContent=rows.length+' correos';
   const counts={sent:rows.filter(row=>row.status==='sent').length,queued:rows.filter(row=>row.status==='queued').length,failed:rows.filter(row=>row.status==='failed').length};
-  $('communicationKpis').innerHTML=[['Enviados',counts.sent,'send','Entrega confirmada'],['En cola',counts.queued,'clock-3','Pendientes del proveedor'],['Con error',counts.failed,'circle-alert','Requieren revisión']].map(item=>'<article class="kpi"><div class="kpi-top"><span class="kpi-label">'+item[0]+'</span><span class="kpi-icon"><i data-lucide="'+item[2]+'"></i></span></div><strong>'+item[1]+'</strong><small>'+item[3]+'</small></article>').join('');
-  const rowMarkup=row=>'<tr><td><span class="row-main"><b>'+esc((row.to_addresses||[]).join(', '))+'</b><small>'+esc((row.cc_addresses||[]).join(', '))+'</small></span></td><td>'+esc(row.subject)+'</td><td>'+esc(app.format.labelFrom(row.related_type||'general'))+'</td><td><span class="status-pill '+emailStatusClass(row.status)+'">'+esc(emailStatus(row.status))+'</span></td><td>'+app.format.fmtDateTime(row.sent_at||row.scheduled_at||row.created_at)+'</td></tr>';
-  $('emailRows').innerHTML=rows.length?rows.map(rowMarkup).join(''):'<tr><td colspan="5"><div class="empty-module"><i data-lucide="mail"></i><strong>Sin comunicaciones todavía</strong><span>Los borradores y envíos quedarán trazados aquí.</span></div></td></tr>';
-  $('mobileEmails').innerHTML=rows.length?rows.map(row=>'<article class="mobile-card"><div class="mobile-card-top"><b>'+esc(row.subject)+'</b><span class="status-pill '+emailStatusClass(row.status)+'">'+esc(emailStatus(row.status))+'</span></div><p>'+esc((row.to_addresses||[]).join(', '))+'</p><small>'+app.format.fmtDateTime(row.sent_at||row.created_at)+'</small></article>').join(''):'<div class="empty-module">Sin comunicaciones todavía.</div>';
+  $('communicationKpis').innerHTML=[['Enviados',counts.sent,'send','Aceptados para envío'],['En cola',counts.queued,'clock-3','Pendientes del proveedor'],['Con error',counts.failed,'circle-alert','Requieren revisión']].map(item=>'<article class="kpi"><div class="kpi-top"><span class="kpi-label">'+item[0]+'</span><span class="kpi-icon"><i data-lucide="'+item[2]+'"></i></span></div><strong>'+item[1]+'</strong><small>'+item[3]+'</small></article>').join('');
+  const rowMarkup=row=>'<tr><td><span class="row-main"><b>'+esc((row.to_addresses||[]).join(', '))+'</b><small>'+esc((row.cc_addresses||[]).join(', '))+'</small></span></td><td>'+esc(row.subject)+'</td><td>'+esc(relation(row))+'</td><td><span class="status-pill '+emailStatusClass(row.status)+'">'+esc(emailStatus(row.status))+'</span></td><td>'+app.format.fmtDateTime(row.sent_at||row.scheduled_at||row.created_at)+'</td></tr>';
+  $('emailRows').innerHTML=rows.length?rows.map(rowMarkup).join(''):'<tr><td colspan="5"><div class="empty-module"><i data-lucide="mail"></i><strong>Sin comunicaciones para esta selección</strong><span>Revisá los filtros o prepará un correo.</span></div></td></tr>';
+  $('mobileEmails').innerHTML=rows.length?rows.map(row=>'<article class="mobile-card"><div class="mobile-card-top"><b>'+esc(row.subject)+'</b><span class="status-pill '+emailStatusClass(row.status)+'">'+esc(emailStatus(row.status))+'</span></div><p>'+esc((row.to_addresses||[]).join(', '))+'</p><small>'+esc(relation(row))+' · '+app.format.fmtDateTime(row.sent_at||row.created_at)+'</small></article>').join(''):'<div class="empty-module">Sin comunicaciones todavía.</div>';
 }
 const emailStatus=status=>({draft:'Borrador',queued:'En cola',sent:'Enviado',failed:'Falló',cancelled:'Cancelado'})[status]||status;
 const emailStatusClass=status=>({sent:'status-green',queued:'status-amber',failed:'status-red',draft:'status-gray',cancelled:'status-red'})[status]||'status-gray';
@@ -180,7 +192,7 @@ function commercialSettings(){
   const settings=commercialConfiguration(),pipeline=settings.pipeline,quotes=settings.quotes;
   const option=(value,label,current)=>'<option value="'+value+'" '+(String(value)===String(current)?'selected':'')+'>'+label+'</option>';
   return '<form id="commercialSettingsForm" class="settings-control-form">'+pipelineStageEditor()+
-    '<section class="settings-control-section"><div class="settings-section-head"><span class="settings-icon"><i data-lucide="columns-3"></i></span><div><h3>Pipeline comercial</h3><p>Controlá cuánto muestra el tablero y cuándo una oportunidad necesita atención.</p></div></div><div class="settings-control-grid"><label>Tarjetas visibles por etapa<select name="pipeline_card_limit">'+option(10,'10 tarjetas',pipeline.card_limit)+option(25,'25 tarjetas',pipeline.card_limit)+option(50,'50 tarjetas',pipeline.card_limit)+option('all','Sin límite',pipeline.card_limit)+'</select></label><label>Días sin actividad<input name="pipeline_stale_days" type="number" min="1" max="365" value="'+esc(pipeline.stale_days)+'" required></label><label class="settings-switch-row full"><span><b>Ocultar etapas vacías</b><small>Usar un tablero más compacto cuando no hay negocios en una etapa.</small></span><span class="toggle-field"><input name="pipeline_hide_empty" type="checkbox" '+(pipeline.hide_empty?'checked':'')+'><span></span></span></label></div></section>'+
+    '<section class="settings-control-section"><div class="settings-section-head"><span class="settings-icon"><i data-lucide="columns-3"></i></span><div><h3>Pipeline comercial</h3><p>Controlá cuánto muestra el tablero y cuándo una oportunidad necesita atención.</p></div></div><div class="settings-control-grid"><label>Vista inicial<select name="pipeline_layout">'+option('board','Tablero',layout(pipeline.layout))+option('list','Lista',pipeline.layout)+option('forecast','Pronóstico',pipeline.layout)+'</select><small>La vista personal predeterminada tiene prioridad al entrar.</small></label><label>Tarjetas visibles por etapa<select name="pipeline_card_limit">'+option(10,'10 tarjetas',pipeline.card_limit)+option(25,'25 tarjetas',pipeline.card_limit)+option(50,'50 tarjetas',pipeline.card_limit)+option('all','Sin límite',pipeline.card_limit)+'</select></label><label>Días en la misma etapa<input name="pipeline_stale_days" type="number" min="1" max="365" value="'+esc(pipeline.stale_days)+'" required></label><label class="settings-switch-row full"><span><b>Ocultar etapas vacías</b><small>Usar un tablero más compacto cuando no hay negocios en una etapa.</small></span><span class="toggle-field"><input name="pipeline_hide_empty" type="checkbox" '+(pipeline.hide_empty?'checked':'')+'><span></span></span></label></div></section>'+
     '<section class="settings-control-section"><div class="settings-section-head"><span class="settings-icon"><i data-lucide="file-spreadsheet"></i></span><div><h3>Presupuestos y documentos</h3><p>Valores iniciales para nuevas propuestas; cada presupuesto puede ajustarlos.</p></div></div><div class="settings-control-grid"><label>Prefijo documental<input name="quote_document_prefix" maxlength="10" pattern="[A-Za-z0-9-]{2,10}" value="'+esc(quotes.document_prefix)+'" required></label><label>Vigencia predeterminada<select name="quote_validity_days">'+option(7,'7 días',quotes.validity_days)+option(15,'15 días',quotes.validity_days)+option(30,'30 días',quotes.validity_days)+option(45,'45 días',quotes.validity_days)+'</select></label><label>Impuesto predeterminado %<input name="quote_tax_percent" type="number" min="0" max="100" step="0.01" value="'+esc(quotes.tax_percent)+'" required></label><label>Margen inicial %<input name="quote_margin_percent" type="number" min="0" max="1000" step="0.01" value="'+esc(quotes.margin_percent)+'" required></label><label>Plazo inicial (semanas)<input name="quote_delivery_weeks" type="number" min="1" max="520" value="'+esc(quotes.delivery_weeks)+'" required></label><label class="full">Condición de pago inicial<textarea name="quote_payment_terms" rows="3" maxlength="500" required>'+esc(quotes.payment_terms)+'</textarea></label></div></section>'+
     '<section class="settings-control-section settings-governance"><div class="settings-section-head"><span class="settings-icon"><i data-lucide="shield-check"></i></span><div><h3>Reglas de gobierno</h3><p>Controles permanentes que protegen el proceso comercial.</p></div></div><div class="governance-list"><div><i data-lucide="badge-check"></i><span><b>Aprobación antes de enviar</b><small>Solo propietarios y administradores autorizados pueden aprobar.</small></span><span class="status-pill status-green">Activa</span></div><div><i data-lucide="lock-keyhole"></i><span><b>Documentos cerrados inmutables</b><small>Las correcciones se realizan mediante una nueva versión.</small></span><span class="status-pill status-green">Activa</span></div><div><i data-lucide="calculator"></i><span><b>Totales calculados en servidor</b><small>Costos, descuentos e impuestos no dependen del navegador.</small></span><span class="status-pill status-green">Activa</span></div></div></section>'+
     '<div class="form-actions settings-save-bar"><button class="btn btn-primary" type="submit"><i data-lucide="save"></i>Guardar configuración comercial</button></div></form>';
@@ -310,7 +322,7 @@ async function saveCommercialSettings(event){
   if(!/^[A-Z0-9-]{2,10}$/.test(prefix))return app.notify('El prefijo debe tener entre 2 y 10 letras, números o guiones.');
   const previous=app.activeOrganization?.settings||{};
   const settings={...previous,
-    pipeline:{...(previous.pipeline||{}),card_limit:values.pipeline_card_limit==='all'?'all':Number(values.pipeline_card_limit),hide_empty:values.pipeline_hide_empty==='on',stale_days:Number(values.pipeline_stale_days)},
+    pipeline:{...(previous.pipeline||{}),layout:layout(values.pipeline_layout),card_limit:values.pipeline_card_limit==='all'?'all':Number(values.pipeline_card_limit),hide_empty:values.pipeline_hide_empty==='on',stale_days:Number(values.pipeline_stale_days)},
     quotes:{...(previous.quotes||{}),document_prefix:prefix,validity_days:Number(values.quote_validity_days),tax_percent:Number(values.quote_tax_percent),margin_percent:Number(values.quote_margin_percent),delivery_weeks:Number(values.quote_delivery_weeks),payment_terms:values.quote_payment_terms.trim()}
   };
   if(app.mode==='demo'){
@@ -433,27 +445,68 @@ async function toggleTaskWatch(taskId){
   await app.reload();openTaskDetail(taskId);
 }
 
-function openEmailComposer({invoiceId=null,attachmentPath=null}={}){
+function commercialRecipient(kind,id){
+  const org=app.activeOrganization?.id;
+  const find=rows=>rows.find(row=>row.id===id&&row.organization_id===org);
+  if(kind==='client'&&app.hasPermission('clients.view'))return find(app.data.clients);
+  if(kind==='prospect'&&app.hasPermission('crm.view'))return find(app.data.prospects);
+  if(kind==='proposal'&&app.hasPermission('quotes.view')&&app.hasPermission('crm.view')){
+    const quote=find(app.data.proposals);
+    const lead=quote&&app.data.prospects.find(row=>row.id===quote.prospect_id&&row.organization_id===org);
+    if(lead)return {...lead,quote};
+  }
+}
+function openCommercialMail(kind,id){
+  if(!app.hasPermission('communications.send'))return;
+  const contact=commercialRecipient(kind,id);
+  if(!contact)return app.notify('El registro ya no está disponible en esta empresa.');
+  for(const modal of ['client360Modal','detailModal'])if(!$(modal).hidden)app.closeModal(modal);
+  openEmailComposer({kind,id});
+  const form=$('emailComposerForm'),quote=contact.quote;
+  const subject=quote?'Seguimiento de '+(quote.document_code||'presupuesto')+' · v'+quote.version:'Seguimiento de '+contact.business_name;
+  form.elements.to.value=contact.email||'';
+  form.elements.subject.value=subject.slice(0,240);
+  if(quote){
+    form.elements.body.value='Hola'+(contact.contact_name?' '+contact.contact_name:'')+',\n\n¿Pudiste revisar la propuesta '+(quote.project_name||quote.title)+'? Quedo a disposición para resolver tus dudas.'+form.elements.body.value;
+    const info=document.createElement('p');
+    info.className='module-form-note full-field';info.textContent='Correo de seguimiento vinculado al presupuesto. El PDF se descarga por separado.';
+    form.prepend(info);
+  }
+}
+function openEmailComposer({invoiceId=null,attachmentPath=null,kind=null,id=null}={}){
   const inv=invoice(invoiceId),customer=client(inv?.client_id),templates=app.data.emailTemplates||[];
   showAction('Nuevo correo','COMUNICACIÓN TRAZABLE','<form class="action-form" id="emailComposerForm"><label class="full-field">Plantilla<select name="template"><option value="">Sin plantilla</option>'+templates.map(item=>'<option value="'+item.id+'">'+esc(item.name)+'</option>').join('')+'</select></label><label class="full-field">Para<input name="to" type="text" required value="'+esc(customer?.email||'')+'" placeholder="cliente@empresa.com"></label><label class="full-field">Asunto<input name="subject" required maxlength="240" value="'+esc(inv?'Comprobante interno '+inv.internal_number:'')+'"></label><label class="full-field">Mensaje<textarea name="body" rows="8" required placeholder="Escribí el mensaje para el destinatario.">'+esc(inv?'Hola '+(customer?.contact_name||'')+',\n\nAdjuntamos el comprobante interno '+inv.internal_number+'.\n\nSaludos,\n'+(app.activeOrganization?.name||'SC Gestión'):'')+'</textarea></label><input type="hidden" name="invoice_id" value="'+esc(invoiceId||'')+'"><input type="hidden" name="attachment_path" value="'+esc(attachmentPath||'')+'">'+(attachmentPath?'<p class="module-form-note"><i data-lucide="paperclip"></i> Se adjuntará el PDF generado.</p>':'')+'<div class="form-actions"><button type="button" class="btn btn-secondary" data-close="actionModal">Cancelar</button><button class="btn btn-secondary" type="submit" name="intent" value="draft">Guardar borrador</button><button class="btn btn-primary" type="submit" name="intent" value="send"><i data-lucide="send"></i>Enviar ahora</button></div></form>',{wide:true});
   const signature=app.data.industry?.mail_signature;
   if(signature)$('emailComposerForm').elements.body.value+='\n\n'+signature;
-  $('emailComposerForm').onsubmit=saveEmail;
+  const org=app.activeOrganization.id;
+  $('emailComposerForm').onsubmit=event=>saveEmail(event,{org,kind,id});
   $('emailComposerForm').elements.template.onchange=event=>{const template=templates.find(item=>item.id===event.target.value);if(template){event.target.form.elements.subject.value=template.subject;event.target.form.elements.body.value=htmlToText(template.html_body)+(signature?'\n\n'+signature:'')}};
 }
 const htmlToText=html=>String(html||'').replace(/<br\s*\/?\s*>/gi,'\n').replace(/<[^>]+>/g,'').trim();
 const parseEmails=value=>String(value||'').split(/[;,\s]+/).map(item=>item.trim()).filter(Boolean);
-async function saveEmail(event){
+async function saveEmail(event,{org,kind,id}){
   event.preventDefault();const values=new FormData(event.target),intent=event.submitter?.value||'draft';
+  const form=event.target;
+  if(form.dataset.busy||!app.hasPermission('communications.send')||org!==app.activeOrganization.id||
+    (kind&&!commercialRecipient(kind,id)))return app.notify('Revisá el acceso y la empresa activa antes de guardar.');
   const recipients=parseEmails(values.get('to'));if(!recipients.length||recipients.some(address=>!/^\S+@\S+\.\S+$/.test(address)))return app.notify('Revisá los destinatarios.');
-  const message={organization_id:app.activeOrganization.id,created_by:app.currentUser.id,to_addresses:recipients,cc_addresses:[],subject:values.get('subject').trim(),html_body:esc(values.get('body')).replace(/\n/g,'<br>'),text_body:values.get('body').trim(),attachment_paths:values.get('attachment_path')?[values.get('attachment_path')]:[],related_type:values.get('invoice_id')?'invoice':'general',related_id:values.get('invoice_id')||null,status:intent==='send'?'queued':'draft'};
+  const message={organization_id:app.activeOrganization.id,created_by:app.currentUser.id,to_addresses:recipients,cc_addresses:[],subject:values.get('subject').trim(),html_body:esc(values.get('body')).replace(/\n/g,'<br>'),text_body:values.get('body').trim(),attachment_paths:values.get('attachment_path')?[values.get('attachment_path')]:[],related_type:values.get('invoice_id')?'invoice':kind||'general',related_id:values.get('invoice_id')||id||null,status:intent==='send'?'queued':'draft'};
   if(app.mode==='demo'){message.id=crypto.randomUUID();message.created_at=new Date().toISOString();if(intent==='send'){message.status='sent';message.sent_at=new Date().toISOString()}app.data.emailMessages.unshift(message);app.closeModal('actionModal');app.saveDemo();app.notify(intent==='send'?'Correo simulado enviado':'Borrador guardado');return}
-  const {data:created,error}=await app.supabase.from('email_messages').insert(message).select('*').single();if(error)return app.notify(error.message);
+  form.dataset.busy='yes';
+  try{
+    const {data:created,error}=await app.supabase.from('email_messages').insert(message).select('*').single();
+    if(error)return app.notify('No se pudo guardar el correo. Revisá tus permisos.');
+    if(org!==app.activeOrganization.id)return;
   if(intent==='send'){
     const {error:sendError}=await app.supabase.functions.invoke('communications',{body:{action:'send',message_id:created.id}});
-    if(sendError){app.notify('El correo quedó en cola, pero el proveedor no respondió.');await app.reload();return}
+    if(sendError){
+      if(form.isConnected)app.closeModal('actionModal');
+      await app.reload();return app.notify('No pudimos confirmar el envío. Revisá Comunicaciones antes de volver a intentarlo.');
+    }
   }
-  app.closeModal('actionModal');await app.reload();app.notify(intent==='send'?'Correo enviado':'Borrador guardado');
+  if(form.isConnected)app.closeModal('actionModal');
+  await app.reload();app.notify(intent==='send'?'Correo enviado':'Borrador guardado');
+  }finally{delete form.dataset.busy}
 }
 
 async function invoiceEmail(invoiceId){
@@ -619,6 +672,11 @@ function bind(){
   $('userPill')?.addEventListener('click',event=>{event.stopPropagation();togglePopover('userMenu','userPill')});
   $('markNotificationsRead')?.addEventListener('click',markAllNotifications);
   $('composeEmailBtn')?.addEventListener('click',()=>openEmailComposer());
+  $('emailQuery').oninput=$('emailState').onchange=renderCommunications;
+  document.addEventListener('click',event=>{
+    const target=event.target.closest('[data-mail-kind]');
+    if(target)openCommercialMail(target.dataset.mailKind,target.dataset.mailId);
+  });
   setupTeamAccess(app);
   $('newOrganizationBtn')?.addEventListener('click',openNewOrganization);
   document.addEventListener('click',event=>{

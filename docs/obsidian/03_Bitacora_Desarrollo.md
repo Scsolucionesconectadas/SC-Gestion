@@ -1,5 +1,25 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Bloque 9. Gestión comercial por empresa
+
+**Cambios realizados**
+
+- Unificamos la detección de coincidencias, la búsqueda por responsable y las vistas personales. Agregamos el pronóstico por etapa y moneda, el cambio de etapa con teclado y el registro de seguimiento con agenda en una transacción.
+- Integramos la comparación de presupuestos, la identidad de la empresa en el PDF y el borrador de seguimiento. La conversión requiere revisar una propuesta aceptada.
+
+**Archivos modificados**
+
+- `index.html`, `assets/css/commercial.css` y los módulos `commercial`, `app`, `conversion`, `customer360`, `quotes`, `workspace`, `workflow-guide` y `context-help` en `assets/js/`.
+- Migración `20261214192000_commercial_workspace.sql`, `scripts/compare-sc-copy.mjs`, `tests/commercial.spec.js` y `tests/sql/commercial.sql`.
+
+**Validaciones realizadas**
+
+- PostgreSQL 17 aislado, 21 pruebas SQL, 6 escenarios comerciales con Playwright, 14 pruebas generales del ERP, 4 pruebas del verificador de copia y `npm run lint`. Revisión visual de tablero, agenda y pronóstico con datos ficticios.
+
+**Pendientes detectados**
+
+- Piloto con dos cuentas y entrega de correo autorizada. Revisar [[05_Pendientes]] y [[20_Plan_Maestro_SC]].
+
 ## 2026-12-14 - Equipo e inicio 8.2.2
 
 - Se separaron alta por invitación y vinculación de cuentas. Se añadió la vista de pendientes, activación mediante enlace revocable y validación conjunta con la ficha de empleado. No se enviaron correos ni se crearon usuarios reales.

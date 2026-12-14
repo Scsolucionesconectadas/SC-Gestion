@@ -1,5 +1,11 @@
 # Comandos y Runbook
 
+## 2026-12-14 - Validar el recorrido comercial
+
+- `npm run lint` y `node --test tests/sc-copy.test.mjs` verifican sintaxis, HTML y control del manifiesto.
+- `npx playwright test tests/commercial.spec.js tests/app-shell.spec.js` prueba la demo con datos aislados. Usar la configuración de navegador disponible en el proyecto.
+- Con la base desechable ya migrada, ejecutar `psql -v ON_ERROR_STOP=1 -f tests/sql/commercial.sql` contra esa base. La prueba termina con rollback. Aplicar la migración comercial antes de servir la nueva interfaz. El verificador de copia espera al menos 55 migraciones del origen.
+
 ## 2026-12-14 - Verificar altas e inicio
 
 - `npx playwright test tests/team-activation.spec.js tests/session-employees.spec.js tests/context-help.spec.js` usa datos de prueba y servicios simulados.

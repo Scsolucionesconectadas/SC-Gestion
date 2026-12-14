@@ -7,7 +7,7 @@ const {esc,money,fmtDate,fmtDateTime,initials}=app.format;
 let currentClientId=null;
 let applyingSavedView=false;
 let selectedSavedViewId='';
-const appliedDefaults=new Set();
+let lastContext='';
 
 const activeClients=()=>app.data.clients.filter(item=>item.status==='active'&&!item.merged_into_id);
 const clientById=id=>app.data.clients.find(item=>item.id===id);
@@ -16,7 +16,7 @@ const currentUserId=()=>app.currentUser?.id||app.currentProfile?.id||'demo-maiko
 const statusLabel=value=>({planned:'Planificado',in_progress:'En curso',paused:'Pausado',completed:'Completado',cancelled:'Cancelado',draft:'Borrador',sent:'Enviado',accepted:'Aceptado',rejected:'Rechazado',issued:'Emitido',partial:'Pago parcial',paid:'Pagado',pending:'Pendiente',approved:'Aprobado',completada:'Completada'}[value]||value||'Sin estado');
 
 function savedViews(){
-  return (app.data.pipelineSavedViews||[]).filter(item=>item.user_id===currentUserId());
+  return (app.data.pipelineSavedViews||[]).filter(item=>item.user_id===currentUserId()&&item.organization_id===app.activeOrganization?.id);
 }
 
 function renderSavedViews(){
@@ -30,8 +30,9 @@ function renderSavedViews(){
 
   const context=(app.activeOrganization?.id||'demo')+':'+currentUserId();
   const preferred=views.find(item=>item.is_default);
-  if(preferred&&!appliedDefaults.has(context)){
-    appliedDefaults.add(context);
+  if(lastContext!==context){
+    lastContext=preferred?context:'';
+    if(!preferred)return;
     selectedSavedViewId=preferred.id;
     select.value=preferred.id;
     applyingSavedView=true;
@@ -58,6 +59,7 @@ function openSaveView(){
 
 function filterSummary(filters){
   const labels=[];
+  if(filters.layout)labels.push(({board:'Tablero',list:'Lista',forecast:'Pronóstico'})[filters.layout]);
   if(filters.search)labels.push('búsqueda');
   if(filters.owner)labels.push('responsable');
   if(filters.sector)labels.push('rubro');
@@ -74,7 +76,7 @@ async function saveView(event){
   if(name.length<2)return app.notify('Ingresá un nombre de al menos 2 caracteres.');
   const filters=app.getPipelineFilters();
   if(app.mode==='demo'){
-    if(isDefault)app.data.pipelineSavedViews.forEach(item=>{if(item.user_id===currentUserId())item.is_default=false});
+    if(isDefault)savedViews().forEach(item=>{if(item.user_id===currentUserId())item.is_default=false});
     const existing=savedViews().find(item=>item.name.toLowerCase()===name.toLowerCase());
     if(existing)Object.assign(existing,{name,filters,is_default:isDefault,updated_at:new Date().toISOString()});
     else app.data.pipelineSavedViews.unshift({id:crypto.randomUUID(),organization_id:app.activeOrganization?.id||'demo-sc',user_id:currentUserId(),name,filters,is_default:isDefault,created_at:new Date().toISOString(),updated_at:new Date().toISOString()});
@@ -122,7 +124,7 @@ function clientContext(clientId){
   const invoiceIds=new Set(invoices.map(item=>item.id));
   const payments=app.data.payments.filter(item=>invoiceIds.has(item.invoice_id));
   const interactions=app.data.interactions.filter(item=>prospectIds.has(item.prospect_id));
-  const emails=app.data.emailMessages.filter(item=>(item.related_type==='client'&&familyIds.has(item.related_id))||(item.related_type==='project'&&projectIds.has(item.related_id))||(item.related_type==='proposal'&&proposalIds.has(item.related_id))||(item.related_type==='invoice'&&invoiceIds.has(item.related_id)));
+  const emails=app.data.emailMessages.filter(item=>(item.related_type==='prospect'&&prospectIds.has(item.related_id))||(item.related_type==='client'&&familyIds.has(item.related_id))||(item.related_type==='project'&&projectIds.has(item.related_id))||(item.related_type==='proposal'&&proposalIds.has(item.related_id))||(item.related_type==='invoice'&&invoiceIds.has(item.related_id)));
   return {client,family,familyIds,prospectIds,projects,projectIds,proposals,tasks,documents,invoices,payments,interactions,emails};
 }
 
@@ -158,6 +160,7 @@ function renderClient360(clientId){
   $('client360Title').textContent=client.business_name;
   $('client360Subtitle').textContent=[client.contact_name,client.city].filter(Boolean).join(' · ')||'Ficha operativa';
   const actions=[
+    app.hasPermission('communications.send')?'<button class="btn btn-secondary" data-mail-kind="client" data-mail-id="'+esc(client.id)+'"><i data-lucide="mail"></i>Correo</button>':'',
     app.hasPermission('projects.write')?'<button class="btn btn-primary" data-client-action="project"><i data-lucide="folder-plus"></i>Nuevo proyecto</button>':'',
     app.hasPermission('documents.write')?'<button class="btn btn-secondary" data-client-action="document"><i data-lucide="file-plus-2"></i>Documento</button>':'',
     app.hasPermission('billing.write')?'<button class="btn btn-secondary" data-client-action="invoice"><i data-lucide="receipt-text"></i>Comprobante</button>':'',
@@ -246,7 +249,7 @@ $('pipelineSavedViewSelect').addEventListener('change',event=>{
 $('pipelineSaveViewBtn').addEventListener('click',openSaveView);
 $('pipelineDeleteViewBtn').addEventListener('click',openDeleteView);
 
-['pipelineSearch','pipelineOwnerFilter','pipelineSectorFilter','pipelineFollowupFilter','pipelineProbabilityFilter','pipelineCurrencyFilter','pipelineOutcomeFilter','pipelineLimitFilter','pipelineHideEmpty'].forEach(id=>{
+['pipelineModes','pipelineSearch','pipelineOwnerFilter','pipelineSectorFilter','pipelineFollowupFilter','pipelineProbabilityFilter','pipelineCurrencyFilter','pipelineOutcomeFilter','pipelineLimitFilter','pipelineHideEmpty'].forEach(id=>{
   const control=$(id),eventName=control.tagName==='INPUT'&&control.type==='search'?'input':'change';
   control.addEventListener(eventName,()=>{if(!applyingSavedView){selectedSavedViewId='';$('pipelineSavedViewSelect').value='';$('pipelineDeleteViewBtn').disabled=true}});
 });

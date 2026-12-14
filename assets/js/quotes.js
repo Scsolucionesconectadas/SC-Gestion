@@ -1,3 +1,4 @@
+import {contains} from './commercial.js?v=20261214p';
 import { jsPDF } from 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm';
 import dayjs from 'https://cdn.jsdelivr.net/npm/dayjs@1.11.23/+esm';
 import { soldHours } from './project-execution.js';
@@ -21,8 +22,28 @@ const uuid=()=>crypto.randomUUID?.()||(Date.now().toString(36)+Math.random().toS
 const today=()=>dayjs().format('YYYY-MM-DD');
 const number=value=>Number(value)||0;
 const datePlusDays=days=>dayjs().add(days,'day').format('YYYY-MM-DD');
-const proposal=id=>app.data.proposals.find(item=>item.id===id);
-const prospect=id=>app.data.prospects.find(item=>item.id===id);
+const companyQuotes=()=>app.data.proposals.filter(item=>item.organization_id===app.activeOrganization?.id);
+const proposal=id=>companyQuotes().find(item=>item.id===id);
+const prospect=id=>app.hasPermission('crm.view')&&app.data.prospects.find(item=>item.id===id&&item.organization_id===app.activeOrganization?.id);
+const series=q=>q.document_code||q.id;
+function revisions(item){
+  return companyQuotes().filter(q=>series(q)===series(item)).sort((a,b)=>b.version-a.version);
+}
+function compareVersions(id){
+  const item=proposal(id);
+  if(!item||!app.hasPermission('quotes.view'))return;
+  const group=revisions(item);
+  $('actionTitle').textContent='Comparar versiones';$('actionEyebrow').textContent=item.document_code;
+  $('actionBody').innerHTML='<div class="deal-comparison">'+group.map((q,i)=>{
+    const prev=group[i+1],delta=prev&&q.currency===prev.currency?number(q.amount)-number(prev.amount):null;
+    const change=prev?(delta==null?'Moneda diferente':(delta>0?'+':'')+money(delta,q.currency)+' frente a v'+prev.version):'Versión inicial';
+    return `<article><header><strong>v${number(q.version)} · ${esc(proposalType(q))}</strong>${statusPill(q.status)}</header>
+      <h3>${esc(q.project_name||q.title)}</h3><b>${esc(money(q.amount,q.currency))}</b><p>${esc(change)}</p>
+      <p>Vigencia · ${app.format.fmtDate(q.valid_until)} · ${proposalSections(q.id).length} etapas</p>
+      <p>${esc(q.scope||q.objective||'Sin alcance registrado')}</p><button type="button" class="mini-btn" data-quote-pdf="${esc(q.id)}">Descargar PDF v${number(q.version)}</button></article>`;
+  }).join('')+'</div>';
+  app.openModal('actionModal');
+}
 const money=(value,currency)=>app.format.money(number(value),currency||'ARS');
 const icon=()=>window.lucide?.createIcons();
 const proposalType=item=>PROPOSAL_TYPES[item?.proposal_type]||PROPOSAL_TYPES.detailed;
@@ -58,7 +79,30 @@ function render(){
   const filter=$('budgetStatusFilter');
   const selected=filter.value;
   filter.innerHTML='<option value="">Todos los estados</option>'+Object.entries(STATUS_LABELS).map(([value,label])=>'<option value="'+value+'" '+(selected===value?'selected':'')+'>'+label+'</option>').join('');
-  const rows=app.data.proposals.filter(item=>!selected||item.status===selected).sort((a,b)=>(b.updated_at||b.created_at||'').localeCompare(a.updated_at||a.created_at||''));
+  const search=$('budgetQuery').value,type=$('budgetType').value,priority=$('budgetFilter').value;
+  const versions=new Map(),all=companyQuotes();
+  for(const item of all){
+    const key=series(item),entry=versions.get(key)||{max:0,count:0};
+    entry.max=Math.max(entry.max,number(item.version));entry.count++;versions.set(key,entry);
+  }
+  const rows=all.filter(item=>{
+    const lead=prospect(item.prospect_id),owner=app.data.profiles.find(row=>row.id===lead?.owner_id);
+    if(selected&&item.status!==selected||type&&(item.proposal_type||'detailed')!==type)return false;
+    if(!contains(search,item.document_code,item.project_name,item.title,lead?.business_name,owner?.full_name,owner?.username))return false;
+    if(priority==='latest')return versions.get(series(item)).max===number(item.version);
+    if(priority==='due')return !TERMINAL_STATUSES.has(item.status)&&item.valid_until>=today()&&item.valid_until<=datePlusDays(7);
+    if(priority==='convert')return item.status==='aceptada'&&!item.converted_client_id;
+    return true;
+  }).sort((a,b)=>(b.updated_at||b.created_at||'').localeCompare(a.updated_at||a.created_at||''));
+  $('budgetResults').textContent=rows.length+' de '+all.length;
+  const actions=item=>{
+    const id=esc(item.id);
+    const mail=app.hasPermission('communications.send')&&prospect(item.prospect_id);
+    const link=item.converted_project_id&&app.hasPermission('projects.view')&&app.data.projects.some(p=>p.id===item.converted_project_id);
+    return (versions.get(series(item)).count>1?`<button type="button" class="mini-btn" data-compare="${id}">Comparar</button>`:'')+
+      (mail?`<button type="button" class="mini-btn" data-mail-kind="proposal" data-mail-id="${id}">Correo</button>`:'')+
+      (link?`<button type="button" class="mini-btn" data-project-open="${esc(item.converted_project_id)}">Proyecto</button>`:'');
+  };
   const canWrite=app.hasPermission('quotes.write');
   const canConvert=app.hasPermission('crm.write')&&app.hasPermission('clients.write');
   $('newBudgetBtn').hidden=!canWrite;
@@ -70,18 +114,17 @@ function render(){
       '<td><div class="row-actions">'+(canWrite&&!TERMINAL_STATUSES.has(item.status)?'<button class="mini-btn" data-quote-edit="'+item.id+'"><i data-lucide="pencil"></i>Editar</button>':'')+
       '<button class="mini-btn" data-quote-pdf="'+item.id+'"><i data-lucide="file-down"></i>PDF</button>'+
       (canWrite?'<button class="mini-btn" data-quote-version="'+item.id+'" title="Crear una nueva versión"><i data-lucide="copy-plus"></i>Versión</button>':'')+
-      (item.converted_client_id?'<span class="status-pill status-green">Convertida</span>':item.status==='aceptada'&&canConvert?'<button class="mini-btn conversion-mini" data-convert="'+item.id+'"><i data-lucide="badge-check"></i>Convertir</button>':'')+'</div></td></tr>';
-  }).join(''):'<tr><td colspan="7"><div class="empty-state"><i data-lucide="file-spreadsheet"></i><div>Todavía no hay presupuestos.</div></div></td></tr>';
+      actions(item)+(item.converted_client_id?'<span class="status-pill status-green">Convertida</span>':item.status==='aceptada'&&canConvert?'<button class="mini-btn conversion-mini" data-convert="'+item.id+'"><i data-lucide="badge-check"></i>Convertir</button>':'')+'</div></td></tr>';
+  }).join(''):'<tr><td colspan="7"><div class="empty-state"><i data-lucide="file-spreadsheet"></i><div>No hay presupuestos para esta selección.</div></div></td></tr>';
   $('mobileBudgets').innerHTML=rows.length?rows.map(item=>{
     const lead=prospect(item.prospect_id);
-    return '<article class="mobile-card budget-mobile-card"><div class="mobile-card-top"><b>'+esc(item.document_code||'Presupuesto')+' · v'+number(item.version||1)+'</b>'+statusPill(item.status)+'</div><p>'+esc(proposalType(item))+' · '+esc(item.project_name||item.title)+' · '+esc(lead?.business_name||'Sin oportunidad')+'</p><strong>'+money(item.amount,item.currency)+'</strong><div class="row-actions">'+(canWrite&&!TERMINAL_STATUSES.has(item.status)?'<button class="mini-btn" data-quote-edit="'+item.id+'">Editar</button>':'')+'<button class="mini-btn" data-quote-pdf="'+item.id+'">PDF</button>'+(canWrite?'<button class="mini-btn" data-quote-version="'+item.id+'">Nueva versión</button>':'')+(item.converted_client_id?'<span class="status-pill status-green">Convertida</span>':item.status==='aceptada'&&canConvert?'<button class="mini-btn conversion-mini" data-convert="'+item.id+'">Convertir</button>':'')+'</div></article>';
-  }).join(''):'<div class="empty-state"><i data-lucide="file-spreadsheet"></i><div>Todavía no hay presupuestos.</div></div>';
-  renderKpis();
+    return '<article class="mobile-card budget-mobile-card"><div class="mobile-card-top"><b>'+esc(item.document_code||'Presupuesto')+' · v'+number(item.version||1)+'</b>'+statusPill(item.status)+'</div><p>'+esc(proposalType(item))+' · '+esc(item.project_name||item.title)+' · '+esc(lead?.business_name||'Sin oportunidad')+'</p><strong>'+money(item.amount,item.currency)+'</strong><div class="row-actions">'+(canWrite&&!TERMINAL_STATUSES.has(item.status)?'<button class="mini-btn" data-quote-edit="'+item.id+'">Editar</button>':'')+'<button class="mini-btn" data-quote-pdf="'+item.id+'">PDF</button>'+(canWrite?'<button class="mini-btn" data-quote-version="'+item.id+'">Nueva versión</button>':'')+actions(item)+(item.converted_client_id?'<span class="status-pill status-green">Convertida</span>':item.status==='aceptada'&&canConvert?'<button class="mini-btn conversion-mini" data-convert="'+item.id+'">Convertir</button>':'')+'</div></article>';
+  }).join(''):'<div class="empty-state"><i data-lucide="file-spreadsheet"></i><div>No hay presupuestos para esta selección.</div></div>';
+  renderKpis(rows);
   icon();
 }
 
-function renderKpis(){
-  const quotes=app.data.proposals;
+function renderKpis(quotes){
   const sent=quotes.filter(item=>['enviada','aceptada'].includes(item.status));
   const accepted=quotes.filter(item=>item.status==='aceptada');
   const pending=quotes.filter(item=>item.status==='revision').length;
@@ -134,7 +177,7 @@ function editFromProposal(item,{newVersion=false}={}){
   const sourceSections=proposalSections(item.id);
   const configuration=quoteConfiguration();
   const clone={
-    ...item,id:newVersion?null:item.id,document_code:item.document_code||nextDocumentCode(),version:number(item.version||1)+(newVersion?1:0),
+    ...item,id:newVersion?null:item.id,document_code:item.document_code||nextDocumentCode(),version:newVersion?number(revisions(item)[0].version||1)+1:number(item.version||1),
     proposal_type:item.proposal_type||'detailed',pricing_display:item.pricing_display||'itemized',cover_enabled:item.cover_enabled===true,
     cover_subtitle:item.cover_subtitle||'',executive_summary:item.executive_summary||'',objective:item.objective||'',
     status:newVersion?'borrador':item.status,issue_date:newVersion?today():(item.issue_date||today()),valid_until:newVersion?datePlusDays(configuration.validityDays):item.valid_until,
@@ -416,27 +459,34 @@ function pdfText(doc,text,x,y,maxWidth,lineHeight=4){
 }
 
 async function generatePdf(id){
-  const item=proposal(id);if(!item)return;
+  const item=proposal(id);if(!item||!app.hasPermission('quotes.view'))return;
   const lead=prospect(item.prospect_id)||{},sections=proposalSections(id),org=app.activeOrganization||{};
   const conceptual=item.proposal_type==='conceptual';
   const pricingDisplay=item.pricing_display||'itemized';
   const doc=new jsPDF({unit:'mm',format:'a4',compress:true});
-  const brand=org.name||'Soluciones Conectadas';
-  const contactEmail=org.contact_email||'contacto.solucionesconectadas@gmail.com';
-  const contactPhone=org.phone||'03442 47-2233';
-  const website='scsolucionesconectadas.com.ar';
+  const sc=org.slug==='soluciones-conectadas';
+  const brand=org.name||'Empresa';
+  const contact=[org.contact_email,org.phone].filter(Boolean).join(' · ');
+  const website=sc?'scsolucionesconectadas.com.ar':'';
+  const accent=/^#[0-9a-f]{6}$/i.test(org.brand_color)?org.brand_color:'#075eba';
+  const fit=(text,max)=>doc.splitTextToSize(text,max)[0]||'';
   let logo=null;
-  try{logo=await imageAsPng('./assets/img/sc-isotipo-color.webp')}catch{}
+  if(sc)try{logo=await imageAsPng('./assets/img/sc-isotipo-color.webp')}catch{}
+  if(app.activeOrganization?.id!==org.id||!app.hasPermission('quotes.view'))return;
 
   const drawLogo=(x,top,width)=>{
-    if(!logo)return;
+    if(!logo){
+      doc.setFillColor(accent);doc.roundedRect(x,top,width,width*.62,1,1,'F');
+      doc.setFont('helvetica','bold');doc.setFontSize(width*.75);doc.setTextColor(255,255,255);
+      doc.text(app.format.initials(brand).slice(0,2),x+width/2,top+width*.42,{align:'center'});return;
+    }
     const height=width/logo.ratio;
     doc.addImage(logo.data,'PNG',x,top,width,height);
   };
   const drawHeader=()=>{
     drawLogo(16,11,18);
-    doc.setTextColor(31,47,60);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(brand,39,16);
-    doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(94,115,130);doc.text('AUTOMATIZACIÓN E INTEGRACIÓN PARA EMPRESAS',39,21);
+    doc.setTextColor(31,47,60);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(fit(brand,92),39,16);
+    doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(94,115,130);doc.text(sc?'AUTOMATIZACIÓN E INTEGRACIÓN PARA EMPRESAS':fit(contact,92),39,21);
     doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(31,47,60);doc.text(conceptual?'PROPUESTA CONCEPTUAL':'PRESUPUESTO COMERCIAL',194,15,{align:'right'});
     doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(94,115,130);doc.text((item.document_code||'PRE')+' · v'+number(item.version||1),194,21,{align:'right'});
     doc.setDrawColor(211,224,233);doc.setLineWidth(.35);doc.line(16,30,194,30);
@@ -448,7 +498,7 @@ async function generatePdf(id){
   const writeNarrative=(title,text)=>{
     const lines=doc.splitTextToSize(String(text||'No especificado.'),172);
     ensureSpace(13);
-    doc.setFillColor(49,165,214);doc.rect(16,y-4,2,8,'F');
+    doc.setFillColor(accent);doc.rect(16,y-4,2,8,'F');
     doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(3,96,189);doc.text(title,22,y);y+=7;
     doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(31,47,60);
     for(const line of lines){ensureSpace(5);doc.text(line,22,y);y+=4.2}
@@ -457,10 +507,10 @@ async function generatePdf(id){
 
   if(conceptual&&item.cover_enabled){
     doc.setFillColor(31,47,60);doc.rect(0,0,210,58,'F');
-    doc.setFillColor(49,165,214);doc.rect(0,0,6,297,'F');
+    doc.setFillColor(accent);doc.rect(0,0,6,297,'F');
     drawLogo(20,18,24);
-    doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(255,255,255);doc.text(brand,51,27);
-    doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(192,230,247);doc.text('SOLUCIONES CONECTADAS PARA OPERACIONES REALES',51,34);
+    doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(255,255,255);doc.text(fit(brand,138),51,27);
+    doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(192,230,247);doc.text(sc?'SOLUCIONES CONECTADAS PARA OPERACIONES REALES':fit(contact,138),51,34);
     doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(3,96,189);doc.text('PROPUESTA CONCEPTUAL',20,88);
     doc.setFontSize(26);doc.setTextColor(31,47,60);
     const coverTitle=doc.splitTextToSize(String(item.title||'Propuesta comercial'),164);
@@ -512,7 +562,7 @@ async function generatePdf(id){
   for(const [sectionIndex,section] of sections.entries()){
     ensureSpace(24);
     doc.setFillColor(31,47,60);doc.roundedRect(16,y-5,178,13,2,2,'F');
-    doc.setFillColor(49,165,214);doc.roundedRect(16,y-5,8,13,2,2,'F');
+    doc.setFillColor(accent);doc.roundedRect(16,y-5,8,13,2,2,'F');
     doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(196,232,247);doc.text(String(sectionIndex+1).padStart(2,'0'),20,y+2,{align:'center'});
     doc.setFontSize(9);doc.setTextColor(255,255,255);doc.text(short(section.title,74),29,y+2);
     y+=14;
@@ -572,7 +622,7 @@ async function generatePdf(id){
     ensureSpace(26);
     doc.setFillColor(236,247,252);doc.roundedRect(16,y,178,21,2,2,'F');
     doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(31,47,60);doc.text('Conversemos sobre el alcance final',23,y+8);
-    doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(94,115,130);doc.text(contactEmail+' · '+contactPhone,23,y+15);
+    doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(94,115,130);doc.text(fit(contact,162),23,y+15);
   }
 
   const pages=doc.getNumberOfPages();
@@ -584,8 +634,8 @@ async function generatePdf(id){
     doc.setDrawColor(211,224,233);doc.line(16,277,194,277);
     drawLogo(16,282,10);
     doc.setFont('helvetica','bold');doc.setFontSize(5.7);doc.setTextColor(94,115,130);doc.text('ELABORADO POR',30,283);
-    doc.setFontSize(7);doc.setTextColor(31,47,60);doc.text(brand,30,288);
-    doc.setFont('helvetica','normal');doc.setFontSize(5.8);doc.setTextColor(94,115,130);doc.text(contactEmail+' · '+contactPhone,105,284,{align:'center'});doc.text(website,105,289,{align:'center'});
+    doc.setFontSize(7);doc.setTextColor(31,47,60);doc.text(fit(brand,38),30,288);
+    doc.setFont('helvetica','normal');doc.setFontSize(5.8);doc.setTextColor(94,115,130);doc.text(fit(contact,70),105,284,{align:'center'});doc.text(website,105,289,{align:'center'});
     doc.setFont('helvetica','bold');doc.setTextColor(31,47,60);doc.text('PÁGINA '+page+' / '+pages,194,287,{align:'right'});
   }
   doc.save((item.document_code||'presupuesto')+'-v'+number(item.version||1)+'.pdf');
@@ -595,7 +645,9 @@ async function generatePdf(id){
 function bind(){
   $('newBudgetBtn')?.addEventListener('click',()=>openBuilder());
   $('budgetStatusFilter')?.addEventListener('change',render);
+  $('budgetQuery').oninput=$('budgetType').onchange=$('budgetFilter').onchange=render;
   document.addEventListener('click',event=>{
+    const compare=event.target.closest('[data-compare]');if(compare){compareVersions(compare.dataset.compare);return}
     const edit=event.target.closest('[data-quote-edit]');if(edit){openBuilder(edit.dataset.quoteEdit);return}
     const pdf=event.target.closest('[data-quote-pdf]');if(pdf){generatePdf(pdf.dataset.quotePdf);return}
     const version=event.target.closest('[data-quote-version]');if(version){openBuilder(version.dataset.quoteVersion,null,{newVersion:true});return}

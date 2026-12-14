@@ -23,19 +23,19 @@ export function workflow(key,profile={},stages=[]){
     ],
     pipeline:[
       ['Filtrá la cartera',first?'Primera etapa abierta · '+first:'Elegí un responsable y una etapa.'],
-      ['Revisá la ficha','Confirmá el último contacto y la próxima acción.'],
-      ['Mové la oportunidad','Elegí la etapa que corresponde al resultado.'],
-      ['Cerrá la venta','Revisá la vinculación del cliente o indicá el motivo de pérdida.']
+      ['Guardá una vista','Elegí Tablero, Lista o Pronóstico. Guardá tus filtros para esta empresa.'],
+      ['Mové la oportunidad','Arrastrá la tarjeta o usá la flecha para elegir la nueva etapa.'],
+      ['Cerrá la venta','Al convertir, revisá si ya existe el cliente. Si se perdió la venta, indicá el motivo.']
     ],
     follow:[
       ['Revisá vencidos','Priorizá los contactos con fecha anterior a hoy.'],
-      ['Contactá','Registrá el canal y la respuesta del negocio.'],
+      ['Registrá el resultado','Anotá el canal y la respuesta. Podés cerrar el seguimiento o agendar el próximo paso.'],
       ['Agendá','Cargá la próxima acción o una reunión de '+(profile.meeting_minutes??30)+' min.']
     ],
     quotes:[
       ['Definí el alcance','Elegí la oportunidad y el tipo de propuesta.'],
       ['Cotizá','Revisá conceptos, moneda, plazos y totales.'],
-      ['Presentá la versión','Registrá el envío y la respuesta del cliente.'],
+      ['Presentá la versión','Compará versiones y descargá el PDF para compartirlo. El correo de seguimiento se prepara por separado.'],
       ['Revisá la aceptación','Verificá el cliente y los entregables acordados.']
     ],
     clients:[

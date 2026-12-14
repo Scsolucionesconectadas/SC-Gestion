@@ -1,5 +1,13 @@
 # SC Gestión · Navegación y mejoras por módulo
 
+## 2026-12-14 - Bloque 9. Recorrido comercial
+
+1. Buscar en Oportunidades por negocio, contacto o responsable. Revisar coincidencias por nombre, correo o teléfono antes de crear.
+2. En Pipeline, filtrar y guardar una vista personal. En Configuración → Comercial y documentos se elige el formato inicial, límite de tarjetas, columnas vacías y días de demora. Pronóstico pondera oportunidades abiertas por probabilidad, separado por moneda y etapa. No representa ventas cobradas ni un período contable.
+3. En Seguimientos elegir responsable y plazo. Agendar, reprogramar o registrar un resultado y cerrar la próxima acción. La oportunidad sigue abierta mientras no cambie su etapa.
+4. En Presupuestos comparar versiones de la misma serie, descargar el PDF y preparar un correo de seguimiento aparte. Comunicaciones permite buscar por código y estado. La marca de SC se aplica a su propia empresa. Las demás usan su identidad e iniciales.
+5. Convertir una propuesta aceptada de forma explícita, revisar coincidencias y elegir si se crea un proyecto. Consultar historial y contacto en Clientes. El cierre perdido requiere un motivo, con referencia al [flujo de pérdida de Odoo 20](https://www.odoo.com/documentation/20.0/applications/sales/crm/pipeline/lost_opportunities.html).
+
 ## 2026-12-14 - Recorridos 8.2.2
 
 Aplicaciones sugiere Pipeline al rol comercial, Proyectos al responsable de proyectos, Administración al rol contable, Tareas a colaboradores e Inicio a propietarios, administradores y lectores. Solo muestra opciones disponibles. Se mantiene la elección manual.

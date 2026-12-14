@@ -1,0 +1,145 @@
+/* Commercial views share the existing palette and tenant theme. */
+:is(#pipelineView,#prospectsView,#clientsView,#followupsView,#budgetsView,#communicationsView) :focus-visible{outline:3px solid var(--sc-blue);outline-offset:2px}
+#pipelineView [hidden],#similarDeals[hidden],.deal-finish[hidden]{display:none!important}
+#pipelineView .pipeline-toolbar{align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+#pipelineView .page-subtitle{font-size:clamp(19px,2vw,26px);letter-spacing:-.035em;margin:0}
+.deal-tabs,.deal-tools,.deal-bar,.deal-tabs button,.deal-bar button,.deal-name,.deal-move,#pipelineClearFilters{display:flex;align-items:center;gap:8px;min-width:0}
+.deal-tabs{max-width:100%;gap:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px}
+.deal-tabs button,.deal-bar button,.deal-move{border:1px solid transparent;border-radius:7px;min-height:36px;padding:7px 12px;font-size:13px;cursor:pointer;font-weight:600;color:var(--ink);background:transparent;justify-content:center}
+.deal-tabs svg,#pipelineClearFilters svg,.deal-move svg{width:16px;height:16px}
+.deal-tabs [aria-pressed=true],.deal-tabs button:hover,.deal-bar button:hover,.deal-move:hover{background:color-mix(in srgb,var(--sc-blue) 9%,var(--panel));color:var(--sc-blue);border-color:color-mix(in srgb,var(--sc-blue) 35%,var(--line))}
+.deal-tools,.deal-bar{flex-wrap:wrap;margin:0 0 14px}
+.deal-tools input,.deal-tools select,#pipelineView .pipeline-filters :is(.pipeline-search,select){border:1px solid var(--line);border-radius:9px;background:var(--panel);font-size:13px;line-height:1.4;color:var(--ink);min-width:0;min-height:42px;padding:8px 12px;max-width:100%}
+.deal-tools input{flex:2 1 270px}
+.deal-tools select{flex:1 1 175px}
+.deal-tools>span{font-size:13px;font-weight:600;color:var(--muted);margin-inline:6px}
+.deal-bar button{font-weight:500;font-size:13px;background:var(--panel);border-color:var(--line)}
+.deal-bar button span{font-size:12px;font-weight:700}
+.deal-bar button[aria-pressed=true]{background:var(--sc-blue);color:#fff;border-color:var(--sc-blue)}
+#pipelineView .pipeline-viewbar{flex-wrap:wrap;margin-bottom:14px}
+#pipelineView .pipeline-viewbar label{min-width:0;width:min(295px,100%)}
+#pipelineView .pipeline-viewbar :is(label,.btn,.icon-btn){min-height:38px}
+#pipelineClearFilters{padding:8px;font-size:13px}
+#pipelineClearFilters:disabled{opacity:.58;cursor:default}
+#pipelineInsights{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:16px}
+#pipelineInsights article{border:0;box-shadow:none;background:none;padding:14px;border-radius:0;align-items:flex-start}
+#pipelineInsights article+article{border-left:1px solid var(--line)}
+#pipelineInsights :is(small,strong,em){white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+#pipelineInsights small{font-size:12px;color:var(--ink)}
+#pipelineInsights strong{font-size:clamp(14px,1.15vw,19px);letter-spacing:-.025em;margin-block:3px}
+#pipelineInsights em{font-size:11px}
+#pipelineInsights article>span{color:var(--muted);background:transparent;width:20px;height:18px;flex-basis:20px}
+#pipelineView .pipeline-filters{display:grid;grid-template-columns:minmax(200px,1.65fr) repeat(2,minmax(140px,1fr)) auto;border:0;background:transparent;padding:0;box-shadow:none;gap:10px;margin:0 0 4px}
+#pipelineView .pipeline-search{grid-column:auto}
+#pipelineView .pipeline-search input{height:auto;font-size:13px}
+#pipelineView #pipelineExtra{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+#pipelineQuick{grid-column:1/-1;margin:0}
+#pipelineQuick #pipelineOutcomeFilter{width:auto;min-height:36px;font-size:12px;margin-left:auto}
+#pipelineQuick .pipeline-toggle{background:none;min-height:36px;font-size:12px;border:none;padding:4px;gap:7px;justify-content:center}
+#pipelineHint,#pipelineResultCount{font-size:12px;line-height:1.4}
+#kanban{display:flex;align-items:flex-start;gap:14px;scroll-snap-type:x proximity;overflow-x:auto;padding-bottom:16px}
+#kanban .kanban-col{--stage:var(--sc-blue);flex:1 0 clamp(280px,22vw,360px);min-width:0;scroll-snap-align:start;border:1px solid var(--line);border-top:4px solid var(--stage);border-radius:11px;max-height:max(285px,calc(100dvh - 280px));padding:11px;background:color-mix(in srgb,var(--stage) 3%,var(--panel-2))}
+#kanban [data-tone=purple]{--stage:#7952d5}
+#kanban [data-tone=cyan]{--stage:#008f99}
+#kanban [data-tone=green]{--stage:#08845e}
+#kanban [data-tone=red]{--stage:#cf4253}
+#kanban [data-tone=amber]{--stage:#b16b10}
+#kanban [data-tone=gray]{--stage:#697d97}
+#kanban .kanban-head{justify-content:flex-start;gap:10px;padding:2px 3px 12px;font-size:15px;overflow-wrap:anywhere}
+#kanban .kanban-head b{font-size:14px}
+#kanban .kanban-list{display:flex;flex-direction:column;gap:10px;padding:3px;max-height:clamp(198px,calc(100dvh - 385px),720px)}
+#kanban .lead-card{flex:none;display:grid;gap:8px;padding:13px;margin:0;box-shadow:0 3px 8px #183b6110;border-radius:10px;min-width:0}
+#kanban .lead-card>*{min-width:0;margin:0}
+#kanban .lead-card p{font-size:12px;overflow-wrap:anywhere}
+.deal-name{background:none;border:0;color:var(--ink);font-weight:700;text-align:left;overflow-wrap:anywhere;font-size:14px;line-height:1.4;padding:0;cursor:pointer}
+.deal-name:hover{color:var(--sc-blue);text-decoration:underline}
+#kanban .lead-card-value{flex-wrap:wrap;align-items:center}
+#kanban .lead-card-value strong{font-size:14px;overflow-wrap:anywhere}
+#kanban .stage-age,#kanban .probability-pill{font-size:11px}
+#kanban .lead-card-foot{display:flex;align-items:center;gap:6px;justify-content:space-between;flex-wrap:wrap;font-size:12px}
+#kanban .lead-card-foot span:first-child{display:flex;align-items:center;gap:5px;min-width:0;overflow-wrap:anywhere}
+#kanban .lead-card-foot b{display:grid;place-items:center;background:var(--panel-2);color:var(--sc-blue);font-size:11px;width:27px;height:27px;flex:none;border-radius:50%}
+.deal-due{font-size:12px;color:var(--muted)}
+.deal-due.overdue{color:var(--red);font-weight:600}
+.deal-move{min-height:32px;width:34px;padding:6px;border-color:var(--line);background:var(--panel)}
+#kanban .kanban-more{cursor:pointer;background:var(--panel);border:1px solid var(--line);font:inherit;font-size:13px;color:var(--sc-blue);border-radius:8px}
+:is(#kanban,.deal-forecast) progress{border:0;width:100%;min-width:0;height:5px;border-radius:5px;background:var(--line);overflow:hidden;accent-color:var(--stage,var(--sc-blue))}
+:is(#kanban,.deal-forecast) progress::-webkit-progress-bar{background:var(--line)}
+:is(#kanban,.deal-forecast) progress::-webkit-progress-value{background:var(--stage,var(--sc-blue))}
+#pipelineReport,.deal-comparison,.follow-queue{display:grid;gap:9px;min-width:0}
+.deal-line,.deal-forecast,.deal-comparison article,#similarDeals,.follow-queue>div{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:14px;font-size:13px;overflow-wrap:anywhere}
+.deal-line{display:grid;grid-template-columns:1.6fr 1.2fr 1fr 1fr 1fr 36px;gap:12px;align-items:center}
+.deal-line small,.follow-queue small{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+.deal-forecast h3{margin:0 0 12px;font-size:16px}
+.deal-forecast summary{display:grid;grid-template-columns:auto 1fr 1fr 1fr 1fr;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line);cursor:pointer}
+.deal-forecast summary::before{content:'+';color:var(--sc-blue);font-weight:700}
+.deal-forecast details[open] summary::before{content:'−'}
+.deal-forecast details>div,.deal-comparison header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:9px;background:var(--panel-2)}
+.deal-forecast summary b{display:block}
+#followupGroups{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));align-items:start}
+#followupGroups .followup-card{padding:14px;min-width:0}
+#followupGroups h3{font-size:15px;margin:0 0 14px}
+#followupGroups [data-bucket=overdue]{border-top:3px solid var(--red)}
+#followupGroups [data-bucket=today]{border-top:3px solid var(--sc-blue)}
+.follow-queue{max-height:max(270px,57dvh);overflow:auto;padding:3px;scrollbar-width:thin}
+.follow-queue>div{background:var(--panel-2)}
+.follow-queue .mini-btn{font-size:12px;margin-top:4px;white-space:normal}
+#similarDeals{grid-column:1/-1;background:var(--panel-2);border-inline-start:4px solid var(--sc-blue)}
+#similarDeals span{display:block;margin-top:6px}
+.action-form .deal-finish{display:flex;align-items:center;gap:9px}
+.action-form .deal-finish input{width:18px;height:18px;min-height:0}
+#budgetsView .row-actions{flex-wrap:wrap;min-width:156px}
+:is(#prospectsView,#clientsView,#budgetsView,#communicationsView) tbody :is(td,.mini-btn){font-size:12px}
+:is(#prospectsView,#clientsView,#budgetsView,#communicationsView) .row-main b{font-size:13px}
+:is(#prospectsView,#clientsView,#budgetsView,#communicationsView) .table-scroll{max-height:max(300px,60dvh);overflow:auto;scrollbar-width:thin}
+:is(#prospectsView,#clientsView,#budgetsView,#communicationsView) th{position:sticky;top:0;background:var(--panel-2);z-index:1}
+@media(max-width:1150px){
+  #pipelineInsights article>span{display:none}
+  #pipelineView #pipelineExtra{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #pipelineView .pipeline-filters{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) auto}
+  #pipelineQuick #pipelineOutcomeFilter{margin-left:0}
+  .deal-line{grid-template-columns:1fr 1fr 1fr}
+}
+@media(max-width:960px){
+  #pipelineInsights{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #pipelineView .pipeline-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #pipelineView #pipelineQuick{align-items:stretch}
+  #pipelineInsights article{padding:10px}
+}
+.deal-short{display:none}
+@media(max-width:670px){
+  .deal-line{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .deal-forecast summary{grid-template-columns:auto 1fr 1fr;font-size:12px}
+  .deal-forecast summary span{grid-column:2/-1}
+  .deal-tabs{width:100%}
+  .deal-tabs button{flex:auto;min-height:40px;padding:6px;font-size:12px;gap:5px}
+  .deal-tools input,.deal-tools select{width:100%;font-size:16px;flex-basis:100%}
+  .deal-bar button{font-size:12px;padding:6px 9px}
+  #pipelineView .pipeline-viewbar{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,auto);gap:5px;margin-bottom:10px}
+  #pipelineView .pipeline-viewbar :is(label,select){min-width:0;width:100%}
+  #pipelineView .pipeline-viewbar>label{grid-column:1}
+  #pipelineView .pipeline-viewbar>label svg{display:none}
+  #pipelineView :is(#pipelineSaveViewBtn,#pipelineClearFilters){width:38px;height:40px;min-height:40px;padding:0;gap:0;font-size:0;justify-content:center}
+  #pipelineView .pipeline-search{grid-column:1}
+  #pipelineView .pipeline-search input{font-size:16px}
+  #pipelineInsights em,.deal-tabs svg{display:none}
+  #pipelineView #pipelineExtra{grid-template-columns:1fr}
+  #pipelineView .pipeline-filters{grid-template-columns:minmax(0,1fr) auto;gap:7px}
+  #pipelineView :is(#pipelineOwnerFilter,#pipelineSectorFilter){grid-column:1/-1}
+  #pipelineView .pipeline-filters:has(#pipelineExtra[hidden]) :is(#pipelineOwnerFilter,#pipelineSectorFilter):has(option[value=""]:checked){display:none}
+  #pipelineView #pipelineQuick{gap:5px}
+  #pipelineQuick button{padding:5px;flex:auto;justify-content:center;min-height:38px}
+  #pipelineQuick button[data-quick=mine] span:first-child{display:none}
+  #pipelineQuick .deal-short{display:inline}
+  #pipelineView .pipeline-filters select{font-size:12px;min-height:40px}
+  #pipelineQuick .pipeline-toggle{flex:1}
+  #pipelineQuick #pipelineOutcomeFilter{flex:1 1 150px;min-width:150px;padding-inline:6px 20px}
+  #pipelineView #morePipeline{grid-column:2;grid-row:1;min-height:40px}
+  #kanban .kanban-col{flex-basis:min(302px,96%)}
+  #pipelineView .pipeline-context{flex-direction:column-reverse;align-items:start;gap:4px;margin-block:10px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .deal-tabs button,.deal-bar button,.deal-move{transition:color .16s,background-color .16s,border-color .16s}
+  .deal-forecast details[open]>div{animation:deal-in .15s ease-out}
+  @keyframes deal-in{from{opacity:0;transform:translateY(-4px)}}
+}

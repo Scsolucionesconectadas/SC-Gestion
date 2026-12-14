@@ -1,5 +1,11 @@
 # Base de Datos
 
+## 2026-12-14 - Bloque 9. Vistas y seguimientos
+
+`20261214192000_commercial_workspace.sql` conserva `pipeline_saved_views`. La clave opcional `filters.layout` admite `board`, `list` y `forecast`. La vista predeterminada pertenece a la persona dentro de la empresa. `organizations.settings.pipeline.layout` da el valor inicial si falta una preferencia.
+
+`record_crm_activity` bloquea por ID y empresa la oportunidad legible y editable. Inserta en `interactions` con el autor de la sesión y, cuando corresponde, actualiza `prospects.next_action` y `next_followup` en la misma transacción. Un fallo revierte ambas operaciones. Ambas funciones ejecutan con los permisos del llamante, con RLS, esquema explícito y sin ejecución anónima. Prueba de aislamiento en `tests/sql/commercial.sql`. Ver [[09_API_y_Webhooks]].
+
 ## 2026-12-14 - Altas internas de Equipo
 
 - `20261214184000_team_invitations.sql` guarda en `private.team_invitations` empresa, emisor, ficha opcional, usuario, nombre, correo, rol, vencimiento y aceptación o cancelación. La aplicación autenticada no tiene acceso directo. Solo se persiste una huella SHA-256 del enlace.

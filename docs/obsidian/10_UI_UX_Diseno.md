@@ -1,5 +1,11 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Espacio comercial
+
+El diseño del Pipeline conserva el menú, la ayuda por módulo y la marca de SC. Del boceto toma el selector Tablero / Lista / Pronóstico, la franja de indicadores y las tarjetas con responsable, importe, antigüedad y probabilidad. Las columnas usan las etapas y colores configurados por empresa y muestran el recuento real. El importe se agrupa por moneda. La flecha permite cambiar de etapa por teclado.
+
+En 320 y 390 px las acciones de vista usan iconos con nombre accesible. Filtros agrupa responsable y rubro, dejando a la vista los aplicados. Las columnas tienen desplazamiento propio. Se probaron también 768 y 1440 px. CSS en `assets/css/commercial.css`, iconos Lucide existentes, transiciones breves solo con movimiento permitido. Sin dependencias nuevas.
+
 ## 2026-12-14 - Equipo, Aplicaciones y Ayuda
 
 - Equipo separa Crear cuenta de Vincular usuario. Las altas pendientes muestran empleado, usuario, rol, estado textual y acción. Completar alta enfoca el correo y protege los datos que vienen de Empleados. El enlace se ve una vez, se puede copiar o revocar y vence a las 24 horas.

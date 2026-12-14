@@ -1,5 +1,11 @@
 # API y Webhooks
 
+## 2026-12-14 - Seguimientos y filtros comerciales
+
+- `save_pipeline_view(p_organization_id, p_name, p_filters, p_is_default)` conserva los filtros anteriores y acepta `layout`. Requiere `crm.view`. La pantalla restaura la opción guardada para la empresa.
+- `record_crm_activity(org, lead, channel, outcome, occurred, next_action_text, due, finish)` devuelve el UUID de la interacción. Requiere sesión con `crm.view` y `crm.write`. Sin fecha ni acción mantiene la agenda. Con `finish=true` limpia ambas y rechaza una reprogramación simultánea. Errores `42501` por acceso y `22023` por parámetros inválidos. Evitar reintentar a ciegas si se pierde la respuesta.
+- El correo conserva `related_type` y `related_id` para propuesta, cliente u oportunidad. El editor vuelve a comprobar empresa y acceso antes de guardar. Guardar borrador no invoca al proveedor. Verificar el estado antes de repetir un envío si se pierde la confirmación.
+
 ## 2026-12-14 - Invitaciones internas
 
 - `team_invitation(org, op, details)` exige propietario activo con `team.manage`. `list` devuelve fichas pendientes permitidas e invitaciones sin correo ni enlace. `create` recibe `employee` opcional, `username`, `name`, `email` y `role`. Devuelve el enlace como identificador de un uso y la fecha de vencimiento. Máximo 40 por hora y empresa. `revoke` recibe el `id` de invitación. El alta excluye propietarios, administradores y operadores.

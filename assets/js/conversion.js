@@ -15,21 +15,12 @@ const taskTemplates=[
 ];
 let flow=null;
 
-function normalize(value=''){
-  return String(value).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\W+/g,' ').trim();
-}
+import {matches} from './commercial.js?v=20261214p';
 function proposal(id){return app.data.proposals.find(item=>item.id===id)}
 function prospect(id){return app.data.prospects.find(item=>item.id===id)}
 function client(id){return app.data.clients.find(item=>item.id===id)}
 function duplicates(lead){
-  const business=normalize(lead.business_name),email=normalize(lead.email),phone=String(lead.phone||'').replace(/\D/g,'');
-  return app.data.clients.map(item=>{
-    let score=0,reasons=[];
-    if(business&&normalize(item.business_name)===business){score+=65;reasons.push('mismo nombre')}
-    if(email&&normalize(item.email)===email){score+=30;reasons.push('mismo email')}
-    if(phone&&String(item.phone||'').replace(/\D/g,'')===phone){score+=20;reasons.push('mismo teléfono')}
-    return {item,score,reasons};
-  }).filter(candidate=>candidate.score>=20).sort((a,b)=>b.score-a.score);
+  return matches(lead,app.data.clients.filter(item=>item.organization_id===app.activeOrganization.id&&item.status==='active'));
 }
 function progress(){
   return '<ol class="conversion-progress" aria-label="Progreso de la conversión">'+[

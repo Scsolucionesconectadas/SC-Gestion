@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="./assets/css/treasury.css">
   <link rel="stylesheet" href="./assets/css/purchases.css?v=20261214j">
   <link rel="stylesheet" href="./assets/css/contracts.css?v=20261214d">
+  <link rel="stylesheet" href="./assets/css/commercial.css?v=20261214p">
   <script src="https://unpkg.com/lucide@1.48.0/dist/umd/lucide.js" defer></script>
   <script src="./assets/js/config.js"></script>
 </head>
@@ -258,13 +259,14 @@
 
       <section class="content view" id="prospectsView">
         <div class="page-toolbar">
-          <div class="filter-search"><i data-lucide="search"></i><input id="prospectSearch" type="search" placeholder="Negocio, contacto, rubro, localidad..."></div>
+          <div class="filter-search"><i data-lucide="search"></i><input id="prospectSearch" type="search" aria-label="Buscar oportunidades" placeholder="Negocio, contacto o responsable"></div>
           <div class="filter-group">
-            <select id="statusFilter"></select>
-            <select id="ownerFilter"></select>
-            <select id="sectorFilter"></select>
+            <select id="statusFilter" aria-label="Etapa"></select>
+            <select id="ownerFilter" aria-label="Responsable"></select>
+            <select id="sectorFilter" aria-label="Rubro"></select>
           </div>
         </div>
+        <div class="deal-bar" id="dealScope" role="group" aria-label="Prioridad comercial"></div>
         <div class="panel table-panel">
           <div class="table-scroll">
             <table>
@@ -278,34 +280,55 @@
 
       <section class="content view" id="pipelineView">
         <div class="page-toolbar pipeline-toolbar">
-          <div><span class="eyebrow">OPORTUNIDADES</span><h2 class="page-subtitle">Pipeline comercial</h2><p class="page-description">Priorizá el trabajo y mové cada negocio a su próxima etapa.</p></div>
-          <button type="button" class="btn btn-secondary" id="pipelineClearFilters"><i data-lucide="filter-x"></i>Limpiar filtros</button>
+          <h2 class="page-subtitle">Pipeline comercial</h2>
+          <div class="deal-tabs" role="group" aria-label="Vista del pipeline" id="pipelineModes">
+            <button type="button" data-layout="board" aria-pressed="true"><i data-lucide="columns-3"></i>Tablero</button>
+            <button type="button" data-layout="list" aria-pressed="false"><i data-lucide="list"></i>Lista</button>
+            <button type="button" data-layout="forecast" aria-pressed="false"><i data-lucide="chart-no-axes-combined"></i>Pronóstico</button>
+          </div>
         </div>
         <div class="pipeline-viewbar">
           <label><i data-lucide="bookmark"></i><select id="pipelineSavedViewSelect" aria-label="Vista guardada del pipeline"><option value="">Vista actual</option></select></label>
-          <button type="button" class="btn btn-secondary" id="pipelineSaveViewBtn"><i data-lucide="bookmark-plus"></i>Guardar vista</button>
+          <button type="button" class="btn btn-secondary" id="pipelineSaveViewBtn" aria-label="Guardar vista" title="Guardar vista"><i data-lucide="bookmark-plus"></i>Guardar vista</button>
           <button type="button" class="icon-btn" id="pipelineDeleteViewBtn" aria-label="Eliminar vista guardada" title="Eliminar vista" disabled><i data-lucide="trash-2"></i></button>
+          <button type="button" class="text-btn" id="pipelineClearFilters" aria-label="Limpiar filtros" title="Limpiar filtros"><i data-lucide="filter-x"></i>Limpiar filtros</button>
         </div>
         <section class="pipeline-insights" id="pipelineInsights" aria-label="Resumen del pipeline"></section>
         <div class="pipeline-filters" role="group" aria-label="Filtros del pipeline">
-          <label class="pipeline-search"><i data-lucide="search"></i><input id="pipelineSearch" type="search" placeholder="Buscar negocio, contacto o ciudad" aria-label="Buscar en el pipeline"></label>
+          <label class="pipeline-search"><i data-lucide="search"></i><input id="pipelineSearch" type="search" placeholder="Buscar…" aria-label="Buscar en el pipeline por negocio, contacto o responsable" title="Negocio, contacto o responsable"></label>
           <select id="pipelineOwnerFilter" aria-label="Filtrar por responsable"><option value="">Todos los responsables</option></select>
           <select id="pipelineSectorFilter" aria-label="Filtrar por rubro"><option value="">Todos los rubros</option></select>
+          <button type="button" class="btn btn-secondary" id="morePipeline" aria-controls="pipelineExtra pipelineOwnerFilter pipelineSectorFilter" aria-expanded="false"><i data-lucide="sliders-horizontal"></i>Filtros <span id="extraFilterCount"></span></button>
+          <div id="pipelineExtra" hidden>
           <select id="pipelineFollowupFilter" aria-label="Filtrar por seguimiento"><option value="">Todos los seguimientos</option><option value="overdue">Vencidos</option><option value="next7">Próximos 7 días</option><option value="no_date">Sin fecha</option><option value="stale">Sin actividad reciente</option></select>
           <select id="pipelineProbabilityFilter" aria-label="Filtrar por probabilidad"><option value="">Toda probabilidad</option><option value="high">Alta · 70% o más</option><option value="medium">Media · 40% a 69%</option><option value="low">Baja · menos de 40%</option></select>
           <select id="pipelineCurrencyFilter" aria-label="Filtrar por moneda"><option value="">Todas las monedas</option><option value="ARS">Pesos argentinos</option><option value="USD">Dólares</option><option value="no_value">Sin valor estimado</option></select>
-          <select id="pipelineOutcomeFilter" aria-label="Filtrar por resultado"><option value="active">Oportunidades activas</option><option value="won">Clientes</option><option value="lost">No interesados</option><option value="all">Todos los resultados</option></select>
           <select id="pipelineLimitFilter" aria-label="Cantidad máxima por etapa"><option value="10">10 por etapa</option><option value="25">25 por etapa</option><option value="50">50 por etapa</option><option value="all">Todos</option></select>
-          <label class="pipeline-toggle"><input id="pipelineHideEmpty" type="checkbox"><span>Ocultar vacías</span></label>
+          </div>
+          <div class="deal-bar" id="pipelineQuick" role="group" aria-label="Accesos rápidos del pipeline">
+            <button type="button" data-quick="all">Todas</button>
+            <button type="button" data-quick="mine"><span>Mis oportunidades</span><span class="deal-short">Mías</span></button>
+            <button type="button" data-quick="overdue">Vencidas</button>
+            <button type="button" data-quick="no_date">Sin fecha</button>
+            <select id="pipelineOutcomeFilter" aria-label="Filtrar por resultado"><option value="active">Activas</option><option value="won">Clientes</option><option value="lost">No interesados</option><option value="all">Todos</option></select>
+            <label class="pipeline-toggle"><input id="pipelineHideEmpty" type="checkbox"><span>Ocultar vacías</span></label>
+          </div>
         </div>
-        <div class="pipeline-context"><span class="section-note"><i data-lucide="grab"></i><span>Arrastrá una tarjeta para cambiar su etapa.</span></span><strong id="pipelineResultCount"></strong></div>
+        <div class="pipeline-context"><span class="section-note" id="pipelineHint"></span><strong id="pipelineResultCount" role="status"></strong></div>
         <div class="kanban" id="kanban"></div>
+        <div id="pipelineReport" hidden></div>
       </section>
 
       <section class="content view" id="budgetsView">
         <div class="page-toolbar budget-toolbar">
           <div><span class="eyebrow">PROPUESTAS COMERCIALES</span><h2 class="page-subtitle">Presupuestos por alcance y etapas</h2><p class="page-description">Costos internos, márgenes y condiciones controladas antes de emitir al cliente.</p></div>
           <div class="toolbar-actions"><select id="budgetStatusFilter" aria-label="Filtrar presupuestos por estado"><option value="">Todos los estados</option></select><button type="button" class="btn btn-primary" id="newBudgetBtn"><i data-lucide="plus"></i>Nuevo presupuesto</button></div>
+        </div>
+        <div class="deal-tools">
+          <input type="search" id="budgetQuery" aria-label="Buscar presupuestos" placeholder="Código, proyecto, negocio o responsable">
+          <select id="budgetType" aria-label="Tipo de propuesta"><option value="">Todos los tipos</option><option value="conceptual">Conceptuales</option><option value="detailed">Detallados</option></select>
+          <select id="budgetFilter" aria-label="Prioridad del presupuesto"><option value="">Todas las versiones</option><option value="latest">Última versión</option><option value="due">Por vencer en 7 días</option><option value="convert">Pendientes de convertir</option></select>
+          <span id="budgetResults" role="status"></span>
         </div>
         <div class="kpi-grid budget-kpis" id="budgetKpis"></div>
         <div class="panel table-panel">
@@ -324,6 +347,7 @@
           <label><i data-lucide="search"></i><input id="clientSearch" type="search" placeholder="Buscar cliente, contacto o localidad" aria-label="Buscar clientes"></label>
           <select id="clientStatusFilter" aria-label="Filtrar clientes por estado"><option value="active">Clientes activos</option><option value="inactive">Inactivos</option><option value="all">Todos</option></select>
         </div>
+        <div class="deal-bar" id="clientScope" role="group" aria-label="Relaciones comerciales"></div>
         <div class="panel table-panel">
           <div class="table-scroll"><table><thead><tr><th>Cliente</th><th>Contacto</th><th>Localidad</th><th>Estado</th><th>Actualizado</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody id="clientRows"></tbody></table></div>
           <div class="mobile-list" id="mobileClients"></div>
@@ -339,6 +363,12 @@
       </section>
 
       <section class="content view" id="followupsView">
+        <div class="deal-tools">
+          <input type="search" id="followSearch" aria-label="Buscar seguimientos" placeholder="Negocio, próxima acción o responsable">
+          <select id="followOwner" aria-label="Responsable del seguimiento"></select>
+          <select id="followDate" aria-label="Fecha de seguimiento"><option value="">Todas las fechas</option><option value="overdue">Vencidos</option><option value="today">Hoy</option><option value="week">Próximos 7 días</option><option value="later">Más adelante</option><option value="none">Sin fecha</option></select>
+          <span id="followCount" role="status"></span>
+        </div>
         <div class="followup-grid" id="followupGroups"></div>
       </section>
 
@@ -384,6 +414,11 @@
         <div class="page-toolbar">
           <div><span class="eyebrow">MENSAJERÍA TRAZABLE</span><h2 class="page-subtitle">Comunicaciones de la empresa</h2></div>
           <button type="button" class="btn btn-primary" id="composeEmailBtn"><i data-lucide="mail-plus"></i>Nuevo correo</button>
+        </div>
+        <div class="deal-tools">
+          <input type="search" id="emailQuery" aria-label="Buscar comunicaciones" placeholder="Destinatario, asunto o presupuesto">
+          <select id="emailState" aria-label="Estado del correo"><option value="">Todos los estados</option><option value="draft">Borradores</option><option value="queued">En cola</option><option value="sent">Enviados</option><option value="failed">Fallidos</option><option value="cancelled">Cancelados</option></select>
+          <span id="emailCount" role="status"></span>
         </div>
         <div class="kpi-grid" id="communicationKpis"></div>
         <div class="panel table-panel">
@@ -442,6 +477,7 @@
     <div class="modal modal-lg">
       <div class="modal-head"><div><span class="eyebrow">FICHA COMERCIAL</span><h2 id="prospectModalTitle">Nuevo prospecto</h2></div><button type="button" class="icon-btn" data-close="prospectModal" aria-label="Cerrar"><i data-lucide="x"></i></button></div>
       <form class="form-grid" id="prospectForm">
+        <div class="full-field" role="status" id="similarDeals" hidden></div>
         <input type="hidden" id="prospectId">
         <label>Negocio*<input id="businessName" type="text" required></label>
         <label>Rubro<input id="sector" type="text"></label>
@@ -535,10 +571,10 @@
 
   <div class="toast" id="toast" hidden></div>
 
-  <script type="module" src="./assets/js/app.js?v=20261214n"></script>
-  <script type="module" src="./assets/js/workspace.js?v=20261214n"></script>
-  <script type="module" src="./assets/js/quotes.js?v=20261214k"></script>
-  <script type="module" src="./assets/js/conversion.js?v=20261214k"></script>
-  <script type="module" src="./assets/js/customer360.js?v=20261214k"></script>
+  <script type="module" src="./assets/js/app.js?v=20261214p"></script>
+  <script type="module" src="./assets/js/workspace.js?v=20261214p"></script>
+  <script type="module" src="./assets/js/quotes.js?v=20261214p"></script>
+  <script type="module" src="./assets/js/conversion.js?v=20261214p"></script>
+  <script type="module" src="./assets/js/customer360.js?v=20261214p"></script>
 </body>
 </html>

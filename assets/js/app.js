@@ -1,3 +1,4 @@
+import {layout,pipelineScreen,quickFilter,contains,duplicateIds,matches} from './commercial.js?v=20261214p';
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/+esm';
 import Chart from 'https://cdn.jsdelivr.net/npm/chart.js@4.5.1/auto/+esm';
 import Sortable from 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/+esm';
@@ -6,7 +7,7 @@ import { mountExecution, readExecution, seedDemoStages } from './project-executi
 import { pilotProfile } from './industries.js';
 import {baseApps,dataModules,moduleAvailable,viewAllowed,initialPauses} from './module-store.js?v=20261214k';
 import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js?v=20261214n';
-import {setupHelp} from './context-help.js?v=20261214n';
+import {setupHelp} from './context-help.js?v=20261214p';
 import { backupOperations } from './operation-data.js?v=20261214i';
 import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes } from './platform.js?v=20261214k';
 import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js?v=20261214n';
@@ -153,7 +154,7 @@ function pipelinePreferences(){
   const settings=activeOrganization?.settings?.pipeline||{};
   const cardLimit=['10','25','50','all'].includes(String(settings.card_limit))?String(settings.card_limit):'25';
   const staleDays=Math.max(1,Math.min(365,Number(settings.stale_days)||30));
-  return {cardLimit,hideEmpty:settings.hide_empty===true,staleDays};
+  return {layout:layout(settings.layout),cardLimit,hideEmpty:settings.hide_empty===true,staleDays};
 }
 function hasPermission(code){
   const key=code?.split('.')[0];
@@ -931,6 +932,13 @@ function renderOwnerControls(){
   $('owner').innerHTML=ownerOptions(currentProfile?.id || '');
 }
 function renderFilters(){
+  const scope=[mode,currentUser?.id,activeOrganizationId()].join('/');
+  if($('dealScope').dataset.tenant!==scope){
+    $('dealScope').dataset.tenant=scope;
+    for(const id of ['prospectSearch','statusFilter','ownerFilter','sectorFilter','clientSearch','followSearch','followDate','followOwner','budgetQuery','budgetType','budgetFilter','budgetStatusFilter','emailQuery','emailState'])$(id).value='';
+    $('clientStatusFilter').value='active';$('dealScope').dataset.scope=$('clientScope').dataset.scope='all';
+    $('pipelineLimitFilter').dataset.organization='';
+  }
   const sf=$('statusFilter'),of=$('ownerFilter'),rf=$('sectorFilter');
   const keep=[sf.value,of.value,rf.value];
   const stages=pipelineStages();
@@ -939,7 +947,12 @@ function renderFilters(){
   const sectors=[...new Set(data.prospects.map(p=>p.sector).filter(Boolean))].sort();
   rf.innerHTML='<option value="">Todos los rubros</option>'+sectors.map(s=>'<option>'+esc(s)+'</option>').join('');
   sf.value=keep[0];of.value=keep[1];rf.value=keep[2];
+  const previous=$('followOwner').value;
+  $('followOwner').innerHTML=of.innerHTML+'<option value="unassigned">Sin responsable</option>';
+  $('followOwner').value=previous||'';
+  const keepStatus=$('status').value;
   $('status').innerHTML=stages.map(stage=>'<option value="'+esc(stage.stage_key)+'">'+esc(stage.label)+'</option>').join('');
+  if(!$('prospectModal').hidden&&stages.some(stage=>stage.stage_key===keepStatus))$('status').value=keepStatus;
   renderPipelineFilterOptions(sectors);
 }
 function renderPipelineFilterOptions(sectors=[]){
@@ -956,6 +969,8 @@ function renderPipelineFilterOptions(sectors=[]){
     search.value='';ownerFilter.value='';sectorFilter.value='';$('pipelineFollowupFilter').value='';
     $('pipelineProbabilityFilter').value='';$('pipelineCurrencyFilter').value='';$('pipelineOutcomeFilter').value='active';
     limit.value=preferences.cardLimit;hideEmpty.checked=preferences.hideEmpty;
+    $('pipelineModes').dataset.mode=preferences.layout;
+    $('pipelineExtra').hidden=true;$('morePipeline').setAttribute('aria-expanded','false');
     limit.dataset.organization=organizationId;
   }
 }
@@ -997,13 +1012,22 @@ function renderDashboard(){
 function interactionIcon(type){
   return ({WhatsApp:'message-circle',Llamada:'phone',Visita:'map-pin',Email:'mail',Reunión:'users',Videollamada:'video',Nota:'sticky-note'})[type]||'activity';
 }
+function matchesProspect(p,query){
+  return contains(query,p.business_name,p.contact_name,p.sector,p.city,p.phone,p.email,p.need_interest,p.next_action,ownerName(p.owner_id),profileById(p.owner_id)?.username);
+}
+function companyProspects(){
+  return hasPermission('crm.view')?data.prospects.filter(p=>p.organization_id===activeOrganizationId()):[];
+}
 function filteredProspects(){
-  const q=$('prospectSearch').value.toLowerCase().trim();
-  const sf=$('statusFilter').value,of=$('ownerFilter').value,rf=$('sectorFilter').value;
-  return data.prospects.filter(p=>{
-    const hay=[p.business_name,p.contact_name,p.sector,p.city,p.phone,p.email,p.need_interest].join(' ').toLowerCase();
-    return (!q||hay.includes(q))&&(!sf||p.status===sf)&&(!of||p.owner_id===of)&&(!rf||p.sector===rf);
-  });
+  const q=$('prospectSearch').value,sf=$('statusFilter').value,of=$('ownerFilter').value,rf=$('sectorFilter').value;
+  const all=companyProspects(),duplicates=duplicateIds(all);
+  const rows=all.filter(p=>matchesProspect(p,q)&&(!sf||p.status===sf)&&(!of||p.owner_id===of)&&(!rf||p.sector===rf));
+  return quickFilter('dealScope',rows,[
+    ['all','Todas'],['mine','Mis oportunidades',p=>p.owner_id===currentUser?.id],
+    ['late','Vencidas',p=>activeProspect(p)&&daysFromToday(p.next_followup)<0],
+    ['missing','Sin próximo paso',p=>activeProspect(p)&&(!p.next_followup||!p.next_action)],
+    ['duplicates','Posibles duplicados',p=>duplicates.has(p.id)]
+  ]);
 }
 function renderProspects(){
   const list=filteredProspects();
@@ -1018,9 +1042,8 @@ function renderPipeline(){
   const probability=$('pipelineProbabilityFilter').value,currency=$('pipelineCurrencyFilter').value;
   const preferences=pipelinePreferences(),hideEmpty=$('pipelineHideEmpty').checked;
   const limitValue=$('pipelineLimitFilter').value,limit=limitValue==='all'?Number.POSITIVE_INFINITY:Number(limitValue||preferences.cardLimit);
-  const stageProspects=data.prospects.filter(item=>stages.includes(item.status));
+  const stageProspects=companyProspects().filter(item=>stages.includes(item.status));
   const filtered=stageProspects.filter(item=>{
-    const haystack=[item.business_name,item.contact_name,item.sector,item.city,item.phone,item.email,item.need_interest].join(' ').toLowerCase();
     const ownerMatches=!owner||(owner==='unassigned'?!item.owner_id:item.owner_id===owner);
     const days=daysFromToday(item.next_followup);
     const staleBase=item.updated_at||item.created_at;
@@ -1032,55 +1055,60 @@ function renderPipeline(){
     const chance=Number(item.probability??stageProbability(item.status));
     const probabilityMatches=!probability||(probability==='high'&&chance>=70)||(probability==='medium'&&chance>=40&&chance<70)||(probability==='low'&&chance<40);
     const currencyMatches=!currency||(currency==='no_value'?item.estimated_value==null:item.currency===currency&&item.estimated_value!=null);
-    return (!query||haystack.includes(query))&&ownerMatches&&(!sector||item.sector===sector)&&followupMatches&&probabilityMatches&&currencyMatches;
+    return matchesProspect(item,query)&&ownerMatches&&(!sector||item.sector===sector)&&followupMatches&&probabilityMatches&&currencyMatches;
   });
   const visibleStages=hideEmpty?stages.filter(status=>filtered.some(item=>item.status===status)):stages;
   $('pipelineResultCount').textContent=filtered.length+' de '+stageProspects.length+' oportunidades';
   $('pipelineClearFilters').disabled=!query&&!owner&&!sector&&!followup&&!probability&&!currency&&outcome==='active'&&limitValue===preferences.cardLimit&&hideEmpty===preferences.hideEmpty;
-  renderPipelineInsights(stageProspects,preferences);
-  $('kanban').innerHTML=filtered.length&&visibleStages.length?visibleStages.map(status=>{
-    const items=filtered.filter(item=>item.status===status).sort((a,b)=>(a.next_followup||'9999').localeCompare(b.next_followup||'9999')||a.business_name.localeCompare(b.business_name));
-    const shown=items.slice(0,limit),remaining=Math.max(0,items.length-shown.length);
-    const cards=shown.map(item=>{
-      const age=stageDays(item),stale=age>=preferences.staleDays;
-      return '<article class="lead-card '+(stale?'is-stale':'')+'" data-id="'+item.id+'" data-open="'+item.id+'">'+
-        '<div class="lead-card-title"><b>'+esc(item.business_name)+'</b><span class="probability-pill">'+Number(item.probability??stageProbability(item.status))+'%</span></div><p>'+esc(item.sector||'Sin rubro')+'</p>'+
-        '<div class="lead-card-value"><strong>'+esc(item.estimated_value==null?'Sin valor':money(item.estimated_value,item.currency||'ARS'))+'</strong><span class="stage-age '+(stale?'status-red':'')+'">'+age+' d en etapa</span></div>'+
-        '<div class="lead-card-foot"><span>'+esc(ownerShort(item.owner_id))+'</span><span>'+fmtDate(item.next_followup)+'</span></div></article>';
-    }).join('');
-    return '<section class="kanban-col" data-status="'+esc(status)+'"><div class="kanban-head"><b>'+esc(stageLabel(status))+'</b><span class="count-pill">'+items.length+'</span></div><div class="kanban-list" data-status="'+esc(status)+'">'+(items.length?cards:'<div class="empty-state">Vacío</div>')+(remaining?'<div class="kanban-more"><b>'+remaining+'</b> más en esta etapa</div>':'')+'</div></section>';
-  }).join(''):'<div class="pipeline-empty">No hay oportunidades que coincidan con los filtros.</div>';
+  renderPipelineInsights(filtered,preferences);
+  filtered.sort((a,b)=>(a.next_followup||'9999').localeCompare(b.next_followup||'9999')||a.business_name.localeCompare(b.business_name));
+  const screen=pipelineScreen(window.SC_APP,filtered,catalog,{dateLabel,ownerName,stageDays,daysFromToday});
+  const board=$('kanban');
+  board.querySelectorAll('.kanban-list').forEach(list=>list.__sortable?.destroy());
+  board.replaceChildren();
+  if(screen.mode==='board'){
+    board.innerHTML=filtered.length&&visibleStages.length?visibleStages.map(status=>{
+      const items=filtered.filter(item=>item.status===status);
+      const remaining=items.length-limit;
+      const more=remaining>0?`<button class="kanban-more" type="button" data-expand-stage="${esc(status)}">Ver ${remaining} más</button>`:'';
+      return `<section class="kanban-col" data-tone="${esc(stageByKey(status)?.color)}" data-status="${esc(status)}">
+        <div class="kanban-head"><b>${esc(stageLabel(status))}</b><span class="count-pill">${items.length}</span></div>
+        <div class="kanban-list" data-status="${esc(status)}">${items.length?items.slice(0,limit).map(screen.card).join(''):'<div class="empty-state">Vacío</div>'}</div>${more}</section>`;
+    }).join(''):'<div class="pipeline-empty">No hay oportunidades que coincidan con los filtros.</div>';
+    if(activeView==='pipeline')setTimeout(enableKanban,0);
+  }
   lucideRefresh();
-  if(activeView==='pipeline')setTimeout(enableKanban,0);
 }
 function renderPipelineInsights(items,preferences){
   const active=items.filter(activeProspect),stale=active.filter(item=>stageDays(item)>=preferences.staleDays);
-  const accepted=data.proposals.filter(item=>item.status==='aceptada'&&!item.converted_client_id).length;
+  const visibleIds=new Set(items.map(p=>p.id));
+  const accepted=hasPermission('quotes.view')?data.proposals.filter(item=>item.organization_id===activeOrganizationId()&&visibleIds.has(item.prospect_id)&&item.status==='aceptada'&&!item.converted_client_id).length:'—';
   const grouped=(weighted=false)=>Object.entries(active.reduce((totals,item)=>{
     if(item.estimated_value==null)return totals;
-    const currency=item.currency||'ARS',factor=weighted?Number(item.probability??0)/100:1;
+    const currency=item.currency||'ARS',factor=weighted?Number(item.probability??stageProbability(item.status))/100:1;
     totals[currency]=(totals[currency]||0)+Number(item.estimated_value)*factor;
     return totals;
   },{})).map(([currency,total])=>money(total,currency)).join(' · ')||'Sin valores';
   $('pipelineInsights').innerHTML=[
     ['Valor abierto',grouped(false),'wallet-cards','Importe estimado activo'],
     ['Valor ponderado',grouped(true),'chart-no-axes-combined','Importe por probabilidad'],
-    ['Sin movimiento',stale.length,'clock-alert',preferences.staleDays+' días o más'],
+    ['Etapa demorada',stale.length,'clock-alert',preferences.staleDays+' días o más'],
     ['Listas para convertir',accepted,'badge-check','Propuestas aceptadas']
-  ].map(([label,value,icon,caption])=>'<article><span><i data-lucide="'+icon+'"></i></span><div><small>'+label+'</small><strong>'+value+'</strong><em>'+caption+'</em></div></article>').join('');
+  ].map(([label,value,icon,caption])=>'<article><span><i data-lucide="'+icon+'"></i></span><div><small>'+label+'</small><strong>'+esc(value)+'</strong><em>'+caption+'</em></div></article>').join('');
 }
 function clearPipelineFilters(){
   const preferences=pipelinePreferences();
   $('pipelineSearch').value='';$('pipelineOwnerFilter').value='';$('pipelineSectorFilter').value='';$('pipelineFollowupFilter').value='';
   $('pipelineProbabilityFilter').value='';$('pipelineCurrencyFilter').value='';$('pipelineOutcomeFilter').value='active';
   $('pipelineLimitFilter').value=preferences.cardLimit;$('pipelineHideEmpty').checked=preferences.hideEmpty;
+  $('pipelineModes').dispatchEvent(new Event('change'));
   renderPipeline();
 }
 function getPipelineFilters(){
   return {
     search:$('pipelineSearch').value.trim(),owner:$('pipelineOwnerFilter').value,sector:$('pipelineSectorFilter').value,
     followup:$('pipelineFollowupFilter').value,probability:$('pipelineProbabilityFilter').value,currency:$('pipelineCurrencyFilter').value,
-    outcome:$('pipelineOutcomeFilter').value,limit:$('pipelineLimitFilter').value,hide_empty:$('pipelineHideEmpty').checked
+    layout:layout($('pipelineModes').dataset.mode),outcome:$('pipelineOutcomeFilter').value,limit:$('pipelineLimitFilter').value,hide_empty:$('pipelineHideEmpty').checked
   };
 }
 function applyPipelineFilters(filters={}){
@@ -1088,6 +1116,7 @@ function applyPipelineFilters(filters={}){
     const control=$(id),candidate=String(value??fallback);
     control.value=[...control.options].some(option=>option.value===candidate)?candidate:fallback;
   };
+  $('pipelineModes').dataset.mode=layout(filters.layout||pipelinePreferences().layout);
   $('pipelineSearch').value=String(filters.search||'').slice(0,160);
   setValue('pipelineOwnerFilter',filters.owner);
   setValue('pipelineSectorFilter',filters.sector);
@@ -1101,6 +1130,7 @@ function applyPipelineFilters(filters={}){
 }
 function applyPipelinePreferences(){
   const preferences=pipelinePreferences();
+  $('pipelineModes').dataset.mode=preferences.layout;
   $('pipelineLimitFilter').value=preferences.cardLimit;$('pipelineHideEmpty').checked=preferences.hideEmpty;
   renderPipeline();
 }
@@ -1109,7 +1139,7 @@ function enableKanban(){
   document.querySelectorAll('.kanban-list').forEach(list=>{
     if(list.__sortable) return;
     list.__sortable=new Sortable(list,{
-      group:'crm-pipeline',animation:180,ghostClass:'sortable-ghost',chosenClass:'sortable-chosen',
+      group:'crm-pipeline',filter:'button.deal-move',preventOnFilter:false,animation:matchMedia('(prefers-reduced-motion: reduce)').matches?0:180,ghostClass:'sortable-ghost',chosenClass:'sortable-chosen',
       onAdd:async evt=>{
         const id=evt.item.dataset.id,status=evt.to.dataset.status;
         if(stageType(status)==='won'){
@@ -1125,15 +1155,27 @@ function enableKanban(){
 }
 function renderFollowups(){
   const groups=[
-    ['Vencidos','triangle-alert',p=>p.next_followup&&daysFromToday(p.next_followup)<0],
-    ['Hoy','flame',p=>p.next_followup&&daysFromToday(p.next_followup)===0],
-    ['Próximos 7 días','calendar-days',p=>{const d=daysFromToday(p.next_followup);return p.next_followup&&d>0&&d<=7}],
-    ['Más adelante','calendar-range',p=>p.next_followup&&daysFromToday(p.next_followup)>7]
+    ['overdue','Vencidos',p=>daysFromToday(p.next_followup)<0],
+    ['today','Hoy',p=>daysFromToday(p.next_followup)===0],
+    ['week','Próximos 7 días',p=>{const d=daysFromToday(p.next_followup);return d>0&&d<=7}],
+    ['later','Más adelante',p=>p.next_followup&&daysFromToday(p.next_followup)>7],
+    ['none','Sin fecha',p=>!p.next_followup]
   ];
-  $('followupGroups').innerHTML=groups.map(g=>{
-    const items=data.prospects.filter(p=>activeProspect(p)&&g[2](p)).sort((a,b)=>a.next_followup.localeCompare(b.next_followup));
-    return '<article class="followup-card"><div class="panel-head"><div><span class="eyebrow">'+g[0].toUpperCase()+'</span><h3>'+g[0]+' · '+items.length+'</h3></div><i data-lucide="'+g[1]+'"></i></div><div class="action-list">'+(items.length?items.map(p=>'<button class="action-item" data-open="'+p.id+'"><span class="item-title"><span class="mini-icon"><i data-lucide="building-2"></i></span><span><b>'+esc(p.business_name)+'</b><small>'+esc(p.next_action||p.status)+' · '+esc(ownerShort(p.owner_id))+'</small></span></span><span class="date-pill status-blue">'+fmtDate(p.next_followup)+'</span></button>').join(''):emptyState('Sin seguimientos.','calendar-check'))+'</div></article>';
-  }).join('');
+  const who=$('followOwner').value,period=$('followDate').value,canEdit=hasPermission('crm.write');
+  const all=companyProspects().filter(p=>activeProspect(p)&&matchesProspect(p,$('followSearch').value)&&
+    (!who||(who==='unassigned'?!p.owner_id:who===p.owner_id))).sort((a,b)=>(a.next_followup||'').localeCompare(b.next_followup||''));
+  let count=0;
+  $('followupGroups').innerHTML=groups.filter(([id])=>!period||id===period).map(([id,name,test])=>{
+    const rows=all.filter(test);count+=rows.length;
+    if(!rows.length)return '';
+    return `<article class="followup-card" data-bucket="${id}"><h3>${name} · ${rows.length}</h3><div class="follow-queue">${rows.map(p=>`
+      <div><button type="button" data-open="${esc(p.id)}" class="deal-name">${esc(p.business_name)}</button>
+      <small>${esc(ownerName(p.owner_id))} · ${fmtDate(p.next_followup)}</small>
+      <p>${esc(p.next_action||'Definir próxima acción')}</p>
+      ${canEdit?`<button type="button" class="mini-btn" data-next="${esc(p.id)}">${p.next_followup?'Reprogramar':'Agendar'}</button>
+      <button type="button" class="mini-btn" data-action="interaction" data-prospect="${esc(p.id)}">Registrar resultado</button>`:''}</div>`).join('')}</div></article>`;
+  }).join('')||emptyState('No hay seguimientos con estos filtros.','calendar-check');
+  $('followCount').textContent=count+' seguimientos';
 }
 function renderTasks(){
   const groups=[
@@ -1150,13 +1192,17 @@ function renderTasks(){
   }).join('');
 }
 function renderClients(){
-  const visibleClients=data.clients.filter(client=>!client.merged_into_id);
+  const visibleClients=hasPermission('clients.view')?data.clients.filter(client=>client.organization_id===activeOrganizationId()&&!client.merged_into_id):[];
   const query=$('clientSearch').value.toLowerCase().trim(),status=$('clientStatusFilter').value;
-  const rows=visibleClients.filter(client=>{
-    const haystack=[client.business_name,client.contact_name,client.email,client.phone,client.city,client.tax_identifier].join(' ').toLowerCase();
-    return (!query||haystack.includes(query))&&(status==='all'||client.status===status);
-  }).sort((a,b)=>a.business_name.localeCompare(b.business_name));
-  const activeIds=new Set(visibleClients.filter(client=>client.status==='active').map(client=>client.id));
+  const duplicates=duplicateIds(visibleClients);
+  const found=visibleClients.filter(c=>contains(query,c.business_name,c.contact_name,c.email,c.phone,c.city,c.tax_identifier)&&
+    (status==='all'||c.status===status)).sort((a,b)=>a.business_name.localeCompare(b.business_name));
+  const rows=quickFilter('clientScope',found,[
+    ['all','Todos'],['contact','Sin correo ni teléfono',p=>!p.email&&!p.phone],
+    ['converted','Desde CRM',p=>p.source_prospect_id||p.source_proposal_id],
+    ['duplicates','Posibles duplicados',p=>duplicates.has(p.id)]
+  ]);
+  const activeIds=new Set(rows.filter(client=>client.status==='active').map(client=>client.id));
   const activeProjects=data.projects.filter(project=>activeIds.has(project.client_id)&&!['completed','cancelled'].includes(project.status));
   const pendingTasks=data.tasks.filter(task=>activeProjects.some(project=>project.id===task.project_id)&&task.status!=='completada');
   const openInvoices=data.invoices.filter(invoice=>activeIds.has(invoice.client_id)&&!['paid','cancelled'].includes(invoice.status));
@@ -1351,8 +1397,24 @@ function renderReports(){
   lucideRefresh();
 }
 
+function showSimilar(){
+  const box=$('similarDeals');
+  const person={id:$('prospectId').value,business_name:$('businessName').value,email:$('email').value,phone:$('phone').value};
+  const possible=matches(person,companyProspects());
+  const clients=hasPermission('clients.view')?matches(person,data.clients.filter(x=>x.organization_id===activeOrganizationId())):[];
+  const suggestions=[...possible.map(m=>({...m,kind:'Oportunidad'})),...clients.map(m=>({...m,kind:'Cliente'}))];
+  box.hidden=!suggestions.length;
+  box.replaceChildren();
+  if(!suggestions.length)return;
+  const title=document.createElement('b');title.textContent='Revisá las coincidencias antes de guardar · '+suggestions.length;box.append(title);
+  for(const {item,kind,reasons} of suggestions.slice(0,4)){
+    const row=document.createElement('span');
+    row.textContent=kind+' · '+item.business_name+' · '+reasons.join(', ');box.append(row);
+  }
+}
 function resetProspectForm(){
-  $('prospectForm').reset();$('prospectId').value='';$('city').value=data.industry?.contact_city||'Cdelu';$('brand').value='SC';$('status').value='Prospecto';$('prospectCurrency').value=activeOrganization?.default_currency||'ARS';$('probability').value=stageProbability('Prospecto');$('owner').value=currentProfile?.id||'';$('prospectModalTitle').textContent='Nuevo prospecto';syncLostReasonField();
+  $('similarDeals').hidden=true;$('similarDeals').replaceChildren();
+  $('prospectForm').reset();$('prospectId').value='';$('city').value=data.industry?.contact_city||'Cdelu';$('brand').value='SC';$('status').value=pipelineStages().find(s=>s.stage_type==='open')?.stage_key||'Prospecto';$('prospectCurrency').value=activeOrganization?.default_currency||'ARS';$('probability').value=stageProbability($('status').value);$('owner').value=currentProfile?.id||'';$('prospectModalTitle').textContent='Nuevo prospecto';syncLostReasonField();
 }
 function syncLostReasonField(){
   const closed=stageType($('status').value)==='lost',field=$('lostReasonField');
@@ -1361,12 +1423,16 @@ function syncLostReasonField(){
 function editProspect(id){
   const p=data.prospects.find(x=>x.id===id);if(!p)return;
   resetProspectForm();
-  $('prospectId').value=p.id;$('businessName').value=p.business_name||'';$('sector').value=p.sector||'';$('city').value=p.city||'';$('contactName').value=p.contact_name||'';$('jobTitle').value=p.job_title||'';$('phone').value=p.phone||'';$('email').value=p.email||'';$('owner').value=p.owner_id||'';$('brand').value=p.brand||'SC';$('status').value=p.status||'Prospecto';$('estimatedValue').value=p.estimated_value??'';$('prospectCurrency').value=p.currency||'ARS';$('probability').value=p.probability??stageProbability(p.status);$('lostReason').value=p.lost_reason||'';$('nextAction').value=p.next_action||'';$('nextFollowup').value=p.next_followup||'';$('needInterest').value=p.need_interest||'';$('notes').value=p.notes||'';$('prospectModalTitle').textContent='Editar prospecto';syncLostReasonField();openModal('prospectModal');
+  $('prospectId').value=p.id;$('businessName').value=p.business_name||'';$('sector').value=p.sector||'';$('city').value=p.city||'';$('contactName').value=p.contact_name||'';$('jobTitle').value=p.job_title||'';$('phone').value=p.phone||'';$('email').value=p.email||'';$('owner').value=p.owner_id||'';$('brand').value=p.brand||'SC';$('status').value=p.status||'Prospecto';$('estimatedValue').value=p.estimated_value??'';$('prospectCurrency').value=p.currency||'ARS';$('probability').value=p.probability??stageProbability(p.status);$('lostReason').value=p.lost_reason||'';$('nextAction').value=p.next_action||'';$('nextFollowup').value=p.next_followup||'';$('needInterest').value=p.need_interest||'';$('notes').value=p.notes||'';$('prospectModalTitle').textContent='Editar prospecto';syncLostReasonField();showSimilar();openModal('prospectModal');
 }
 async function submitProspect(event){
   event.preventDefault();
   if(!ensureWriteAccess('crm.write'))return;
   const id=$('prospectId').value;
+  const existing=companyProspects().find(item=>item.id===id);
+  if((id&&!existing)||!$('businessName').value.trim())return notify('Revisá el negocio y la empresa activa.');
+  if($('status').value!==existing?.status&&(stageType($('status').value)==='won'||stageType(existing?.status)==='won'))
+    return notify('La etapa Cliente se gestiona desde la conversión de una propuesta aceptada.');
   const payload={
     organization_id:activeOrganizationId(),
     business_name:$('businessName').value.trim(),
@@ -1411,6 +1477,7 @@ async function submitProspect(event){
 }
 
 function openDetail(id){
+  if(!hasPermission('crm.view')||requiresPasswordChange())return;
   const p=data.prospects.find(x=>x.id===id);if(!p)return;
   $('detailTitle').textContent=p.business_name;
   $('detailSubtitle').textContent=(p.sector||'Sin rubro')+' · '+(p.city||'Sin localidad')+' · '+ownerName(p.owner_id);
@@ -1431,6 +1498,7 @@ function openDetail(id){
   $('detailBody').innerHTML=
     '<div class="quick-actions">'+
       (wa?'<a class="btn btn-primary" target="_blank" rel="noopener" href="'+wa+'" style="text-decoration:none"><i data-lucide="message-circle"></i>WhatsApp</a>':'')+
+      (hasPermission('communications.send')?'<button class="btn btn-secondary" data-mail-kind="prospect" data-mail-id="'+esc(id)+'"><i data-lucide="mail"></i>Correo</button>':'')+
       (hasPermission('crm.write')?'<button class="btn btn-secondary" data-action="interaction" data-prospect="'+id+'"><i data-lucide="history"></i>Interacción</button>'+
       '<button class="btn btn-secondary" data-action="meeting" data-prospect="'+id+'"><i data-lucide="calendar-plus"></i>Reunión</button>'+
       (hasPermission('tasks.write')?'<button class="btn btn-secondary" data-action="task" data-prospect="'+id+'"><i data-lucide="list-plus"></i>Tarea</button>':'')+
@@ -1514,7 +1582,9 @@ function openAction(type,prospectId=null){
   $('actionEyebrow').textContent=p?esc(p.business_name).toUpperCase():'SC CRM';
 
   if(type==='interaction'){
-    $('actionBody').innerHTML='<form class="action-form" id="actionForm"><label>Prospecto<select name="prospect_id" '+(p?'disabled':'')+'>'+prospectSelect(prospectId)+'</select></label><label>Tipo<select name="type">'+INTERACTION_TYPES.map(t=>'<option>'+t+'</option>').join('')+'</select></label><label>Resultado / nota<textarea name="result" rows="3" required></textarea></label><label>Fecha y hora<input name="happened_at" type="datetime-local" value="'+dayjs().format('YYYY-MM-DDTHH:mm')+'" required></label><label>Próximo paso<input name="next_step"></label><label>Próxima fecha<input name="next_date" type="date"></label><div class="form-actions"><button type="button" class="btn btn-secondary" data-close="actionModal">Cancelar</button><button class="btn btn-primary">Registrar</button></div></form>';
+    $('actionBody').innerHTML='<form class="action-form" id="actionForm"><label>Prospecto<select name="prospect_id" '+(p?'disabled':'')+'>'+prospectSelect(prospectId)+'</select></label><label>Tipo<select name="type">'+INTERACTION_TYPES.map(t=>'<option>'+t+'</option>').join('')+'</select></label><label>Resultado / nota<textarea name="result" maxlength="4000" rows="3" required></textarea></label><label>Fecha y hora<input name="happened_at" type="datetime-local" value="'+dayjs().format('YYYY-MM-DDTHH:mm')+'" required></label><label>Próximo paso<input name="next_step" maxlength="500"></label><label>Próxima fecha<input name="next_date" type="date"></label><label class="deal-finish full-field"><input type="checkbox" name="finish"> Dar por terminado el seguimiento actual</label><div class="form-actions"><button type="button" class="btn btn-secondary" data-close="actionModal">Cancelar</button><button class="btn btn-primary">Registrar</button></div></form>';
+    const fields=$('actionForm').elements;
+    fields.finish.onchange=()=>{fields.next_step.disabled=fields.next_date.disabled=fields.finish.checked};
     $('actionForm').onsubmit=e=>submitInteraction(e,prospectId);
   }
   if(type==='meeting'){
@@ -1756,18 +1826,37 @@ async function submitPayment(e,invoiceId,paymentId){
   }
 }
 async function submitInteraction(e,fixedId){
-  e.preventDefault();if(!ensureWriteAccess('crm.write'))return;const f=new FormData(e.target);const prospectId=fixedId||f.get('prospect_id');
-  const payload={organization_id:activeOrganizationId(),prospect_id:prospectId,user_id:currentProfile.id,type:f.get('type'),result:f.get('result'),next_step:f.get('next_step')||null,next_date:f.get('next_date')||null,happened_at:new Date(f.get('happened_at')).toISOString()};
-  if(mode==='supabase'){
-    const {error}=await supabase.from('interactions').insert(payload);if(error){notify(error.message);return}
-    if(payload.next_date) await supabase.from('prospects').update({next_followup:payload.next_date,next_action:payload.next_step||null}).eq('id',prospectId).eq('organization_id',activeOrganizationId());
-    await loadRemoteData();
-  }else{
-    data.interactions.unshift({id:uuid(),...payload,created_at:new Date().toISOString()});
-    if(payload.next_date){const p=data.prospects.find(x=>x.id===prospectId);p.next_followup=payload.next_date;p.next_action=payload.next_step}
-    saveDemo();
-  }
-  closeModal('actionModal');closeModal('detailModal');notify('Interacción registrada');
+  e.preventDefault();
+  if(!ensureWriteAccess('crm.write'))return;
+  const form=e.target,f=new FormData(form),prospectId=fixedId||f.get('prospect_id');
+  const p=companyProspects().find(item=>item.id===prospectId),org=activeOrganizationId();
+  if(!p||form.dataset.busy)return;
+  const finish=f.has('finish'),nextDate=f.get('next_date')||null,step=f.get('next_step')?.trim()||null;
+  const result=f.get('result')?.trim(),happened=new Date(f.get('happened_at'));
+  if(!result||!Number.isFinite(happened.getTime()))return notify('Revisá el resultado y la fecha.');
+  const channel=f.get('type');
+  form.dataset.busy='true';
+  try{
+    if(mode==='supabase'){
+      const {error}=await supabase.rpc('record_crm_activity',{org,lead:prospectId,channel,outcome:result,
+        occurred:happened.toISOString(),next_action_text:step,due:nextDate,finish});
+      if(error)return notify('No se pudo guardar la actividad. Revisá los datos y tus permisos.');
+      if(org!==activeOrganizationId())return;
+      await loadRemoteData();
+    }else{
+      data.interactions.unshift({id:uuid(),organization_id:org,prospect_id:p.id,user_id:currentProfile.id,
+        type:channel,result,next_step:step,next_date:nextDate,happened_at:happened.toISOString(),created_at:new Date().toISOString()});
+      if(finish||nextDate||step){
+        p.next_followup=finish?null:nextDate||p.next_followup;
+        p.next_action=finish?null:step||p.next_action;
+        p.updated_at=new Date().toISOString();
+      }
+      saveDemo();
+    }
+    if(form.isConnected&&org===activeOrganizationId()){
+      closeModal('actionModal');closeModal('detailModal');notify('Interacción registrada');
+    }
+  }finally{delete form.dataset.busy}
 }
 async function submitMeeting(e,fixedId){
   e.preventDefault();if(!ensureWriteAccess('crm.write'))return;const f=new FormData(e.target);const prospectId=fixedId||f.get('prospect_id');
@@ -2054,19 +2143,36 @@ function openLostReason(id,targetStatus='No interesado'){
   const prospect=data.prospects.find(item=>item.id===id);if(!prospect)return;
   $('actionEyebrow').textContent='CIERRE COMERCIAL';$('actionTitle').textContent='Cerrar oportunidad';
   $('actionBody').innerHTML='<form class="action-form" id="actionForm"><div class="form-hint full-field"><b>'+esc(prospect.business_name)+'</b><p>El motivo alimenta los reportes y ayuda a mejorar futuras propuestas.</p></div><label class="full-field">Motivo de cierre<textarea name="reason" rows="4" minlength="3" maxlength="1000" required placeholder="Ej.: presupuesto postergado, eligió otra alternativa o no es prioridad"></textarea></label><div class="form-actions"><button type="button" class="btn btn-secondary" data-close="actionModal">Cancelar</button><button class="btn btn-danger" type="submit"><i data-lucide="circle-x"></i>Cerrar oportunidad</button></div></form>';
-  $('actionForm').onsubmit=async event=>{event.preventDefault();const reason=new FormData(event.target).get('reason').trim();if(!reason)return;await updateProspectStatus(id,targetStatus,reason);closeModal('actionModal')};
+  $('actionForm').onsubmit=async event=>{
+    event.preventDefault();
+    const form=event.currentTarget,field=form.elements.reason,reason=field.value.trim();
+    if(reason.length<3){notify('Ingresá al menos tres caracteres.');field.focus();return}
+    const submit=form.querySelector('[type="submit"]');
+    if(submit.disabled)return;
+    submit.disabled=true;
+    try{
+      const saved=await updateProspectStatus(id,targetStatus,reason);
+      if(!form.isConnected)return;
+      if(saved)closeModal('actionModal');
+      else field.focus();
+    }finally{submit.disabled=false}
+  };
   openModal('actionModal');
 }
 async function updateProspectStatus(id,status,reason=null){
-  if(!ensureWriteAccess('crm.write')){await loadRemoteData();return}
+  const lead=companyProspects().find(p=>p.id===id),org=activeOrganizationId();
+  if(!ensureWriteAccess('crm.write')||!lead||stageType(lead.status)==='won'||stageType(status)==='won'||
+    !pipelineStages().some(s=>s.stage_key===status)){renderPipeline();return false}
   if(mode==='supabase'){
-    const patch={status};if(stageType(status)==='lost')patch.lost_reason=reason;
-    const {error}=await supabase.from('prospects').update(patch).eq('id',id).eq('organization_id',activeOrganizationId());if(error){notify(error.message);await loadRemoteData();return}
+    const patch={status,probability:stageProbability(status),lost_reason:stageType(status)==='lost'?reason:null};
+    const {error}=await supabase.from('prospects').update(patch).eq('id',id).eq('organization_id',org).eq('status',lead.status).select('id').single();
+    if(org!==activeOrganizationId())return false;
+    if(error){notify('No se pudo cambiar la etapa. Revisá si la oportunidad cambió.');await loadRemoteData();return false}
     await loadRemoteData();
   }else{
     const p=data.prospects.find(x=>x.id===id);if(p&&p.status!==status){const previous=p.status,now=new Date().toISOString();p.status=status;p.lost_reason=stageType(status)==='lost'?reason:null;p.probability=stageProbability(status);p.stage_entered_at=now;p.updated_at=now;data.prospectStageHistory.unshift({id:uuid(),organization_id:activeOrganizationId(),prospect_id:id,from_status:previous,to_status:status,reason:p.lost_reason,changed_by:currentProfile.id,changed_at:now})}saveDemo()
   }
-  notify('Etapa actualizada');
+  notify('Etapa actualizada');return true;
 }
 async function toggleTask(id){
   if(!ensureWriteAccess('tasks.write'))return;
@@ -2134,9 +2240,86 @@ function globalSearch(){
   if(!hasPermission('crm.view'))return;
   const v=$('globalSearch').value.trim();
   if(!v)return;
+  $('dealScope').dataset.scope='all';
+  for(const id of ['statusFilter','ownerFilter','sectorFilter'])$(id).value='';
   $('prospectSearch').value=v;setView('prospects');renderProspects();$('globalSearch').value='';
 }
+function chooseStage(id){
+  const p=companyProspects().find(row=>row.id===id);
+  if(!p||!ensureWriteAccess('crm.write')||stageType(p.status)==='won')return;
+  const options=pipelineStages().filter(s=>s.stage_type!=='won'&&s.stage_key!==p.status);
+  $('actionEyebrow').textContent=p.business_name;$('actionTitle').textContent='Mover oportunidad';
+  $('actionBody').innerHTML=`<form class="action-form" id="moveDealForm">
+    <label class="full-field">De ${esc(stageLabel(p.status))} a
+    <select name="stage" required><option value="">Elegí una etapa</option>${options.map(s=>`<option value="${esc(s.stage_key)}">${esc(s.label)}</option>`).join('')}</select></label>
+    <p class="full-field">Para pasar a Cliente, convertí una propuesta aceptada.</p>
+    <div class="form-actions"><button type="button" class="btn btn-secondary" data-close="actionModal">Cancelar</button><button type="submit" class="btn btn-primary">Continuar</button></div></form>`;
+  const form=$('moveDealForm');
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    const status=form.elements.stage.value;
+    if(!status||p.organization_id!==activeOrganizationId())return;
+    if(stageType(status)==='lost')return openLostReason(id,status);
+    const button=form.querySelector('[type=submit]');button.disabled=true;
+    try{if(await updateProspectStatus(id,status)&&form.isConnected)closeModal('actionModal')}
+    finally{button.disabled=false}
+  };
+  openModal('actionModal');form.elements.stage.focus();
+}
+function bindCommercial(){
+  for(const [id,render] of [['dealScope',renderProspects],['clientScope',renderClients]]){
+    $(id).onclick=event=>{
+      const target=event.target.closest('button[data-scope]');
+      if(target){$(id).dataset.scope=target.dataset.scope;render()}
+    };
+  }
+  $('followOwner').onchange=$('followDate').onchange=$('followSearch').oninput=renderFollowups;
+  $('followupGroups').onclick=event=>{
+    const id=event.target.closest('[data-next]')?.dataset.next;
+    const p=id&&companyProspects().find(item=>item.id===id);
+    if(!p||!ensureWriteAccess('crm.write'))return;
+    openAction('interaction',id);
+    const fields=$('actionForm')?.elements;
+    if(!fields?.next_date)return;
+    $('actionTitle').textContent=p.next_followup?'Reprogramar seguimiento':'Agendar seguimiento';
+    fields.type.value='Nota';fields.result.value=$('actionTitle').textContent;
+    fields.next_step.value=p.next_action||'';fields.next_date.required=true;fields.next_step.required=true;
+    fields.finish.closest('label').hidden=true;fields.next_date.focus();
+  };
+  $('pipelineModes').onclick=event=>{
+    const mode=event.target.closest('[data-layout]')?.dataset.layout;
+    if(mode){$('pipelineModes').dataset.mode=layout(mode);$('pipelineModes').dispatchEvent(new Event('change'));renderPipeline()}
+  };
+  $('morePipeline').onclick=()=>{
+    const extra=$('pipelineExtra');extra.hidden=!extra.hidden;
+    $('morePipeline').setAttribute('aria-expanded',String(!extra.hidden));
+  };
+  $('pipelineQuick').onclick=event=>{
+    const key=event.target.closest('[data-quick]')?.dataset.quick;
+    if(!key)return;
+    const owner=$('pipelineOwnerFilter'),date=$('pipelineFollowupFilter');
+    if(key==='all'){owner.value='';date.value=''}
+    else if(key==='mine')owner.value=owner.value===currentUser.id?'':currentUser.id;
+    else date.value=date.value===key?'':key;
+    date.dispatchEvent(new Event('change'));
+  };
+  $('pipelineView').addEventListener('click',event=>{
+    const move=event.target.closest('[data-move]');
+    if(move)return chooseStage(move.dataset.move);
+    const expand=event.target.closest('[data-expand-stage]');
+    if(expand){
+      const stage=expand.dataset.expandStage,limit=$('pipelineLimitFilter'),index=Number(limit.value);
+      limit.value='all';limit.dispatchEvent(new Event('change'));
+      $('kanban').querySelectorAll('[data-status="'+CSS.escape(stage)+'"] .deal-name')[index]?.focus();
+      return;
+    }
+    const card=event.target.closest('.lead-card');
+    if(card&&!event.target.closest('button'))openDetail(card.dataset.id);
+  });
+  for(const id of ['businessName','phone','email'])$(id).addEventListener('input',showSimilar);
+}
 function bindStaticEvents(){
+  bindCommercial();
   $('loginForm').addEventListener('submit',login);
   $('forgotPasswordBtn').addEventListener('click',requestPasswordRecovery);
   $('mfaChallengeForm').addEventListener('submit',verifyMfaChallenge);
