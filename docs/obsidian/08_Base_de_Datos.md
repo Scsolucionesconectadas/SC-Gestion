@@ -1,5 +1,11 @@
 # Base de Datos
 
+## 2026-12-14 - Abonos de clientes
+
+`20261214060000_service_contracts.sql` separa los abonos comerciales de los planes de la plataforma. `service_contracts` contiene cliente, responsable, proyecto opcional, precio, moneda, horas, vigencia, frecuencia y plazo de pago. La lectura requiere `billing.view` y las operaciones requieren además `billing.write`. Al dar de alta se verifica el acceso al cliente y, si corresponde, al proyecto.
+
+`prepare_service_period` bloquea la fila del abono, comprueba la fecha esperada, crea un borrador interno con su concepto y conserva un vínculo único en `service_periods`. La misma solicitud devuelve el mismo documento. Una segunda renovación espera la emisión de la primera. `issue_service_period` marca el comprobante como emitido y calcula el vencimiento en la fecha local de la organización. No registra pagos ni despacha correos. El último período acortado conserva el importe completo.
+
 ## 2026-12-14 - Tarifas y costos de proyectos
 
 `20261214053500_project_costs.sql` crea `project_hour_rates` con vigencia única por empresa, persona y moneda y `project_time_costs` con una valoración por parte. El propietario necesita lectura de proyectos y facturación, y para agregar tarifas requiere edición de facturación. Una tarifa corresponde a un integrante activo. Las tablas tienen RLS. La aplicación no puede modificar las valoraciones ni editar o borrar tarifas.

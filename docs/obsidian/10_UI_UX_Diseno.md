@@ -1,5 +1,9 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Administración y abonos
+
+Abonos y renovaciones está sobre Tesorería. El filtro distingue vigencia, pausa, renovación, revisión y finalización. El formulario adapta sus dos columnas a una en móvil y filtra proyectos por cliente. Ver abono muestra el período, importe, horas y comprobantes anteriores. Los borradores no ofrecen envío ni cobro. Después de emitirlos se usa el circuito habitual de cobranza.
+
 ## 2026-12-14 - Costos y margen en Proyectos
 
 En la ficha del proyecto el propietario autorizado despliega Costos y margen. Se consulta bajo demanda y se muestra el presupuesto, el costo de partes aprobados, gastos vigentes aunque estén pendientes de pago y el margen estimado. Se indica qué partes necesitan tarifa. El margen queda pendiente ante importes en otra moneda, horas aprobadas sin valorar o falta de presupuesto. El alta confirma la vigencia y advierte que alcanza a toda la empresa. En la demo se usan valores ficticios locales.

@@ -1,5 +1,9 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Abonos y renovaciones
+
+Se incorporaron `contracts.js`, `contracts.css`, la integración con Administración y la migración `service_contracts`. Pasaron las pruebas SQL de permisos, fechas e idempotencia y las dos pruebas Playwright de `contracts.spec.js`. Dos sesiones concurrentes sobre una copia aislada generaron un solo comprobante y un solo período. Probado el editor de 320 a 1440 px. Ver [[08_Base_de_Datos]] y [[10_UI_UX_Diseno]].
+
 ## 2026-12-14 - Tarifas históricas y margen del proyecto
 
 Se integró `project-costs.js` con `project-execution.js` y `app.css`. La migración `project_costs` valora cada parte aprobado una sola vez. Se añadieron pruebas de costos, facturación por moneda y visualización a 360 px. Pasaron `npm run lint`, 38 pruebas Playwright, ocho suites SQL en PostgreSQL 17 aislado y las tres pruebas del comparador. Se reprodujeron 40 migraciones locales sin la de pg_cron, extensión ausente en el contenedor. Las bases alojadas se consultaron solo en lectura. Quedan pendientes la comparación contra el costo planificado y la verificación de la migración en destino. Ver [[16_Plan_Operativo_SC]].

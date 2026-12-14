@@ -10,6 +10,7 @@ import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes } from './
 import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js';
 import { staffRows } from './people.js';
 import { renderTreasury } from './treasury.js';
+import { renderContracts, clearContracts } from './contracts.js';
 
 const cfg = window.SC_CONFIG || {};
 const initialAuthHash = new URLSearchParams(location.hash.replace(/^#/,''));
@@ -305,6 +306,7 @@ function endBoot(){
 }
 function showAuth(){
   endBoot();
+  clearContracts();
   $('expenseEditor').close();
   $('expenseEditor').replaceChildren();
   $('treasury').replaceChildren();
@@ -631,16 +633,19 @@ async function loadRemoteData(){
     hasPermission('communications.send')?supabase.from('email_templates').select('*').eq('organization_id',organizationId).eq('active',true).order('name'):Promise.resolve({data:[],error:null}),
     canViewFinance()?supabase.from('generated_documents').select('*').eq('organization_id',organizationId).order('created_at',{ascending:false}):Promise.resolve({data:[],error:null}),
     hasPermission('agents.run')?supabase.from('agent_definitions').select('*').eq('organization_id',organizationId).order('name'):Promise.resolve({data:[],error:null}),
-    canViewFinance()?loadBillingRows('operating_expenses',organizationId):Promise.resolve({data:[],error:null})
+    canViewFinance()?loadBillingRows('operating_expenses',organizationId):Promise.resolve({data:[],error:null}),
+    canViewFinance()?loadBillingRows('service_contracts',organizationId):Promise.resolve({data:[],error:null}),
+    canViewFinance()?loadBillingRows('service_periods',organizationId):Promise.resolve({data:[],error:null})
   ]);
   const names=['permissionCatalog','profiles','pipelineStages','prospects','prospectStageHistory','pipelineSavedViews','interactions','tasks','meetings','proposals','proposalSections','proposalItems','proposalVersions','clients','projects','documents','invoices','invoiceItems','payments','taskComments','taskWatchers','notifications','emailMessages','emailTemplates','generatedDocuments','agentDefinitions'];
-  names.push('expenses');
+  names.push('expenses','contracts','servicePeriods');
   let failed=Boolean(membersQuery.error||permissionDefaultsQuery.error);
   if(viewer!==currentUser?.id||organizationId!==activeOrganizationId()||mode!=='supabase')return;
   data.industry=membersQuery.data?.some(member=>member.user_id===viewer && member.active)
     ? profileQuery.data : null;
   failed=failed||Boolean(profileQuery.error);
   data.cashUnavailable=['invoices','payments','expenses'].some(name=>queries[names.indexOf(name)].error);
+  data.contractsUnavailable=['contracts','servicePeriods','invoices'].some(name=>queries[names.indexOf(name)].error);
   queries.forEach((q,i)=>{
     if(q.error){data[names[i]]=[];console.error(names[i],q.error);failed=true;return}
     data[names[i]]=q.data||[];
@@ -1189,19 +1194,21 @@ function invoiceAmounts(invoice){
 function invoiceActions(invoice){
   const actions = [];
   if(canManageFinance()) actions.push('<button class="mini-btn" data-invoice-pdf="'+invoice.id+'"><i data-lucide="file-down"></i>PDF</button>');
-  if(hasPermission('communications.send')) actions.push('<button class="mini-btn" data-invoice-email="'+invoice.id+'"><i data-lucide="send"></i>Enviar</button>');
+  if(hasPermission('communications.send')&&invoice.status!=='draft') actions.push('<button class="mini-btn" data-invoice-email="'+invoice.id+'"><i data-lucide="send"></i>Enviar</button>');
   if(canManageFinance() && invoice.balance > 0) actions.push('<button class="mini-btn" data-payment="'+invoice.id+'">Registrar pago</button>');
   return '<div class="row-actions">' + actions.join('') + '</div>';
 }
 
 function renderBilling(){
   if(!canViewFinance()){
+    clearContracts();
     for(const id of ['treasury','billingKpis','invoiceRows','mobileInvoices'])$(id).replaceChildren();
     $('expenseEditor').close();
     return;
   }
   const rows=invoiceBalances(data.invoices, data.payments).sort((a,b)=>(b.created_at||'').localeCompare(a.created_at||''));
   renderTreasury(window.SC_APP,canManageFinance(),rows);
+  renderContracts(window.SC_APP,canManageFinance());
   const issued=rows.filter(invoice=>invoice.collectible || invoice.status === 'paid');
   const paid=data.payments;
   const metrics=[
@@ -2010,6 +2017,9 @@ async function exportBackup(){
   if(canViewFinance()){
     if(data.cashUnavailable)return notify('Actualizá Tesorería antes de exportar el respaldo.');
     clean.expenses=data.expenses||[];
+    if(data.contractsUnavailable)return notify('Actualizá Abonos antes de exportar el respaldo.');
+    clean.contracts=data.contracts||[];
+    clean.servicePeriods=data.servicePeriods||[];
   }
   const blob=new Blob([JSON.stringify(clean,null,2)],{type:'application/json'}),a=document.createElement('a');
   a.href=URL.createObjectURL(blob);a.download='sc-gestion-'+(activeOrganization?.slug||'empresa')+'-'+isoDate()+'.json';a.click();URL.revokeObjectURL(a.href);

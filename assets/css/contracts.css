@@ -1,0 +1,35 @@
+.contracts{padding:clamp(14px,2vw,24px);min-width:0;overflow-wrap:anywhere}
+.contract-head,.contract-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.contract-head h2{margin:4px 0;font-size:clamp(18px,1.5vw,22px);letter-spacing:-.025em}
+.contracts p,.contract-list small,.contract-editor small{color:var(--muted);margin:0;line-height:1.5}
+.contract-actions select{font:inherit;padding:10px;max-width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
+.contract-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:16px;max-height:clamp(250px,46dvh,520px);overflow:auto}
+.contract-list article,.contract-empty,.contract-summary{background:var(--panel-2);padding:14px;border-radius:12px}
+.contract-list article{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr) minmax(0,1.25fr) auto;align-items:center;gap:12px;border:1px solid var(--line)}
+.contract-list small{display:block;margin-top:4px}
+.contract-list b{font-size:14px;font-variant-numeric:tabular-nums}
+.contract-list [data-state]{display:inline-block;border-radius:7px;padding:4px 8px;font-size:12px;font-weight:700;background:var(--panel)}
+.contract-list [data-state=due]{background:#ffefcf;color:#804607}
+.contract-list [data-state=review]{background:#deebff;color:#154388}
+.contract-list [data-state=future]{background:#d3f6ed;color:#125c47}
+.contract-editor{width:min(94vw,620px);overflow-wrap:anywhere}
+.contract-editor .staff-head h2{margin:0;font-size:20px;max-width:100%}
+.contract-editor h3{margin-bottom:0}
+.contract-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.contract-grid .wide{grid-column:1/-1}
+.contract-editor [data-assign]{display:flex;flex-wrap:wrap;align-items:end;gap:8px}
+.contract-editor [data-assign] label{flex:1;min-width:120px}
+.contract-summary{border-inline-start:3px solid var(--sc-blue)}
+.contract-summary p{margin:6px 0}
+@media(max-width:1050px){.contract-list article{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){
+  .contract-grid,.contract-list article{grid-template-columns:minmax(0,1fr)}
+  .contract-actions,.contract-actions>*{width:100%}
+  .contract-editor .btn{white-space:normal}
+}
+@media(prefers-reduced-motion:no-preference){
+  .contract-list article{transition:border-color .16s}
+  .contract-list article:focus-within,.contract-list article:hover{border-color:var(--sc-blue)}
+  .contract-editor[open]{animation:contract-appear .16s ease-out}
+  @keyframes contract-appear{from{opacity:0;transform:translateY(6px)}}
+}
