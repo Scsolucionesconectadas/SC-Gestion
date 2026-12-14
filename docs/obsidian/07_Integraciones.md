@@ -1,5 +1,9 @@
 # Integraciones
 
+## Fotos de empleados · 2026-12-14
+
+Supabase Storage usa el contenedor privado `staff-portraits` y el cliente autenticado del ERP. El navegador prepara una miniatura JPEG cuadrada de hasta 320 píxeles. Las rutas se agrupan por empresa y los enlaces firmados duran 30 minutos. Se usa una nueva ruta al reemplazar la imagen. La eliminación se intenta una vez guardado el cambio de ficha. Si falla, verificar objetos sin referencia en un entorno autorizado. La foto del perfil de usuario sigue en `profile-avatars`. No se requieren secretos nuevos en el frontend.
+
 ## Supabase
 
 - Auth: login por email interno derivado del nombre de usuario.

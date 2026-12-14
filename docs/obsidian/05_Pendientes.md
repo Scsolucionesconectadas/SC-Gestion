@@ -4,14 +4,15 @@
 
 - [ ] [[17_SaaS_por_rubros]] Probar el piloto con dos empresas en staging, sesiones reales y roles delegados. Comprobar la publicación de Realtime, el respaldo y la restauración.
 - [ ] Preparar registro por invitación, aislamiento de perfiles, límites de uso y facturación SaaS. Validar acceso por plan para los módulos previos del ERP. Revisar por separado la asignación privada de operadores antes de administrar cuentas ajenas.
-- [ ] Validar el organigrama con responsables reales elegidos por SC. Evaluar catálogo de puestos reutilizables y cambios de área con historial. Las fichas iniciales se cargan manualmente.
+- [ ] Validar el organigrama con responsables elegidos por SC. Probar fotos privadas, permisos y baja de cuentas con dos empresas en staging. Añadir historial laboral de cambios de puesto y área. Probar copia y restauración independiente de fotos y legajos.
+- [ ] Validar las cinco migraciones locales y la designación manual de operador en staging antes de publicar. Acordar la transferencia de propiedad y el acceso del operador después del alta de cada cliente.
 - [ ] Mantener el lector de fichas en pruebas con datos ficticios. Antes de incluir historias clínicas, evaluar accesos por profesional y paciente, auditoría, versiones, documentación y protección de originales.
 - [ ] Agregar reprogramación, ausencias, disponibilidad combinada de sala y profesional y gestión de recursos con identificadores estables. Evaluar privacidad y requisitos locales para el sector salud antes de incluir datos reales.
 - [ ] Agregar compras, caja y devoluciones, lotes con alertas de vencimiento, ajustes y ventas multilínea. Paginar la interfaz y filtrar en servidor antes de usar historiales grandes.
 
 - [ ] Completar la configuración del correo de [[16_Plan_Operativo_SC]] y ejecutar una recuperación real autorizada con una cuenta de prueba.
 - [ ] Validar en staging la conversión con una sesión real, el respaldo y un proyecto histórico. La implementación local de hitos y horas pasó la regresión en Edge y PostgreSQL.
-- [ ] Definir quién aprueba los partes y cómo se corrigen antes de calcular costos por hora y margen. Luego abordar abonos y mesa de ayuda.
+- [ ] Confirmar con SC la aprobación de horas propias por propietarios. Implementar tarifas históricas por persona y moneda aplicadas a partes aprobados, margen, abonos y mesa de ayuda.
 
 - [ ] Confirmar que `areyes` reemplazó su contraseña temporal por una clave fuerte y única.
 - [ ] Probar RLS con dos empresas y al menos un usuario por empresa.
@@ -42,6 +43,8 @@
 - [ ] IA: límites por rol, aprobación humana por agente, consumo visible y políticas de herramientas por empresa.
 
 ## Resueltos
+
+- [x] En local, administración central de altas y cupos, catálogos laborales, fotos y cuentas vinculadas, legajos, licencias, revisión de partes y Tesorería con vencimientos a 90 días - 2026-12-14.
 
 - [x] Restauración del módulo y pestaña al recargar, directorio de empleados y jerarquía por empresa, alta guiada y espacios de prueba separados - 2026-12-14.
 

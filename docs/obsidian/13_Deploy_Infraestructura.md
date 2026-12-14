@@ -1,5 +1,11 @@
 # Deploy e Infraestructura
 
+## 2026-12-14 - Lote local pendiente de staging
+
+Las cinco migraciones descritas en [[08_Base_de_Datos]] se prueban en orden antes del frontend. Comprobar copia recuperable, permisos de Storage, operador designado en entorno de ensayo, altas por ambas rutas y dos usuarios de empresas distintas. El alta quedará bloqueada si falta autorizar el operador. Probar la renovación de enlaces de fotos, la concurrencia de cupos y Realtime con el servicio real.
+
+El lote no incluye cambios en GitHub Pages, DNS o Cloudflare. Publicar solo los recursos del ERP una vez aprobada la promoción. Excluir experimentos clínicos locales, scripts de administración y respaldos. Si falla la interfaz, recuperar la versión estática anterior conservando las políticas de acceso y las tablas. Validar por separado cualquier reversión de datos o de permisos.
+
 ## 2026-12-14 - Directorio y administración
 
 Se aplicaron `sc_platform_plans` y `employee_directory` en Supabase antes de publicar el frontend. Se comprobaron RLS, denegación anónima, ausencia de DELETE para usuarios y protección de la columna de plan. No se activaron permisos globales. La interfaz de SC Admin para el propietario muestra su propia empresa cuando no hay una asignación transversal.

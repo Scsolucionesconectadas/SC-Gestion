@@ -1,5 +1,23 @@
 # Decisiones Técnicas
 
+## 2026-12-14 - Administración central y fichas laborales por empresa
+
+**Decisión**
+Un operador designado que mantiene su rol de propietario en SC abre empresas. El creador queda como propietario de la nueva cuenta. Los propietarios y administradores locales con lectura y edición de empleados gestionan sus propios catálogos. El cargo y el puesto se separan de los permisos. Una ficha admite una cuenta activa y una foto independiente. La foto del usuario es el respaldo visual.
+
+**Motivo**
+SC necesita operar su empresa y gestionar las altas del servicio. Un empleado puede trabajar sin ingresar al ERP. Las bajas del catálogo deben conservar las asignaciones históricas.
+
+**Impacto**
+El alta queda bloqueada hasta designar operador. Un propietario puede revisar su propio parte para permitir equipos de una persona. Los demás editores de proyectos solo revisan partes ajenos. Ninguna decisión envía dinero o genera facturación automática.
+
+**Alternativas consideradas**
+- Autorizar el alta por nombre de empresa o propietario local daría control entre empresas.
+- Compartir la foto como único atributo del usuario impediría gestionar fichas de personal sin acceso.
+
+**Archivos relacionados**
+- `assets/js/platform.js`, `assets/js/employees.js`, `assets/js/employee-photos.js`, `assets/js/people.js`, `assets/js/project-execution.js` y migraciones del 14 de diciembre desde `043000`.
+
 ## 2026-12-14 - Separar relación laboral, acceso y administración de plataforma
 
 **Decisión**

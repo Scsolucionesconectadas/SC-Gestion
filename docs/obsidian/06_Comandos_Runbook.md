@@ -1,5 +1,13 @@
 # Comandos y Runbook
 
+## 2026-12-14 - Pruebas del lote de personal y gestión interna
+
+1. Ejecutar `npm run lint` y `node --check` sobre `assets/js/people.js`, `assets/js/employee-photos.js`, `assets/js/employees.js`, `assets/js/platform.js` y `assets/js/treasury.js`. Ejecutar `npm run test:e2e -- --workers=2` con Edge instalado.
+2. En PostgreSQL 17 descartable con esquemas auxiliares, roles de Supabase y migraciones, ejecutar `psql -X -v ON_ERROR_STOP=1 -f tests/sql/people.sql`. Repetir para `sc-control.sql`, `employees-platform.sql`, `treasury.sql`, `project-execution.sql` e `industries.sql`. Estas pruebas crean usuarios ficticios y revierten la transacción. El ensayo local excluye la programación de notificaciones por cron.
+3. Desde el servidor local, abrir `/?sandbox=wine&view=settings&tab=staff`. Agregar cargo y puesto. En `/?sandbox=wine&view=employees` vincular una ficha a una cuenta libre, cargar una foto ficticia y comprobar el organigrama. Archivar una opción y comprobar que se conserva en la ficha y no se ofrece en nuevas altas. Confirmar independencia de `?sandbox=practice`.
+4. En la demo general, registrar un parte en Proyectos, devolverlo con motivo, corregirlo y aprobarlo. Revisar el historial y el total. En Administración, registrar un gasto interno, filtrar moneda y proyecto y verificar el cambio al marcar pago. El neto proyectado excluye vencidos y registros sin fecha.
+5. El alta de operador requiere autorización independiente. Solo en el entorno aprobado y con los dos UUID confirmados, un administrador puede ejecutar `psql -X -v ON_ERROR_STOP=1 -v sc_id=UUID_EMPRESA_SC -v operator_id=UUID_PROPIETARIO -f scripts/sql/authorize-sc-operator.sql`. Verificar que el operador ve SC Admin y que el propietario de otro espacio carece de ese acceso.
+
 ## 2026-12-14 - Verificar sesión y organigrama
 
 - Ejecutar `npm run lint`, `node --check assets/js/employees.js`, `node --check assets/js/platform.js` y `npm run test:e2e -- --workers=2`.

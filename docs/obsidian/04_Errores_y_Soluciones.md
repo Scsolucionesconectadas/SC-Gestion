@@ -1,5 +1,22 @@
 # Errores y Soluciones
 
+## 2026-12-14 - Alta de empresas fuera de SC
+
+**Síntoma**
+La acción de crear empresas podía quedar disponible para propietarios de otros espacios.
+
+**Causa**
+El flujo anterior mezclaba la propiedad de una organización con la autorización para operar la plataforma.
+
+**Solución aplicada**
+El alta normal y la guiada pasan por la comprobación de operador de SC. La interfaz consulta el resultado del servidor. El cambio está validado localmente y pendiente de publicación.
+
+**Cómo evitarlo**
+Probar las dos vías de alta, la actualización directa, la suspensión, la revocación y la reactivación de usuarios con cupo.
+
+**Archivos relacionados**
+`20261214043000_sc_central_governance.sql` y `tests/sql/sc-control.sql`.
+
 ## 2026-12-14 - Pantalla de ingreso intermitente y regreso a Inicio
 
 **Síntoma**

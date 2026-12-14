@@ -6,6 +6,8 @@ SC Gestión es el portal interno multiempresa de Soluciones Conectadas. Centrali
 
 ## Estado actual
 
+**14 de diciembre de 2026, versión local en revisión**. SC Admin controla altas, planes, cupos y suspensiones. La designación de operador es manual. Recursos Humanos incluye vínculo con usuarios, fotos privadas, catálogo, legajos, asistencia y licencias. Proyectos permite revisar partes. Tesorería suma gastos y una proyección de 90 días. Hay cinco migraciones locales pendientes de aplicar en un entorno de pruebas. Consultar [[06_Comandos_Runbook]], [[13_Deploy_Infraestructura]] y [[17_SaaS_por_rubros]]. El recuperador de contraseña queda pospuesto.
+
 Soluciones Conectadas utiliza SC Gestión para su operación comercial y de servicios. Reservar empresas diferentes para demostraciones. El 13 de diciembre se actualizaron las migraciones de cobros, recuperación, ejecución y rubros en Supabase. Ver [[13_Deploy_Infraestructura]] para el estado de la publicación y los servicios pendientes.
 
 El ERP incluye [[17_SaaS_por_rubros]] con 42 perfiles combinables, agenda, órdenes, inventario y ventas internas. Los cuatro módulos empiezan apagados. Desde Configuración → Rubros y módulos el propietario revisa los cambios por empresa. Las pruebas de consultorio, estética y vinoteca usan espacios locales separados.

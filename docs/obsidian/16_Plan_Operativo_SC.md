@@ -1,5 +1,7 @@
 # Plan operativo de SC Gestión
 
+Actualización local del 14 de diciembre de 2026. Ya se pueden revisar, devolver, corregir y aprobar horas, registrar gastos por proveedor y consultar el flujo realizado y los saldos a 90 días. Las tarifas históricas y el margen quedan pendientes. El ensayo con cuentas reales y la recuperación de contraseña se retoman por separado.
+
 Revisión del 1 de diciembre de 2026. El punto de partida es el recorrido ya disponible en el ERP: oportunidad, presupuesto versionado, aceptación y conversión asistida en cliente, proyecto y tareas. La facturación de este plan es interna y no fiscal.
 
 | Orden y estado | Entrega | Trabajo y criterio de aceptación |

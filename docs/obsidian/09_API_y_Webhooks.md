@@ -1,5 +1,11 @@
 # API y Webhooks
 
+## 2026-12-14 - Operaciones con sesión de empresa
+
+- `sc_accounts()` entrega al operador designado el inventario de empresas, módulos, usuarios, cupos y revisiones. `sc_change_subscription(target, seat_limit, next_review, new_status, expected_revision)` rechaza cambios sobre la propia SC, estados archivados, cupos insuficientes y versiones desactualizadas.
+- `review_project_time(company, entry_id, expected_revision, decision, reason, corrected_hours, corrected_date, corrected_note)` acepta `approve`, `return` con motivo o `resubmit` del autor. La versión es la longitud del historial. Ante conflicto se vuelve a leer antes de decidir. El servidor asigna fecha y actor.
+- Las operaciones de empleados, legajos, catálogo y gastos respetan permisos por organización. Las fichas y el catálogo usan revisión para evitar sobrescrituras. Las fotos se suben con nombre aleatorio y sin reemplazar objetos existentes. Ver [[07_Integraciones]] y [[08_Base_de_Datos]].
+
 ## 2026-12-14 - Empresa, plan y empleados
 
 - `create_guided_organization(new_name,new_slug,new_currency,activity,features)` devuelve el UUID tras crear empresa, membresía y perfil inicial en una transacción.

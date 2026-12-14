@@ -1,5 +1,23 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Estructura laboral, administración de SC, partes y caja
+
+**Cambios realizados**
+- Se separó el operador de SC del propietario de cada cliente y se agregaron controles de cupos, revisión y suspensión.
+- Se incorporó la pestaña Empleados, la asignación de cuentas existentes, fotos privadas, puestos, cargos, sucursales, centros de costos, legajos, licencias y asistencias.
+- Se agregó revisión de partes con corrección e historial, gastos internos por proveedor y proyección de cobros y pagos a 90 días por proyecto y moneda.
+
+**Archivos modificados**
+- `index.html`, estilos de la aplicación, empleados, plataforma y tesorería. Módulos de `assets/js` para la aplicación, espacio de trabajo, empleados, fotos, personal, plataforma, ejecución de proyectos y tesorería.
+- Cinco migraciones de `supabase/migrations` desde `20261214043000` hasta `20261214050500`, `scripts/sql/authorize-sc-operator.sql` y pruebas en `tests` y `tests/sql`. Consultar [[08_Base_de_Datos]].
+
+**Validaciones realizadas**
+- Lint, validación HTML, comprobaciones de sintaxis JS y recorrido de escritorio y móvil en Edge. Pasaron las 34 pruebas con Playwright, incluidas las de permisos y cliente de fotos simulado. El selector de la prueba de proveedor se acotó a la lista de gastos tras agregar otro encabezado de proyección.
+- Reproducción del esquema en PostgreSQL 17 descartable sin cron. Seis suites SQL, prueba de alta controlada del operador y prueba adicional con objetos ficticios para comprobar aislamiento, protección de la foto en uso y eliminación tras desvincularla.
+
+**Pendientes detectados**
+- Validación de las cinco migraciones en staging, Storage real, restauración de copias y designación del operador autorizada por SC. Se postergó la recuperación de contraseña. No se modificaron credenciales, servicios remotos ni datos de producción en este lote.
+
 ## 2026-12-14 - Sesión, organigrama y espacios de empresa
 
 **Cambios realizados**

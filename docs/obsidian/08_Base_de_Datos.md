@@ -1,5 +1,13 @@
 # Base de Datos
 
+## 2026-12-14 - Cambios locales para administración y personal
+
+- `20261214043000_sc_central_governance.sql` crea `private.sc_subscriptions` y `private.sc_events`. Un bloqueo por suscripción serializa el control de cupos y las reactivaciones. La revisión tiene fecha informativa.
+- `20261214043500_people_operations.sql` añade `staff_catalog`, `staff_files` y `staff_days`. Un índice único limita la vinculación de cada usuario a una ficha por empresa, incluso archivada. Desvincular para reutilizar la cuenta. Se verifican pertenencia, tipos de catálogo y relaciones compuestas. Legajos por permiso específico. Los intervalos de asistencia o ausencia no rechazados no se superponen.
+- `20261214044500_operating_expenses.sql` crea `operating_expenses`. El vínculo opcional con el proyecto se limita a la empresa. Solo se puede pagar o anular un pendiente. Se guarda quién resolvió el movimiento y cuándo.
+- `20261214045500_project_time_reviews.sql` incorpora `review_state` y `review_history`. Los partes anteriores comienzan pendientes. El servidor bloquea la fila y valida la revisión antes de escribir, registra el autor y conserva los datos anteriores en cada corrección.
+- `20261214050500_employee_positions_photos.sql` agrega cargo, puesto y ruta de foto. Las políticas de catálogo exigen propietario o administrador con lectura y escritura de empleados. Se puede editar o archivar sin eliminar referencias. Storage protege lectura, alta y eliminación de fotos por empresa. La exportación general del propietario incluye catálogo y fichas. Los archivos privados de Storage, los contratos y las asistencias requieren respaldo separado.
+
 ## 2026-12-14 - Directorio y planes
 
 `20261214015500_employee_directory.sql` añade `employees` con clave compuesta por organización e ID para el responsable. RLS requiere `employees.view` y también `employees.write` para modificar. El propietario tiene acceso por la regla de la empresa. Los demás necesitan permisos delegados. No se concede DELETE. El archivo conserva la ficha y elimina su vínculo superior. El trigger serializa cambios de jerarquía por empresa, impide ciclos y rechaza archivar responsables con equipo. La interfaz comprueba la revisión en cada actualización. El respaldo del propietario incluye las fichas.

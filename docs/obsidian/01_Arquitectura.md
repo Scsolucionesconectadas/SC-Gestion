@@ -1,5 +1,11 @@
 # Arquitectura
 
+## 2026-12-14 - Separación de empresa, equipo y operación
+
+- `platform.js` obtiene las cuentas desde `sc_accounts`. La organización de origen del operador se valida en PostgreSQL. El nombre comercial, el rol local o el enlace de la vista por sí solos no habilitan SC Admin.
+- `employees.js` presenta el directorio y el organigrama. `people.js` gestiona el catálogo desde Configuración y solicita el legajo solo al abrirlo. `employee-photos.js` prepara miniaturas y usa Storage privado. El vínculo con el usuario es opcional y las credenciales y permisos se administran por separado.
+- `project-execution.js` registra y revisa partes mediante una transición por versión. `treasury.js` reutiliza los saldos de Administración y calcula cobros, egresos y vencimientos de la empresa en centavos por moneda. Los espacios de demostración guardan datos ficticios por rubro en el navegador.
+
 ## Sesión, empleados y empresas
 
 `app.js` comprueba sesión, segundo factor y membresía antes de revelar la vista solicitada. `workspace.js` conserva la pestaña de configuración. Al cambiar de empresa se reconstruye el espacio. `employees.js` carga fichas por organización al entrar al módulo y arma el árbol por responsable directo. Descarta resultados tardíos al navegar o salir.

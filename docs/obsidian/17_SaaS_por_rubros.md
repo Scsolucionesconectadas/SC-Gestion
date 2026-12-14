@@ -4,6 +4,10 @@ Plan del 13 de diciembre de 2026. Complementa [[16_Plan_Operativo_SC]] y [[05_Pe
 
 ## Estado del piloto
 
+Lote local del 14 de diciembre. Se avanzó en las etapas 1, 2, 7 y 11 con revisión de partes, alta exclusiva de operadores designados, límites de integrantes, revisión manual de cuentas, gastos y proyección de vencimientos. La suscripción al SaaS todavía no procesa pagos. El próximo paso es ensayar altas y bajas con dos empresas y completar costos históricos.
+
+En todos los rubros se comparte el directorio. Cada empresa administra su estructura desde Configuración → Empleados. Los espacios ficticios de consultorio, estética y vinoteca incluyen ejemplos de puestos y cargos. Cada ficha puede existir sin acceso al ERP, tener su propia foto y vincularse a una cuenta de su empresa. Ver [[10_UI_UX_Diseno]] y [[06_Comandos_Runbook]].
+
 El 14 de diciembre se incorporó el alta guiada de empresas con actividad y módulos sugeridos. Los planes Piloto, Base, Servicios, Comercio e Integral limitan los cuatro complementos por empresa. El alta no activa cobros. SC utiliza el CRM de su propia organización. Las pruebas por rubro se abren como espacios independientes en el navegador.
 
 Recursos humanos es transversal. Una ficha representa una función en la empresa, con área, puesto, descripción y dependencia jerárquica. La estructura se calcula automáticamente sin inferir relaciones a partir de los permisos. Referencia funcional en [Empleados de Odoo 20](https://www.odoo.com/documentation/20.0/es_419/applications/hr/employees/new_employee.html).
@@ -38,6 +42,8 @@ El piloto cubre parte de las etapas 3, 4, 5, 8, 9 y 10. Ofrece 42 plantillas que
 | 15 | Operación de SC | Medir activación, retención, ingreso recurrente, cancelación y costo de atención por cuenta. Simular crecimiento, fallos y recuperación. |
 
 ## Secuencia de pilotos
+
+Para cada módulo del plan, revisar el recorrido equivalente en la documentación de Odoo 20 y adaptar los conceptos a las empresas de SC. Probar alta, edición, búsqueda, baja o archivo, historial, permisos por empresa, estados finales, campos obligatorios y uso en celular. Registrar las diferencias de alcance y las pruebas pendientes antes de habilitar el módulo para un rubro real.
 
 1. SC y servicios profesionales. Del presupuesto aceptado a la entrega y al saldo.
 2. Centros de estética con tienda. Reservar cabina, evitar superposiciones, finalizar el turno, registrar venta y comprobar existencias.

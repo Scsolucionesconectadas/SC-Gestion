@@ -1,5 +1,11 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Directorio, catálogos y estados
+
+- Referencia de [Empleados de Odoo 20](https://www.odoo.com/documentation/20.0/applications/hr/employees/new_employee.html). La ficha de SC distingue puesto, cargo interno, título visible, cuenta y permisos. El puesto propone funciones. Los filtros combinan área, puesto, cargo, sucursal, centro de costos y búsqueda. El editor tiene dos columnas en escritorio, una en móvil y acciones visibles al desplazarse.
+- Configuración → Empleados permite editar, archivar y reactivar opciones. Las listas distinguen los valores archivados. La foto propia prevalece sobre el avatar vinculado y las iniciales. Se muestra vista previa y mensajes de error de imagen.
+- Los partes muestran el estado en texto, las horas por estado y un historial. Tesorería agrupa por proyecto o proveedor. El mes se aplica al flujo realizado y la proyección parte de hoy. Los pendientes se muestran aunque sean de otro mes. Los botones, selectores y diálogos usan controles nativos y CSS del ERP.
+
 ## 2026-12-14 - Sesión y recursos humanos
 
 Durante la restauración se presenta un estado de carga accesible con opción de reintento. No se muestra el formulario hasta confirmar que hace falta. Se conserva el módulo y la pestaña permitida.
