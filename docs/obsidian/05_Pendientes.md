@@ -16,7 +16,8 @@
 - [ ] Administración. Vincular créditos de clientes a comprobantes específicos y definir cómo autorizar los excedentes de soporte. Los créditos ya reducen el emitido neto. La imputación a una deuda y el cobro de horas extra quedan pendientes.
 - [ ] Verificar permisos de tienda y portal, sesiones concurrentes, cambios de plan y exportación de archivos en dos empresas de ensayo. Revisar los parámetros pendientes y los rediseños de las 26 fichas de [[19_Navegacion_y_modulos]].
 - [ ] Bloque 13. Validar la RPC desde PostgREST con dos empresas de ensayo, dos sesiones y perfiles distintos. Medir el tiempo de respuesta con volumen, definir retención de eventos y verificar revocación, cambios concurrentes y límites antes de publicar.
-- [ ] Bloque 14. Ejecutar pilotos completos por rubro según [[20_Plan_Maestro_SC]]. Evaluar el asistente conversacional cuando exista una integración oficial habilitada. Mantener datos clínicos y acciones externas fuera de Ayuda.
+- [ ] Bloque 14. Repetir los pilotos de [[19_Navegacion_y_modulos]] con operadores de prueba, dos empresas y dos sesiones en ensayo. Medir tiempos reales, probar revocación remota y definir si los comprobantes necesitan vinculación persistente por turno u orden. Probar repuestos, costos y aprobación del cliente en taller.
+- [ ] Evaluar el asistente conversacional cuando exista una integración oficial habilitada. Mantener datos clínicos y acciones externas fuera de Ayuda.
 
 - [ ] [[17_SaaS_por_rubros]] Probar el piloto con dos empresas en staging, sesiones reales y roles delegados. Comprobar la publicación de Realtime, el respaldo y la restauración.
 - [ ] Bloque 12.2. Probar entrega y recepción reales con destinatarios de ensayo autorizados, segundo factor y revocación con dos sesiones. Confirmar el vencimiento y la sustitución del enlace de cliente. Comprobar que una cuenta externa nunca figura en Equipo. Validar roles y límites del plan.
@@ -62,6 +63,7 @@
 
 ## Resueltos
 
+- [x] 2026-12-14. Siete circuitos locales por rubro, guías por empresa de prueba y preparación de comprobantes desde Proyectos y Operación. Ver [[20_Plan_Maestro_SC]].
 - [x] 2026-12-14. Bloque 13 en local. Consultas paginadas, registro de actividad, comparación de períodos y reglas de presentación con simulación. Ver [[09_API_y_Webhooks]] y [[10_UI_UX_Diseno]].
 - [x] 2026-12-14. Tienda de gestión por empresa, dependencias, excepciones de SC Admin y pruebas de pausa, reactivación, exportación y conversión.
 - [x] 2026-12-14. Inicio personalizable y sincronización de favoritos. Organigrama con dirección compartida e intención de acceso sin credenciales.

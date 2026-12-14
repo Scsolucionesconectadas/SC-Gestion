@@ -1,5 +1,11 @@
 # Arquitectura
 
+## 2026-12-14 - Bloque 14
+
+El catálogo `sandboxes` de `assets/js/platform.js` identifica el espacio de prueba y su guía. `app.js` valida la clave antes de iniciar la simulación. Cada recorrido usa su propio sufijo de almacenamiento, empresa ficticia y catálogo laboral. Se conservan los identificadores anteriores, incluido `practice` para oftalmología. Los nuevos son `medical`, `cosmetics` y `workshops`.
+
+Los accesos desde Operación y Proyectos llaman a `prepareInvoice`. Se reutilizan el formulario de Administración y el guardado existente. La empresa, el cliente, el permiso y el proyecto se verifican al preparar y al guardar. La interfaz conectada conserva las políticas del servidor como límite de acceso.
+
 ## 2026-12-14 - Bloque 13
 
 `context-help.js` gestiona la sesión del panel de Ayuda y del informe. `insights.js` muestra resultados, historial y reglas. `insight-data.js` limita las claves según la empresa, el módulo y el permiso. En modo conectado delega el cálculo en `company_insight`. Se cancela la consulta al cerrar, cambiar de vista o sincronizar y se comprueba de nuevo el contexto antes de dibujar. Una respuesta inválida muestra un error. Solo las empresas de prueba calculan sobre colecciones locales y guardan metadatos en el navegador.

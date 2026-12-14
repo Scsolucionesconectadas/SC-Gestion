@@ -106,6 +106,8 @@ function jobRows(app,key,jobs){
         <p>${esc([row.blocked?'':clients.get(row.client_id)||'Ficha no disponible',row.professional,row.resource].filter(Boolean).join(' · '))}</p>
         ${approval?`<p class="job-review">${approval}${row.decided_at?' · '+esc(app.format.fmtDateTime(row.decided_at)):''}</p>`:''}
         <b>${esc(app.format.fmtDateTime(row.starts_at))} · ${Number(row.minutes)} min</b>
+        ${row.status==='done'&&!blocked&&!row.missed&&app.canPrepareInvoice(row.client_id)?
+          '<div class="ops-actions"><button type="button" class="btn btn-secondary" data-job-invoice>Preparar comprobante</button></div>':''}
         ${next&&allowed(app,key,'write')?`<div class="ops-actions">
           ${!blocked?`<button type="button" class="btn btn-secondary" data-step="${reception?'arrived':next}">${nextText}</button>`:''}
           ${key==='agenda'&&!row.blocked&&row.status!=='arrived'?`<button type="button" class="btn btn-secondary" data-reschedule="${esc(row.id)}">Reprogramar</button>`:''}
@@ -359,6 +361,12 @@ export async function renderOperations(app,force=false,feedback='',filters){
     }
     if(key==='stock'&&data.items.length)mountDepots(app,body,data,save,write);
     body.onclick=event=>{
+      const invoice=event.target.closest('[data-job-invoice]');
+      if(invoice&&current()){
+        const job=data.jobs.find(row=>row.id===invoice.closest('[data-job]').dataset.job);
+        if(job?.organization_id===org&&job.status==='done'&&!job.blocked&&!job.missed)app.prepareInvoice(job.client_id);
+        return;
+      }
       const reorder=event.target.closest('[data-reorder]');
       if(reorder&&current())return app.setView('purchases',{item:reorder.dataset.reorder});
       const button=event.target.closest('[data-step]');

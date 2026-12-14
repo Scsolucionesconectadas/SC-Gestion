@@ -1,5 +1,23 @@
 # SC Gestión por rubro
 
+## 2026-12-14 - Bloque 14
+
+Las rutas de ensayo están bajo `/?sandbox=CLAVE`. Cada empresa se inicializa con datos ficticios independientes. Los enlaces existentes siguen siendo válidos.
+
+| Clave | Perfil inicial | Circuito |
+| --- | --- | --- |
+| `services` | Software y servicios | Gestión comercial de SC hasta el cobro |
+| `beauty` | Estética con tienda | Agenda e inventario con caja |
+| `cosmetics` | Venta de cosméticos | Presentación y lote, compras y venta |
+| `wine` | Vinoteca | Bodega, cepa y añada, compras y reposición |
+| `workshops` | Taller | Orden, seguimiento, entrega y cobro |
+| `medical` | Consultorio general | Recepción y cobro administrativo |
+| `practice` | Oftalmología con consultorio | Estudio y control posterior |
+
+El consultorio general y oftalmología arrancan con Compras desactivada. Los ejercicios sanitarios usan exclusivamente datos ficticios de agenda. La guía describe el perfil inicial. Las preferencias guardadas de un espacio existente se mantienen.
+
+Como referencia de proceso se contrastaron [anticipos de ventas](https://www.odoo.com/documentation/19.0/applications/sales/sales/invoicing/down_payment.html), [caja](https://www.odoo.com/documentation/19.0/applications/sales/point_of_sale/use.html) y [órdenes de reparación](https://www.odoo.com/documentation/master/applications/inventory_and_mrp/repairs/repair_orders.html). Se usaron las páginas oficiales disponibles de Odoo 19 y master porque las rutas solicitadas de 20.0 no se pudieron consultar. No existe una integración nueva con Odoo.
+
 ## 2026-12-14 - Catálogo de gestión
 
 El orden de desarrollo se mantiene en [[20_Plan_Maestro_SC]]. El catálogo agrega once opciones de gestión a las seis operativas y mantiene Clientes compartido. Las nuevas altas guiadas para actividades especializadas y las pruebas empiezan con una selección reducida. En una empresa existente el propietario revisa las sugerencias antes de aplicar. SC puede retirar del plan una opción de gestión pausada y volver a ofrecerla sin activarla. Mantener los ensayos de dos empresas, los límites de comercialización y la contratación como pendientes.

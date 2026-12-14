@@ -1,5 +1,27 @@
 # Errores y Soluciones
 
+## 2026-12-14 - Bloque 14
+
+**Síntoma**
+
+En la empresa de servicios, el informe de siete días devolvía cero propuestas enviadas después de marcar una como enviada en el editor.
+
+**Causa**
+
+`saveDemoProposal` reconstruía el encabezado sin `sent_at`. El filtro por fecha excluía ese registro.
+
+**Solución aplicada**
+
+La simulación local asigna la fecha al primer envío y la conserva al editar el mismo documento. Una versión nueva recibe su propia fecha. Los documentos antiguos sin fecha no se completan con fechas inventadas.
+
+**Cómo evitarlo**
+
+Ejecutar el piloto de SC desde la creación de la oportunidad y verificar el informe antes de aceptar. Mantener la lógica de fecha alineada con la función SQL de propuestas.
+
+**Archivos relacionados**
+
+`assets/js/quotes.js` y `tests/pilots.spec.js`.
+
 ## 2026-12-14 - Bloque 13
 
 **Síntoma**

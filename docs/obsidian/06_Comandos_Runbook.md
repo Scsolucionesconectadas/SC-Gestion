@@ -1,5 +1,11 @@
 # Comandos y Runbook
 
+## 2026-12-14 - Bloque 14
+
+Ejecutar `npx playwright test tests/pilots.spec.js` para los recorridos y las pruebas de permisos. Usar `npm test` para la regresión, `npm run lint` y `node --test tests/sc-copy.test.mjs` para las validaciones adicionales.
+
+Para revisar la interfaz iniciar `python scripts/serve-tests.py` y abrir `http://127.0.0.1:4173/?sandbox=services&view=prospects`. Usar una ventana de prueba nueva si se necesitan datos iniciales. Ver claves de los otros rubros en [[17_SaaS_por_rubros]].
+
 ## 2026-12-14 - Bloque 13
 
 - `npm run lint`, `node --test tests/sc-copy.test.mjs` y `npx playwright test tests/insights.spec.js tests/context-help.spec.js`. Para el recorrido completo usar `npm test`.

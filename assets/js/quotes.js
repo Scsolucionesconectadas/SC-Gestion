@@ -421,6 +421,7 @@ function saveDemoProposal(){
   const total=totals(),id=editor.id||uuid(),now=new Date().toISOString();
   const header={...proposalPayload(),id,organization_id:app.activeOrganization?.id||'demo-sc',created_by:app.currentUser?.id,amount:total.total,subtotal_cost:total.cost,subtotal_sale:total.subtotal,tax_amount:total.tax,created_at:proposal(id)?.created_at||now,updated_at:now};
   const existing=app.data.proposals.findIndex(item=>item.id===id);
+  header.sent_at=app.data.proposals[existing]?.sent_at??(header.status==='enviada'?now:null);
   if(existing>=0)app.data.proposals[existing]=header;else app.data.proposals.unshift(header);
   app.data.proposalItems=app.data.proposalItems.filter(item=>item.proposal_id!==id);
   app.data.proposalSections=app.data.proposalSections.filter(section=>section.proposal_id!==id);

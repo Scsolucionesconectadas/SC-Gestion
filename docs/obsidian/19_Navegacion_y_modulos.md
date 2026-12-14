@@ -1,5 +1,21 @@
 # SC Gestión · Navegación y mejoras por módulo
 
+## 2026-12-14 - Bloque 14
+
+Los tiempos son duraciones de una ejecución automatizada en Edge con datos ficticios. Incluyen carga, navegación y verificaciones. No representan el tiempo de un operador. Para repetir, usar `npx playwright test tests/pilots.spec.js` y el perfil de [[17_SaaS_por_rubros]].
+
+| Empresa de prueba | Fuente y acción | Resultado comprobado | Duración |
+| --- | --- | --- | --- |
+| Servicios SC | Crear una oportunidad y un presupuesto de ARS 100.000. Aprobar, simular envío, aceptar y convertir. Preparar el comprobante desde Proyectos. | Una propuesta en siete días, un cliente, un proyecto con tres tareas. Pagos de ARS 40.000 y 60.000 dejan el documento en cero. Reportes vuelve al saldo previo de ARS 320.000. | 20,6 s |
+| Estética | Agendar, confirmar y finalizar el servicio. Ingresar tres unidades y vender una en caja. | Ticket, cierre de caja y dos unidades en el lote tras recargar. | 6,9 s |
+| Cosmética | Cargar marca, tono y presentación. Cotizar, recibir tres unidades, registrar deuda y cobrar una venta. | Factura del proveedor en Tesorería, venta registrada y mínimo de dos unidades en Ayuda. | 8,8 s |
+| Vinoteca | Cargar bodega, cepa y añada. Comprar y recibir tres unidades. Cobrar una venta y cerrar caja. | La consulta de reposición identifica el lote con dos unidades. | 10,0 s |
+| Taller | Crear orden, iniciar, marcar lista, consultar Ayuda, entregar y cobrar. | Una orden lista antes de entregar. El comprobante de ARS 10.000 queda sin saldo. | 5,2 s |
+| Consultorio | Reservar, confirmar, registrar llegada, finalizar y cobrar. Abrir el espacio de oftalmología. | El turno y el comprobante permanecen en su empresa. La consulta de Ayuda omite título y nombre. | 7,4 s |
+| Oftalmología | Finalizar un estudio y reservar un control. | Al recargar, el estudio sigue finalizado y el control queda pendiente. | 4,3 s |
+
+Para el ensayo en servidor falta cronometrar el trabajo de operadores, contrastar roles en sesiones simultáneas y probar volúmenes reales con registros de ensayo. La prueba de estética cubre la venta del producto. La prestación y el producto no se consolidan en un único ticket.
+
 ## 2026-12-14 - Bloque 13
 
 1. Desde Servicios de prueba, abrir Reportes → Saldos por cobrar. Verificar los dos comprobantes, el saldo parcial y el enlace al documento en Administración.

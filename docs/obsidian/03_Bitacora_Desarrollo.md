@@ -1,5 +1,23 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Bloque 14
+
+**Cambios realizados**
+- Se agregaron los espacios aislados de cosmética, taller y consultorio general. El enlace anterior de consultorio mantiene su perfil combinado y se muestra como Oftalmología. Cada una de las siete pruebas incluye su recorrido.
+- La demo conserva la fecha de envío de la propuesta. Se puede iniciar un comprobante desde la ficha de proyecto, un turno finalizado o una orden entregada. La aplicación vuelve a comprobar el acceso y la empresa al guardar.
+- El formulario permanece en borrador hasta seleccionar un estado y guardar. Se evita el doble envío mientras se procesa y se comprueba el número interno en la colección de la empresa.
+
+**Archivos modificados**
+- `index.html`, `assets/css/platform.css`, `assets/js/app.js`, `assets/js/platform.js`, `assets/js/workspace.js`, `assets/js/operations.js`, `assets/js/quotes.js`, `tests/pilots.spec.js` y notas relacionadas.
+
+**Validaciones realizadas**
+- Browser plugin not available. Playwright en Microsoft Edge con datos sintéticos. Se revisó la guía de Servicios en escritorio, la de Taller a 390 px y el formulario de comprobante sin desborde horizontal a 390 px. Se comprobó el ancho de las guías de operación a 360 px.
+- La suite general pasó 94 de 95 casos. El selector de la prueba de permisos coincidía con un botón oculto. Se acotó a `#projectGrid` y pasó al repetir el caso. Después pasaron juntos los ocho casos de `pilots.spec.js`. Duraciones en [[19_Navegacion_y_modulos]].
+- `npm run lint` y las cuatro pruebas de `node --test tests/sc-copy.test.mjs` pasaron.
+
+**Pendientes detectados**
+- Pilotos de ensayo con permisos de servidor y sesiones reales. Decidir sobre la relación persistente entre comprobantes y trabajos. Sin cambios en la base, servicios externos, credenciales o publicación. Ver [[05_Pendientes]].
+
 ## 2026-12-14 - Bloque 13
 
 **Cambios realizados**

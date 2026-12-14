@@ -4,7 +4,7 @@ import { jsPDF } from 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm';
 import { mountIndustrySettings } from './industry-settings.js?v=20261214v';
 import {showCollections} from './receipt.js?v=20261214r';
 import {canConfigureStaff,mountStaffSettings} from './people.js?v=20261214u';
-import { onboarding,bindOnboarding,sampleLinks } from './platform.js?v=20261214r';
+import { onboarding,bindOnboarding,sampleLinks } from './platform.js?v=20261214w';
 import { modules as industryModules, moduleIds } from './industries.js';
 
 const app=window.SC_APP;

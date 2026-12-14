@@ -3,11 +3,53 @@ import {industries, modules, suggestions, pilotProfile, healthSectors, allowed} 
 import {baseApps,baseIds,suggestedPauses} from './module-store.js?v=20261214k';
 
 export const sandboxes = {
-  services:{name:'Servicios · Prueba',sectors:['software','services']},
-  practice:{name:'Consultorio · Prueba',sectors:['ophthalmology','practice']},
-  beauty:{name:'Estética · Prueba',sectors:['beauty','cosmetics']},
-  wine:{name:'Vinoteca · Prueba',sectors:['wine']}
+  services:{name:'Servicios · Prueba',sectors:['software','services'],steps:[
+    ['Oportunidades','Creá un negocio desde Crear y anotá su necesidad.'],
+    ['Presupuestos','Guardá la propuesta, aprobala y marcala como enviada. Simulá la aceptación.'],
+    ['Proyectos','Convertí la propuesta aceptada con un proyecto y revisá sus tareas.'],
+    ['Administración','Prepará el comprobante desde el proyecto. Emitilo, registrá un anticipo y consultá el saldo en Reportes.']]},
+  beauty:{name:'Estética · Prueba',sectors:['beauty','cosmetics'],steps:[
+    ['Agenda','Reservá una cabina, confirmá el turno y finalizalo.'],
+    ['Inventario','Cargá un producto y registrá una entrada de unidades.'],
+    ['Punto de venta','Definí el precio, abrí caja, cobrá el producto y verificá el ticket.']]},
+  cosmetics:{name:'Cosmética · Prueba',sectors:['cosmetics'],steps:[
+    ['Inventario','Creá un producto con marca, presentación y lote.'],
+    ['Compras','Agregá un proveedor, cotizá la solicitud y aprobá la compra.'],
+    ['Recepción','Recibí el pedido y comprobá las unidades del lote.'],
+    ['Punto de venta','Fijá un precio, abrí caja y verificá el descuento de stock al cobrar.']]},
+  wine:{name:'Vinoteca · Prueba',sectors:['wine'],steps:[
+    ['Inventario','Registrá un vino con su bodega, cepa, añada y mínimo.'],
+    ['Compras','Cotizá y recibí botellas en el lote elegido.'],
+    ['Punto de venta','Asigná un precio, abrí caja y cobrá una venta.'],
+    ['Reposición','Consultá en Ayuda los lotes que alcanzaron el mínimo.']]},
+  workshops:{name:'Taller · Prueba',sectors:['workshops'],steps:[
+    ['Órdenes','Ingresá el trabajo, la persona responsable y el horario.'],
+    ['Ejecución','Iniciá el trabajo y marcalo como listo para entregar.'],
+    ['Entrega','Registrá la entrega y prepará el comprobante para el cliente.'],
+    ['Administración','Emití el comprobante interno y registrá el pago.']]},
+  medical:{name:'Consultorio general · Prueba',sectors:['practice'],steps:[
+    ['Agenda','Reservá una consulta con la ficha ficticia y elegí el consultorio.'],
+    ['Recepción','Confirmá el turno, registrá la llegada y finalizá la atención.'],
+    ['Administración','Prepará el comprobante sin información clínica. Emitilo y registrá el pago.']]},
+  practice:{name:'Oftalmología · Prueba',sectors:['ophthalmology','practice'],steps:[
+    ['Agenda','Elegí Estudio oftalmológico con la ficha ficticia y asigná una sala.'],
+    ['Recepción','Confirmá el turno, registrá la llegada y finalizá el estudio.'],
+    ['Seguimiento','Reservá un control en otra fecha. No ingreses información clínica.']]}
 };
+
+export function showPilot(banner,key){
+  const guide=document.createElement('details'),title=document.createElement('summary'),list=document.createElement('ol');
+  guide.className='pilot-route';
+  title.textContent='Recorrido de prueba · '+sandboxes[key].name.split(' · ')[0];
+  for(const [label,instruction] of sandboxes[key].steps){
+    const item=document.createElement('li'),heading=document.createElement('b');
+    heading.textContent=label;
+    item.append(heading,instruction);list.append(item);
+  }
+  guide.append(title,list);
+  banner.querySelector('.pilot-route')?.remove();
+  banner.append(guide);
+}
 export const plans={
   pilot:['Piloto',['agenda','orders','stock','sales']],
   base:['Base',[]],services:['Servicios',['agenda','orders']],
@@ -21,15 +63,18 @@ const links=()=>Object.entries(sandboxes).map(([id,box])=>
 export function sampleWorkspace(key,profile){
   const {sectors}=sandboxes[key],org='demo-'+key;
   const titles=['Dirección','Coordinación','Asistencia','Asesoría'];
-  const roles=['Dirección general',key==='wine'?'Gestión de bodega':key==='practice'?'Coordinación de consultorios':'Coordinación de cabinas',
-    'Recepción',key==='wine'?'Ventas de salón':key==='practice'?'Atención de consultas':'Venta de cosméticos'];
+  const [coordination,sales]=({
+    wine:['Gestión de bodega','Ventas de salón'],services:['Coordinación de proyectos','Ventas de servicios'],
+    workshops:['Jefatura de taller','Recepción de equipos'],cosmetics:['Gestión de tienda','Venta de cosméticos'],
+    beauty:['Coordinación de cabinas','Venta de cosméticos']
+  })[key]||['Coordinación de consultorios','Atención de consultas'];
+  const roles=['Dirección general',coordination,'Recepción',sales];
   const employees=[
     ['Eva Lagos','Dirección','Directora','Coordina al equipo y define objetivos.',null],
     ['Pablo Díaz','Operaciones','Coordinador','Organiza horarios y recursos.',0],
     ['Sol Vera','Atención','Recepcionista','Recibe consultas y coordina reservas.',1],
     ['Martín Ruiz','Comercial','Asesor','Prepara propuestas y sigue oportunidades.',0]
   ];
-  if(key==='services'){roles[1]='Coordinación de proyectos';roles[3]='Ventas de servicios'}
   return {
     profiles:[profile],industry:{...pilotProfile(org),sectors,modules:suggestions(sectors),paused_modules:suggestedPauses(sectors)},
     staff_catalog:['position','title'].flatMap(kind=>(kind==='position'?roles:titles).map((label,i)=>({

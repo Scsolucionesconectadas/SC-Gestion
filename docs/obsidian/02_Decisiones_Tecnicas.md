@@ -1,5 +1,27 @@
 # Decisiones Técnicas
 
+## 2026-12-14 - Bloque 14 y preparación de comprobantes
+
+**Decisión**
+
+Ofrecer la preparación manual del comprobante desde la ficha del proyecto y las operaciones finalizadas. Completar solo cliente, proyecto cuando corresponda y moneda. Mantener el importe a cargo del operador y abrir en Borrador.
+
+**Motivo**
+
+Puede haber anticipos, entregas parciales o un comprobante previo. El importe del presupuesto no siempre coincide con lo que corresponde cobrar. No copiar textos de agenda a documentos administrativos.
+
+**Impacto**
+
+La relación de proyecto utiliza el campo existente. En turnos y órdenes se facilita la carga, sin vínculo persistente entre trabajo y documento. Un mismo servicio podría tener más de un comprobante con números distintos. Antes de automatizar se debe definir la relación, las anulaciones y las reglas de duplicación.
+
+**Alternativas consideradas**
+
+Se descartaron la emisión al finalizar el turno y la copia automática del presupuesto. Se conserva el circuito de Administración.
+
+**Archivos relacionados**
+
+`assets/js/app.js`, `assets/js/operations.js` y `tests/pilots.spec.js`.
+
 ## 2026-12-14 - Bloque 13 y consultas autorizadas
 
 **Decisión**

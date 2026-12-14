@@ -7,10 +7,10 @@ import { mountExecution, readExecution, seedDemoStages } from './project-executi
 import {cents,invoiceBalances,normalizeReference} from './financials.js?v=20261214r';
 import { pilotProfile } from './industries.js';
 import {baseApps,dataModules,moduleAvailable,viewAllowed,initialPauses} from './module-store.js?v=20261214k';
-import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js?v=20261214q';
+import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js?v=20261214w';
 import {setupHelp} from './context-help.js?v=20261214v';
 import { backupOperations } from './operation-data.js?v=20261214q';
-import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes } from './platform.js?v=20261214r';
+import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes, showPilot } from './platform.js?v=20261214w';
 import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js?v=20261214u';
 import { staffRows } from './people.js?v=20261214u';
 import { renderTreasury } from './treasury.js?v=20261214q';
@@ -470,6 +470,7 @@ function enterDemo(){
     currentProfile={id:'trial-user',username:'prueba',full_name:'Alex Demo',role:'admin',active:true};
     currentUser={id:currentProfile.id};
     $('trialBanner').hidden=false;
+    showPilot($('trialBanner'),sandbox);
     document.querySelector('.agent-link').hidden=true;
   }
   organizations=[activeOrganization];
@@ -771,7 +772,7 @@ function loadDemoData(){
 function normalizeDemoData(demo){
   demo.industry ||= pilotProfile(activeOrganization.id);
   demo.industry.paused_modules??=sandbox?initialPauses(demo):[];
-  if(sandbox)demo.industry.purchases_enabled??=sandbox!=='practice'||Boolean(demo.purchase_orders?.length);
+  if(sandbox)demo.industry.purchases_enabled??=!['practice','medical'].includes(sandbox)||Boolean(demo.purchase_orders?.length);
   demo.profiles=(demo.profiles||[]).map(profile=>({email:'',phone:'',job_title:'',bio:'',avatar_url:null,...profile}));
   ['pipelineStages','prospects','prospectStageHistory','pipelineSavedViews','interactions','tasks','meetings','proposals','proposalSections','proposalItems','proposalVersions','clients','projects','documents','invoices','invoiceItems','payments','taskComments','taskWatchers','notifications','emailMessages','emailTemplates','generatedDocuments','agentDefinitions'].forEach(key=>{
     demo[key]=(demo[key]||[]).map(item=>({...item,organization_id:item.organization_id||activeOrganization.id}));
@@ -1249,6 +1250,9 @@ function openProjectFile(id,financial=false){
   if(canViewFinance()&&!data.collectionsUnavailable){
     const invoices=invoiceBalances(data.invoices.filter(item=>item.project_id===id),data.payments);
     list('Comprobantes y cobros',invoices.map(item=>'<b>'+esc(item.internal_number)+'</b> · '+invoiceAmounts(item)+invoiceActions(item)),'Sin comprobantes vinculados.');
+    if(project.status!=='cancelled'&&canPrepareInvoice(project.client_id)){
+      sections.push('<button class="btn btn-secondary" type="button" data-project-invoice>Preparar comprobante</button>');
+    }
   }
   $('actionTitle').textContent=project.name;
   $('actionEyebrow').textContent='FICHA DE PROYECTO';
@@ -1257,6 +1261,8 @@ function openProjectFile(id,financial=false){
     '<div><dt>Entrega</dt><dd>'+esc(project.due_date?fmtDate(project.due_date):'Sin fecha')+'</dd></div></dl>'+
     '<section id="projectExecution"></section>'+sections.join('')+'</div>';
   mountExecution($('projectExecution'),window.SC_APP,project,ownerOptions,isoDate,financial);
+  const invoice=$('actionBody').querySelector('[data-project-invoice]');
+  if(invoice)invoice.onclick=()=>prepareInvoice(project.client_id,project.id);
   $('actionModal').querySelector('.modal').classList.toggle('modal-workspace-wide',financial);
   const close=$('actionModal').querySelector('[data-close="actionModal"]');
   close.hidden=false;
@@ -1561,6 +1567,30 @@ function bindAvatarPreview(){
   });
 }
 
+function canPrepareInvoice(clientId){
+  return currentMembership?.active&&currentMembership.user_id===currentUser?.id&&
+    currentMembership.organization_id===activeOrganizationId()&&currentProfile?.active!==false&&
+    !requiresPasswordChange()&&canViewFinance()&&canManageFinance()&&!data.collectionsUnavailable&&
+    hasPermission('clients.view')&&data.clients.some(c=>c.id===clientId&&c.organization_id===activeOrganizationId()&&c.status==='active'&&!c.merged_into_id);
+}
+function invoiceProjectAllowed(id,clientId){
+  const project=projectById(id);
+  return hasPermission('projects.view')&&project?.organization_id===activeOrganizationId()&&
+    project.client_id===clientId&&project.status!=='cancelled';
+}
+function prepareInvoice(clientId,projectId=null){
+  if(!canPrepareInvoice(clientId))return notify('Revisá el cliente y los permisos de Administración.');
+  if(projectId&&!invoiceProjectAllowed(projectId,clientId))return notify('Revisá el proyecto y su cliente.');
+  openAction('invoice');
+  const fields=$('actionForm').elements;
+  fields.client_id.value=clientId;
+  fields.client_id.onchange();
+  if(projectId){
+    fields.project_id.value=projectId;
+    fields.project_id.onchange();
+  }
+  fields.total.focus();
+}
 function openAction(type,prospectId=null){
   if(type!=='changePassword' && requiresPasswordChange()){
     openAction('changePassword');
@@ -1624,20 +1654,22 @@ function openAction(type,prospectId=null){
     $('actionForm').onsubmit=submitDocument;
   }
   if(type==='invoice'){
+    const org=activeOrganizationId(),actor=currentUser.id;
+    $('actionModal').querySelector('.modal').classList.remove('modal-workspace-wide');
     const number='INT-'+dayjs().format('YYYYMM')+'-'+String(data.invoices.length+1).padStart(4,'0');
     $('actionBody').innerHTML='<form class="action-form" id="actionForm"><label>Número interno<input name="internal_number" value="'+number+'" required maxlength="60"></label><label>Cliente<select name="client_id" required><option value="">Seleccionar</option>'+clientOptions()+'</select></label><label>Proyecto<select name="project_id"><option value="">Sin proyecto</option>'+projectOptions()+'</select></label><label>Tipo<select name="document_type"><option value="quote">Presupuesto</option><option value="invoice">Comprobante</option><option value="receipt">Recibo</option><option value="credit_note">Nota de crédito</option><option value="debit_note">Nota de débito</option></select></label><label>Descripción<textarea name="description" rows="3" maxlength="2000"></textarea></label><label>Importe total<input name="total" type="number" min="0" step="0.01" required></label><label>Moneda<select name="currency"><option>ARS</option><option>USD</option></select></label><label>Estado<select name="status"><option value="draft">Borrador</option><option value="pending_approval">Pendiente de aprobación</option><option value="issued">Emitido</option></select></label><label>Fecha de emisión<input name="issue_date" type="date" value="'+isoDate()+'"></label><label>Vencimiento<input name="due_date" type="date"></label><label>Notas<textarea name="notes" rows="2" maxlength="2000"></textarea></label><p class="form-hint">Documento interno no fiscal. No reemplaza comprobantes emitidos ante ARCA.</p><div class="form-actions"><button type="button" class="btn btn-secondary" data-close="actionModal">Cancelar</button><button class="btn btn-primary">Guardar comprobante</button></div></form>';
     if(data.industry?.payment_days!=null)$('actionForm').elements.due_date.value=dayjs(isoDate()).add(data.industry.payment_days,'day').format('YYYY-MM-DD');
     const form=$('actionForm'),fields=form.elements;
+    fields.project_id.onchange=()=>{fields.currency.value=projectById(fields.project_id.value)?.currency||activeOrganization.default_currency||'ARS'};
     fields.client_id.onchange=()=>{
       fields.project_id.innerHTML='<option value="">Sin proyecto</option>'+data.projects
-        .filter(project=>project.organization_id===activeOrganizationId()&&project.client_id===fields.client_id.value&&project.status!=='cancelled')
+        .filter(project=>hasPermission('projects.view')&&project.organization_id===activeOrganizationId()&&project.client_id===fields.client_id.value&&project.status!=='cancelled')
         .map(project=>'<option value="'+esc(project.id)+'">'+esc(project.name)+'</option>').join('');
+      fields.project_id.onchange();
     };
     fields.client_id.onchange();
-    fields.project_id.onchange=()=>{fields.currency.value=projectById(fields.project_id.value)?.currency||activeOrganization.default_currency||'ARS'};
-    fields.project_id.onchange();
     fields.document_type.value='invoice';
-    form.onsubmit=submitInvoice;
+    form.onsubmit=e=>submitInvoice(e,org,actor);
   }
   if(type==='payment'){
     const invoice=invoiceById(prospectId);
@@ -1790,24 +1822,40 @@ async function openDocument(documentId){
   if(error||!signed?.signedUrl){notify('No se pudo abrir el archivo.');return}
   window.open(signed.signedUrl,'_blank','noopener,noreferrer');
 }
-async function submitInvoice(e){
+async function submitInvoice(e,org,actor){
   e.preventDefault();
-  if(!ensureWriteAccess('billing.write'))return;
-  const f=new FormData(e.target),total=Number(f.get('total')||0);
+  const form=e.target,button=form.querySelector('.btn-primary');
+  if(button.disabled)return;
+  const f=new FormData(form),total=Number(f.get('total')||0);
+  if(org!==activeOrganizationId()||actor!==currentUser?.id||!canPrepareInvoice(f.get('client_id'))||
+    (f.get('project_id')&&!invoiceProjectAllowed(f.get('project_id'),f.get('client_id')))){
+    return notify('Revisá el acceso, el cliente y el proyecto antes de guardar.');
+  }
   const payload={
     organization_id:activeOrganizationId(),client_id:f.get('client_id')||null,project_id:f.get('project_id')||null,
     document_type:f.get('document_type'),internal_number:f.get('internal_number').trim(),description:f.get('description').trim()||null,
     currency:f.get('currency'),subtotal:total,tax_amount:0,total,status:f.get('status'),issue_date:f.get('issue_date')||null,
     due_date:f.get('due_date')||null,is_fiscal:false,notes:f.get('notes').trim()||null,created_by:currentProfile.id
   };
-  if(mode==='supabase'){
-    const {error}=await supabase.from('invoices').insert(payload);
-    if(error){notify('No se pudo guardar el comprobante. Revisá el número, el cliente y los permisos.');return}
-    await loadRemoteData();
-  }else{
-    data.invoices.unshift({id:uuid(),...payload,created_at:new Date().toISOString(),updated_at:new Date().toISOString()});saveDemo();
+  if(!payload.internal_number||data.invoices.some(i=>i.organization_id===org&&i.internal_number===payload.internal_number)){
+    return notify('Ingresá un número interno disponible.');
   }
-  closeModal('actionModal');notify('Comprobante interno guardado');
+  button.disabled=true;
+  try{
+    if(mode==='supabase'){
+      const {error}=await supabase.from('invoices').insert(payload);
+      if(error){notify('No se pudo guardar el comprobante. Revisá el número, el cliente y los permisos.');return}
+      if(org!==activeOrganizationId()||actor!==currentUser?.id)return;
+      await loadRemoteData();
+    }else{
+      data.invoices.unshift({id:uuid(),...payload,created_at:new Date().toISOString(),updated_at:new Date().toISOString()});saveDemo();
+    }
+    if(form.isConnected&&org===activeOrganizationId()&&actor===currentUser?.id){
+      closeModal('actionModal');notify('Comprobante interno guardado');
+    }
+  }catch{
+    notify('No se pudo confirmar el guardado. Revisá Administración antes de reintentar.');
+  }finally{button.disabled=false}
 }
 async function submitPayment(e,invoiceId,paymentId){
   e.preventDefault();
@@ -2417,6 +2465,7 @@ window.SC_APP={
   get organizations(){return organizations},
   get activeView(){return activeView},
   canOperatePlatform,
+  canPrepareInvoice,prepareInvoice,
   profileAvatarUrl,
   get rolePermissionDefaults(){return rolePermissionDefaults},
   hasPermission,

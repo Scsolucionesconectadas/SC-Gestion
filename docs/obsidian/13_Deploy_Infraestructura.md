@@ -1,5 +1,9 @@
 # Deploy e Infraestructura
 
+## 2026-12-14 - Bloque 14
+
+Cambio local de interfaz `20261214w`. El bloque 14 no agrega tablas ni requiere nuevas claves. Para ensayar el recorrido conectado primero verificar las migraciones de 12.2 y 13 y la función `company_insight` del servidor. Revisar que los recursos de aplicación, configuración, presupuestos, plataforma y operaciones correspondan a la misma entrega. Ante una regresión de interfaz volver a los recursos del bloque 13 sin borrar registros ni empresas de prueba.
+
 ## 2026-12-14 - Bloque 13
 
 Entrega local. Antes de servir los recursos `20261214v`, validar el bloque 12.2 y aplicar `20261214230000_insight_catalog.sql` en ensayo con autorización. Comprobar el esquema privado, el acceso desde PostgREST y la revocación de permisos en otra sesión. El manifiesto completo espera al menos 61 migraciones, 76 tablas, 177 políticas y 74 disparadores. La reproducción local omite la tarea cron.

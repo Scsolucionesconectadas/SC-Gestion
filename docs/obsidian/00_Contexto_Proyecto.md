@@ -6,6 +6,7 @@ SC Gestión es el portal interno multiempresa de Soluciones Conectadas. Centrali
 
 ## Estado actual
 
+- 2026-12-14 · Bloque 14 en local. Siete empresas de prueba con guías por actividad. Desde una ficha de proyecto, turno finalizado u orden entregada se puede preparar un comprobante interno. El piloto local de SC cubre oportunidad, presupuesto, conversión y cobros. Ver [[19_Navegacion_y_modulos]] para recorridos y [[20_Plan_Maestro_SC]] para el ensayo multiempresa pendiente.
 - 2026-12-14 · Bloque 13 implementado en local. Ayuda y Reportes comparten nueve consultas autorizadas. Los propietarios pueden simular y guardar una regla visual por empresa e informe. Faltan el piloto en PostgREST y la publicación. Continuar con [[20_Plan_Maestro_SC]], [[05_Pendientes]] y [[13_Deploy_Infraestructura]].
 - 2026-12-14 · Bloque 12.2. El propietario puede exigir reemplazo al aprobar ausencias y gestionar invitaciones desde Equipo o Clientes. El portal filtra registros y muestra el saldo interno por documento. La activación externa nunca crea una membresía. El piloto con correo y cuentas reales queda en [[05_Pendientes]].
 

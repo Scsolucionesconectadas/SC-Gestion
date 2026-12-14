@@ -1,5 +1,11 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Bloque 14
+
+La franja de prueba incorpora un desplegable nativo con pasos numerados específicos de cada rubro. La guía explica el recorrido inicial y se mantiene separada de la ayuda contextual. Se puede abrir con teclado. La lista usa una cuadrícula adaptable y en celular pasa a una columna.
+
+«Preparar comprobante» se ofrece a quien puede operar en Administración con un cliente habilitado. En el formulario se enfoca el importe vacío. Al cambiar el cliente se reinician el proyecto y la moneda. En móvil se revisa que el formulario y la guía se puedan usar sin desplazamiento horizontal. Sin dependencias nuevas.
+
 ## 2026-12-14 - Bloque 13
 
 Reportes separa el análisis operativo de los gráficos comerciales. El selector ofrece solo fuentes permitidas. La comparación muestra cifras además de barras, fechas ausentes y saldos por moneda. El detalle se abre con teclado y pagina de seis en seis. Los propietarios tienen un editor con vista previa y confirmación. Cambiar el umbral invalida la simulación.
