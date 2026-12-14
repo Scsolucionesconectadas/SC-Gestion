@@ -1,5 +1,7 @@
 import { industries, modules, allowed, healthSectors, templateFor, suggestions } from './industries.js';
-import { addOperation, operationError, readOperations, stepJob, transitions, depotOf, expiry } from './operation-data.js?v=20261214h';
+import { addOperation, operationError, readOperations, stepJob, transitions, depotOf, expiry } from './operation-data.js?v=20261214i';
+import {canPos} from './pos-data.js?v=20261214i';
+import {renderPos} from './pos.js?v=20261214i';
 
 const $=id=>document.getElementById(id);
 const icon=name=>`<i data-lucide="${name}" aria-hidden="true"></i>`;
@@ -26,8 +28,15 @@ export function availableModules(app){
   return [...new Set([...suggestions(sectors),...Object.keys(modules)])].filter(key=>allowed(app,key));
 }
 
+const tabInfo={...modules,pos:{title:'Punto de venta',icon:'store'}};
+function tabs(app){
+  const keys=availableModules(app);
+  if(canPos(app))keys.splice(keys.indexOf('sales')+1,0,'pos');
+  return keys;
+}
+
 export function renderIndustryHome(app){
-  const root=$('industryHome'),cfg=app.data.industry,keys=availableModules(app);
+  const root=$('industryHome'),cfg=app.data.industry,keys=tabs(app);
   document.querySelector('[data-view="operations"]').hidden=!keys.length;
   const primary=industries[cfg?.sectors?.[0]];
   root.hidden=!primary;
@@ -35,7 +44,7 @@ export function renderIndustryHome(app){
   if(!primary)return;
   const shortcut=shortcuts[primary.shortcut];
   root.innerHTML=`<strong>${primary.title}</strong><div>${keys.map(key=>
-    `<button type="button" class="btn btn-secondary" data-module="${key}">${icon(modules[key].icon)}${modules[key].title}</button>`).join('')}
+    `<button type="button" class="btn btn-secondary" data-module="${key}">${icon(tabInfo[key].icon)}${tabInfo[key].title}</button>`).join('')}
     ${app.hasPermission(shortcut[1])?`<button type="button" class="btn btn-secondary" data-shortcut>${shortcut[0]} ${icon('arrow-up-right')}</button>`:''}</div>`;
   root.onclick=event=>{
     const button=event.target.closest('button');
@@ -124,7 +133,8 @@ function inventoryForm(app,key,template,items){
   const available=items.filter(item=>!sale||item.units>0&&expiry(app,item)!=='expired');
   if(!available.length)return sale?`<p>Primero registrá existencias disponibles para vender. Se excluyen los lotes vencidos.</p><button type="button" class="btn btn-secondary" data-module="stock">Ver inventario</button>`:itemForm;
   return `${sale?'':itemForm}<form data-form="movement">
-    <h3>${sale?'Nueva venta':'Mover existencias'}</h3>
+    <h3>${sale?'Venta sin cobro en caja':'Mover existencias'}</h3>
+    ${sale&&canPos(app)?'<button type="button" class="btn btn-secondary" data-module="pos">Cobrar en Punto de venta</button>':''}
     <label>Producto y lote<select name="item_id" required>${available.map(item=>
       `<option value="${esc(item.id)}" data-balance="${item.units}">${esc([item.name,item.sku,item.lot,depotOf(item)].filter(Boolean).join(' · '))} (${item.units})</option>`).join('')}</select></label>
     ${sale?`<label>Precio unitario (${esc(app.activeOrganization.default_currency)})<input name="unit_price" type="number" min="0.01" max="9999999999.99" step="0.01" required></label>`:
@@ -198,21 +208,28 @@ function bindFilters(body,initial){
 
 export async function renderOperations(app,force=false,feedback='',filters){
   const root=$('operationsView'),org=app.activeOrganization.id,user=app.currentUser.id;
-  const keys=availableModules(app);
+  const keys=tabs(app);
   if(!keys.length){root.replaceChildren();app.setView('dashboard');return}
+  const url=new URL(location.href);
+  if(!selected&&url.searchParams.get('module')==='pos')selected='pos';
   if(!keys.includes(selected))selected=keys[0];
-  const key=selected,cfg=app.data.industry,write=allowed(app,key,'write');
-  const stamp=[org,user,key,cfg.revision,keys.join(),write].join('/');
+  if(selected==='pos')url.searchParams.set('module','pos');
+  else if(url.searchParams.get('module')==='pos')url.searchParams.delete('module');
+  if(url.href!==location.href)history.replaceState(history.state,'',url);
+  const key=selected,cfg=app.data.industry,write=allowed(app,key==='pos'?'sales':key,'write');
+  const stamp=[org,user,key,cfg.revision,keys.join(),write,app.activeOrganization.default_currency,
+    ...['discount','refund','manage'].map(k=>canPos(app,k))].join('/');
   if(!force&&root.dataset.stamp===stamp&&root.firstChild)return;
   root.dataset.stamp=stamp;
   const token=++renderId;
-  const current=()=>token===renderId&&org===app.activeOrganization?.id&&user===app.currentUser?.id&&allowed(app,key);
+  const current=()=>token===renderId&&org===app.activeOrganization?.id&&user===app.currentUser?.id&&
+    (key==='pos'?canPos(app):allowed(app,key));
   const template=templateFor(cfg.sectors,key);
   root.innerHTML=`<div class="industry">
     <div class="industry-line ops-header"><h2>${industries[cfg.sectors[0]].title}</h2>
       <button type="button" class="btn btn-secondary" data-refresh>${icon('refresh-cw')}Actualizar</button></div>
     <div class="ops-nav" role="group" aria-label="Módulos activos">${keys.map(k=>
-      `<button class="btn btn-secondary" type="button" data-module="${k}" aria-pressed="${k===key}">${icon(modules[k].icon)}${modules[k].title}</button>`).join('')}</div>
+      `<button class="btn btn-secondary" type="button" data-module="${k}" aria-pressed="${k===key}">${icon(tabInfo[k].icon)}${tabInfo[k].title}</button>`).join('')}</div>
     <p role="status">Cargando registros…</p>
     <div class="ops-body"></div></div>`;
   refreshIcons();
@@ -222,12 +239,14 @@ export async function renderOperations(app,force=false,feedback='',filters){
     if(!button||!current())return;
     if(button.hasAttribute('data-clients'))return app.setView('clients');
     if(button.dataset.module||button.hasAttribute('data-refresh')){
+      if(body.dataset.cart==='filled'&&!confirm('¿Descartar el carrito actual?'))return;
       selected=button.dataset.module||key;
       renderOperations(app,true);
       root.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
     }
   };
   try{
+    if(key==='pos')return await renderPos(app,body,status,current,write);
     const data=await readOperations(app,org,key);
     if(!current())return;
     const jobs=Boolean(data.jobs);

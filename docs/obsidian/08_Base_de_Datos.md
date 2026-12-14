@@ -1,5 +1,11 @@
 # Base de Datos
 
+## 2026-12-14 - Caja y ventas
+
+`20261214141500_point_of_sale.sql` incorpora `pos_catalog` por posición y moneda, `pos_sessions` con exclusividad de cajero y nombre de caja abiertos dentro de la empresa, y `pos_tickets` con líneas históricas, devolución única y medios expresados en centavos. `stock_movements.ticket_id` vincula los movimientos al ticket del mismo tenant. Los permisos de inserción directa en inventario no cubren ese vínculo.
+
+La función privada comprueba empresa, módulos y permisos. Bloquea turno y posiciones en orden de UUID. Valida precio de catálogo, sumas y stock, usa los disparadores de Inventario y actualiza el saldo en la misma transacción. El descuento se redondea al centavo por unidad. El reintegro total genera otro ticket que repone stock y revierte los medios originales en la caja abierta. RLS limita las lecturas a la empresa y los turnos propios salvo gestión delegada.
+
 ## 2026-12-14 - Posiciones de depósito
 
 `inventory_control` incorpora `stock_items.depot` con valor inicial Principal. La unicidad contempla empresa, SKU, lote y depósito normalizados. El mismo artículo puede existir en dos depósitos. Un traslado bloquea la posición de origen, usa un bloqueo transaccional por empresa para los traslados y crea el destino con mínimo cero si hace falta. Las dos patas comparten `transfer_id`. Un conteo guarda motivo y saldos anterior y nuevo. El disparador preexistente `post_stock` sigue siendo la única vía para modificar unidades. Las ventas de lotes vencidos se rechazan según la fecha de la empresa.

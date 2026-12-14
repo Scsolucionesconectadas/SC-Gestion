@@ -1,5 +1,9 @@
 # SC Gestión por rubro
 
+## 2026-12-14 - Caja en rubros comerciales
+
+Para habilitar Punto de venta se requieren Inventario y Ventas en el plan y en los módulos activos. Sobre esas capacidades, delegar `pos.use` por usuario. La escritura de Ventas habilita operar el turno propio. Gestión de catálogo e historial global, descuentos y devoluciones se delegan por separado. La operación de SC conserva sus módulos elegidos. Únicamente la vinoteca de demostración sin productos ofrece cargar seis ejemplos locales.
+
 Plan del 13 de diciembre de 2026. Complementa [[16_Plan_Operativo_SC]] y [[05_Pendientes]]. Un perfil orienta la operación de la empresa. El rubro de un prospecto sigue siendo un dato comercial independiente.
 
 ## Estado del piloto

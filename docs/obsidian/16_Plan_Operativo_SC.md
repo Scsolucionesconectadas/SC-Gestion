@@ -1,5 +1,11 @@
 # Plan operativo de SC Gestión
 
+## 2026-12-14 - Bloque 5 · Punto de venta y caja
+
+Turnos por cajero, precios y miniaturas, venta multilínea, descuentos, cobros combinados, ticket interno, devolución total y arqueo con explicación de diferencias. El registro de venta simple sin caja sigue disponible. La caja no genera una segunda entrada en Tesorería. Los cobros y reintegros externos se confirman manualmente. Ver [[06_Comandos_Runbook]].
+
+Siguiente bloque · Compras avanzadas con varias líneas, devoluciones y conciliación entre órdenes, recepción y comprobantes sin duplicar deuda.
+
 ## 2026-12-14 - Compras e Inventario
 
 Compras admite un concepto por solicitud y varias ofertas, aprobación con topes, orden PDF, recepciones parciales y comprobantes hasta la cantidad recibida. El pago se registra manualmente en Tesorería. Inventario maneja depósitos por nombre, traslados, conteos con motivo y alertas de vencimiento. En el piloto de SC validar los topes y el circuito de servicios sin stock. En comercio validar el recorrido de reposición por lote. Siguiente bloque propuesto, punto de venta con apertura de caja, venta multilínea, cobros, devolución y cierre.

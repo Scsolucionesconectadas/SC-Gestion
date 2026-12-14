@@ -1,5 +1,9 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Caja y punto de venta
+
+Se incorporaron `pos.js`, `pos-data.js`, `pos-pdf.js`, `pos.css` y la migración `point_of_sale` con pruebas de interfaz y SQL. Se actualizaron Operación, el respaldo y el comparador de copias. PostgreSQL 17 aislado reprodujo 47 migraciones sin el cron y superó los 14 archivos SQL. Dos cajeros disputando la última unidad registraron una sola venta. Se probaron en Edge el cobro combinado, ticket, devolución, permisos, arqueo y restauración de turno. Revisión visual local entre 320 y 1366 px. Queda el piloto con usuarios delegados en dos empresas.
+
 ## 2026-12-14 - Inventario por depósito y reposición
 
 `operations.js`, `operation-data.js` y `operations.css` incorporan alertas, conteos y traslados. `inventory_control` aplica las validaciones en base. Se agregaron pruebas del enlace con Compras y de permisos, y se actualizó el comparador de copias. Se ensayaron 46 migraciones en PostgreSQL 17 sin el cron y pasaron las 13 suites SQL. Dos recepciones simultáneas con la misma revisión dieron una sola entrada y un conflicto. En Edge mediante Playwright, sin complemento de navegador, pasaron los recorridos de conteo, reposición, compra de servicios, PDF, pago y acceso restringido.

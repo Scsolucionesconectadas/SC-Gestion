@@ -12,7 +12,8 @@
 - [ ] Probar el alta de empresas, cambios de plan y suspensiones en el piloto con el operador designado. Acordar la transferencia de propiedad y el acceso posterior al alta de cada cliente.
 - [ ] Mantener el lector de fichas en pruebas con datos ficticios. Antes de incluir historias clínicas, evaluar accesos por profesional y paciente, auditoría, versiones, documentación y protección de originales.
 - [ ] Agregar reprogramación, ausencias, disponibilidad combinada de sala y profesional y gestión de recursos con identificadores estables. Evaluar privacidad y requisitos locales para el sector salud antes de incluir datos reales.
-- [ ] Completar órdenes de compra con varias líneas, devoluciones y conciliación de diferencias entre lo acordado y la factura. Agregar caja y ventas multilínea, catálogo de depósitos con responsables y filtros de inventario en servidor.
+- [ ] Completar órdenes de compra con varias líneas, devoluciones y conciliación de diferencias entre lo acordado y la factura. Agregar catálogo de depósitos con responsables y filtros de inventario en servidor.
+- [ ] Validar caja en dos empresas en staging con roles delegados. Planificar devolución parcial, retiros e ingresos extraordinarios, búsqueda paginada en servidor de productos y turnos, y conciliación con Tesorería. Validar un lector físico antes de ofrecer compatibilidad por dispositivo.
 
 - [ ] Completar la configuración del correo de [[16_Plan_Operativo_SC]] y ejecutar una recuperación real autorizada con una cuenta de prueba.
 - [ ] Validar en staging la conversión con una sesión real, el respaldo y un proyecto histórico. La implementación local de hitos y horas pasó la regresión en Edge y PostgreSQL.

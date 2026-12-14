@@ -1,5 +1,11 @@
 # Comandos y Runbook
 
+## 2026-12-14 - Prueba de caja
+
+- En `?sandbox=wine&view=operations&module=pos` usar Cargar productos de ejemplo cuando el inventario está vacío. Abrir Mostrador con fondo inicial. Buscar VIN-01 y pulsar Enter. Agregar otra referencia, aplicar descuento y repartir el total entre efectivo y tarjeta. Descargar el ticket.
+- Abrir Turnos y tickets, desplegar el turno y devolver la venta indicando el motivo. Verificar el saldo de inventario y la ausencia de una segunda devolución. Cerrar el turno con diferencia y verificar la exigencia de una nota.
+- Ejecutar `npx playwright test tests/point-of-sale.spec.js` y, solo en una base aislada con migraciones aplicadas, `psql -X -v ON_ERROR_STOP=1 -f tests/sql/point-of-sale.sql`.
+
 ## 2026-12-14 - Probar Compras e Inventario
 
 - Abrir `?sandbox=wine&view=operations` en modo de prueba. Crear un producto con lote y mínimo. En Inventario registrar un conteo con motivo y trasladar una parte a otra ubicación. Solicitar reposición para la posición con faltante.

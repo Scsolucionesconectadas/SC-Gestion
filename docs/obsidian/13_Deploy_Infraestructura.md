@@ -1,5 +1,9 @@
 # Deploy e Infraestructura
 
+## 2026-12-14 - Entrega de caja
+
+Aplicar `point_of_sale` antes de la interfaz. El manifiesto completo espera 48 migraciones, 70 tablas, 169 políticas y 66 disparadores. Verificar la lectura restringida y que `anon` no ejecute `pos_step`. Validar la página en vistas de 390 y 1440 px sin generar movimientos reales. Si se retira la interfaz, cerrar los turnos pendientes de forma controlada y conservar tickets, inventario y saldos. No eliminar los vínculos históricos ni cambiar el proyecto de Supabase durante la entrega.
+
 ## 2026-12-14 - Actualización de abastecimiento
 
 Antes de publicar la interfaz, aplicar `purchasing` y luego `inventory_control`. Verificar con `scripts/sql/verify-sc-copy.sql` las 47 migraciones, 67 tablas, 166 políticas y 66 disparadores del inventario de referencia. Comprobar que no haya escritura directa en los estados ni acceso anónimo a las operaciones. Ante una incidencia, conservar posiciones y movimientos. Una vez que haya varios depósitos por lote, no restaurar el índice único anterior ni utilizar una interfaz que omita la ubicación.

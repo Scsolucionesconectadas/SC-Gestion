@@ -130,6 +130,12 @@ with rows_to_check as (
   union all
   select 'public.stock_movements' as relation, to_jsonb(t) as payload from public.stock_movements t
   union all
+  select 'public.pos_catalog', to_jsonb(t) from public.pos_catalog t
+  union all
+  select 'public.pos_sessions', to_jsonb(t) from public.pos_sessions t
+  union all
+  select 'public.pos_tickets', to_jsonb(t) from public.pos_tickets t
+  union all
   select 'public.task_comments' as relation, to_jsonb(t) as payload from public.task_comments t
   union all
   select 'public.task_watchers' as relation, to_jsonb(t) as payload from public.task_watchers t

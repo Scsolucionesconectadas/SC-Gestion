@@ -1,5 +1,9 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Punto de venta
+
+La pestaña en Operación combina catálogo filtrable por depósito con carrito y arqueo. El ingreso de un SKU exacto y Enter suma una unidad si existe una sola coincidencia. Una foto JPEG, PNG o WebP se convierte localmente en miniatura JPEG. El catálogo muestra hasta 60 coincidencias y permite acotar por texto. En pantallas estrechas las columnas se apilan y el botón Ver venta muestra el importe y lleva al carrito. Los diálogos nativos mantienen el foco, informan diferencias por texto y reducen movimiento según la preferencia del navegador. Se reutilizan CSS, Lucide y jsPDF del ERP.
+
 ## 2026-12-14 - Ajustes y reposición
 
 Operación → Inventario ofrece filtros combinables por texto, depósito, reposición y vencimientos. Los lotes vencidos se identifican por texto y se excluyen del selector de ventas. El conteo inicia con el saldo actual y muestra la diferencia antes de confirmar. El traslado solicita destino y motivo. Solicitar reposición precarga una solicitud de compra con el lote y depósito de origen para revisión manual.

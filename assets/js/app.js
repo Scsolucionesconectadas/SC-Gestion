@@ -4,8 +4,8 @@ import Sortable from 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/+esm';
 import dayjs from 'https://cdn.jsdelivr.net/npm/dayjs@1.11.23/+esm';
 import { mountExecution, readExecution, seedDemoStages } from './project-execution.js?v=20261214d';
 import { pilotProfile } from './industries.js';
-import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js?v=20261214h';
-import { backupOperations } from './operation-data.js?v=20261214h';
+import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js?v=20261214i';
+import { backupOperations } from './operation-data.js?v=20261214i';
 import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes } from './platform.js?v=20261214e';
 import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js';
 import { staffRows } from './people.js';
@@ -821,6 +821,7 @@ function setView(view,options){
   if(view==='dashboard'&&!sandbox)url.searchParams.delete('view');
   else url.searchParams.set('view',view);
   if(view!=='settings')url.searchParams.delete('tab');
+  if(view!=='operations'&&url.searchParams.get('module')==='pos')url.searchParams.delete('module');
   if(url.href!==location.href)history.replaceState(history.state,'',url);
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));

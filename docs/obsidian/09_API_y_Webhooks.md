@@ -1,5 +1,11 @@
 # API y Webhooks
 
+## 2026-12-14 - Operaciones de caja
+
+`pos_step(team,action,shift_id,event_id,expected,payload)` recibe los UUID de empresa, turno y operación, revisión entera y objeto JSON. Requiere Ventas activa con escritura, lectura de Inventario y `pos.use`. Las acciones `price` y `open` usan la moneda vigente y no necesitan turno anterior. `sale` recibe hasta 50 líneas únicas con referencia a la posición, cantidad y precio esperado, porcentaje de descuento entero y montos en centavos para cash, card y transfer. `refund` recibe ticket y motivo. `close` recibe counted y note, obligatoria ante diferencia. Los permisos específicos son `pos.manage`, `pos.discount` y `pos.refund`.
+
+Ante revisión o precio desactualizado (40001), refrescar y consultar el historial antes de decidir si corresponde repetir la operación. Una transacción confirmada cambia la revisión. No hay interacción con terminales de pago, correo ni servicios fiscales.
+
 ## 2026-12-14 - Inventario
 
 `stock_control(team,target,expected,operation,quantity,note,destination,event_id)` exige Inventario habilitado y permisos de lectura y escritura. En `count` la cantidad es el conteo físico absoluto. En `transfer` es lo que debe trasladarse al depósito de destino. Se comprueba el saldo esperado y se rechaza una referencia repetida. Tras un conflicto `40001`, actualizar y volver a verificar el saldo. Los movimientos directos existentes no pueden atribuirse datos de auditoría de conteos ni traslados.

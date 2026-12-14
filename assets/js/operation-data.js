@@ -43,7 +43,7 @@ export async function readOperations(app,org,key){
   const [items,moves]=await Promise.all([
     rows(app,org,'stock_items'),rows(app,org,'stock_movements',key==='sales'?'sale':null)
   ]);
-  return {items,moves:moves.filter(row=>row.kind!=='sale'||allowed(app,'sales'))};
+  return {items,moves:moves.filter(row=>(row.kind!=='sale'||allowed(app,'sales'))&&(key!=='sales'||!row.ticket_id))};
 }
 
 export async function backupOperations(app,org){
@@ -51,6 +51,9 @@ export async function backupOperations(app,org){
   if(!result.profile || result.profile.organization_id!==org)failure('stale');
   for(const kind of ['agenda','orders'])if(allowed(app,kind))result[kind]=await rows(app,org,'service_jobs',kind);
   if(allowed(app,'stock'))Object.assign(result,await readOperations(app,org,'stock'));
+  if(allowed(app,'sales')&&app.hasPermission('pos.use')){
+    for(const table of ['pos_sessions','pos_tickets','pos_catalog'])result[table]=await rows(app,org,table);
+  }
   return result;
 }
 
