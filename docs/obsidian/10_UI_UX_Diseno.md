@@ -1,5 +1,11 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Equipos con dirección compartida
+
+El organigrama muestra una ficha por persona, con puesto, cargo, área, responsables y equipo desplegable. Si dos responsables comparten una persona, plegar uno mantiene visible el reporte a través del otro. Al plegar ambos se oculta. El recuento indirecto deduplica personas. La línea de unión para dos responsables y una ficha depende del espacio disponible. Los nombres se leen también en una columna. Los botones mantienen foco de teclado y estado de expansión.
+
+Al editar, el selector excluye a la persona y sus descendientes. El segundo responsable es opcional. Con edición de empleados aparece el estado textual **Acceso pendiente**, separado de la vinculación con Equipo. El nombre previsto y el rol no crean una invitación. Referencia funcional para ficha y vínculo con el sistema en [Empleados de Odoo](https://www.odoo.com/documentation/20.0/applications/hr/employees/new_employee.html).
+
 ## 2026-12-14 - Aplicaciones, recorridos y ayuda
 
 El prototipo conserva el encabezado azul marino, selección de empresa, tres vistas e iconos lineales con acentos por módulo. El detalle usa pestañas subrayadas, un recorrido celeste numerado, ejemplos y ajustes. El ERP incorpora la navegación como diálogo opcional. Los accesos se generan a partir del menú visible. La guía pasa de columnas a lista según el ancho disponible. El centro de ayuda lateral filtra preguntas y devuelve cantidad, fuente y enlace al módulo.

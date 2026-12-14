@@ -12,7 +12,8 @@
 
 - [ ] [[17_SaaS_por_rubros]] Probar el piloto con dos empresas en staging, sesiones reales y roles delegados. Comprobar la publicación de Realtime, el respaldo y la restauración.
 - [ ] Habilitar invitaciones para cuentas externas y probar el ciclo de alta, segundo factor y revocación con una identidad externa autorizada. El portal actual requiere un usuario ya confirmado. Validar los módulos previos del ERP por plan y definir la facturación SaaS.
-- [ ] Validar el organigrama con responsables elegidos por SC. Probar fotos privadas, permisos y baja de cuentas con dos empresas en staging. Comprobar el historial laboral, las jornadas y el calendario con supervisores de prueba. Probar copia y restauración independiente de fotos y legajos.
+- [ ] Completar el alta comercial cuando exista un correo de invitación verificado. Asociar la cuenta luego de comprobar identidad y rol. No usar contraseñas compartidas.
+- [ ] Probar fotos privadas, permisos y baja de cuentas con dos empresas en staging. Comprobar el historial laboral, las jornadas y el calendario con supervisores de prueba. Probar copia y restauración independiente de fotos y legajos.
 - [ ] Probar el alta de empresas, cambios de plan y suspensiones en el piloto con el operador designado. Acordar la transferencia de propiedad y el acceso posterior al alta de cada cliente.
 - [ ] Mantener el lector de fichas en pruebas con datos ficticios. Antes de incluir historias clínicas, evaluar accesos por profesional y paciente, auditoría, versiones, documentación y protección de originales.
 - [ ] Agregar reprogramación, ausencias, disponibilidad combinada de sala y profesional y gestión de recursos con identificadores estables. Evaluar privacidad y requisitos locales para el sector salud antes de incluir datos reales.

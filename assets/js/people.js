@@ -172,7 +172,9 @@ export async function mountStaffSettings(app,root,initial,notice=''){
   draw();
 }
 
-const tracked={job_title:'Puesto visible',department:'Área',active:'Estado',manager_id:'Responsable',
+export const pendingRoles={commercial:'Comercial',project_manager:'Proyectos',accounting:'Administración',collaborator:'Colaborador',viewer:'Lectura'};
+const tracked={co_manager_id:'Responsable compartido',pending_username:'Usuario previsto',pending_role:'Rol previsto',
+  job_title:'Puesto visible',department:'Área',active:'Estado',manager_id:'Responsable',
   title_id:'Cargo',position_id:'Puesto',branch_id:'Sucursal',cost_center_id:'Centro de costos',
   schedule_id:'Jornada',profile_id:'Usuario',department_id:'Departamento'};
 export function trackDemoChange(app,person,prior){
@@ -191,7 +193,8 @@ function historyList(app,history,catalog,people){
     if(key==='active')return value?'Activo':'Archivado';
     if(!value)return 'Sin asignar';
     if(key==='profile_id')return profile(value);
-    if(key==='manager_id')return people.find(p=>p.id===value)?.full_name||'Sin referencia';
+    if(key==='pending_role')return pendingRoles[value]||'Sin asignar';
+    if(key==='manager_id'||key==='co_manager_id')return people.find(p=>p.id===value)?.full_name||'Sin referencia';
     return key.endsWith('_id')?catalog.find(r=>r.id===value)?.label||'Sin referencia':value;
   }
   const date=new Intl.DateTimeFormat('es-AR',{dateStyle:'short',timeStyle:'short',timeZone:app.activeOrganization.timezone||'America/Argentina/Buenos_Aires'});
@@ -199,7 +202,7 @@ function historyList(app,history,catalog,people){
     const prev=row.before_state,next=row.after_state;
     const fields=Object.keys(tracked).filter(key=>prev?prev[key]!==next[key]:next[key]!=null);
     return `<article><b>${prev?'Cambio de ficha':'Alta'} · ${esc(date.format(new Date(row.changed_at)))}</b>
-      <small>${esc(profile(row.changed_by))}</small>${fields.map(key=>
+      <small>${esc(row.changed_by?profile(row.changed_by):'Carga administrativa')}</small>${fields.map(key=>
         `<span>${tracked[key]} · ${prev?esc(describe(key,prev[key]))+' → ':''}${esc(describe(key,next[key]))}</span>`).join('')}</article>`;
   }).join('')||'<p>Sin cambios registrados desde la activación del historial.</p>';
 }

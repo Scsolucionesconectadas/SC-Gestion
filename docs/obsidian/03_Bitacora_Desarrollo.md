@@ -1,5 +1,12 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Jerarquía de dos responsables y acceso pendiente
+
+- Adelantamos la parte de organigrama de [[20_Plan_Maestro_SC]]. Se separan cargo, puesto, acceso a la empresa y operación de la plataforma. Cada integrante figura una sola vez y puede tener dos responsables.
+- Cambios en `employees.js`, `employees.css`, `people.js`, la guía contextual y sus referencias. Migración `shared_management`, comprobación de copias y pruebas homónimas de SQL y navegador. Sin dependencias nuevas.
+- Pasaron 18 archivos de pruebas PostgreSQL, la carga aislada con datos de prueba, 20 pruebas de navegador de Empleados y sesión, lint y cuatro comparaciones de copia. Verificación visual en móvil y escritorio. El ensayo local no incluye el programador de tareas.
+- Pendientes en [[05_Pendientes]]. Mantener el acceso previsto sin credenciales hasta disponer del correo verificado.
+
 ## 2026-12-14 - Tienda de gestión, navegación y ayuda contextual
 
 **Cambios realizados**

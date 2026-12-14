@@ -6,11 +6,11 @@ import { mountExecution, readExecution, seedDemoStages } from './project-executi
 import { pilotProfile } from './industries.js';
 import {baseApps,dataModules,moduleAvailable,viewAllowed,initialPauses} from './module-store.js?v=20261214k';
 import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js?v=20261214k';
-import {setupHelp} from './context-help.js?v=20261214k';
+import {setupHelp} from './context-help.js?v=20261214l';
 import { backupOperations } from './operation-data.js?v=20261214i';
 import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes } from './platform.js?v=20261214k';
-import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js';
-import { staffRows } from './people.js';
+import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js?v=20261214l';
+import { staffRows } from './people.js?v=20261214l';
 import { renderTreasury } from './treasury.js';
 import { renderContracts, clearContracts } from './contracts.js';
 import { renderSupport, clearSupport, canSupport } from './support.js?v=20261214k';

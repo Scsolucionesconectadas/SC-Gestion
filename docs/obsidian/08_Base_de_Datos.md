@@ -1,5 +1,13 @@
 # Base de Datos
 
+## 2026-12-14 - Dirección compartida y acceso previsto
+
+`20261214170000_shared_management.sql` agrega `co_manager_id` a `employees` con clave compuesta por empresa, índice parcial y restricciones de integridad. Se permite cero, uno o dos responsables activos distintos. El disparador recorre ambas ramas con deduplicación y serializa cambios por empresa. Para archivar un responsable hay que reasignar primero todo su equipo.
+
+`pending_username` y `pending_role` se guardan juntos, solo sin perfil, con unicidad de nombre previsto por empresa y sin roles administrativos. Son datos de la ficha visibles bajo la política de Empleados, sin efecto en Auth, membresías ni SC Admin. Una cuenta vinculada elimina la previsión. `private.staff_snapshot` conserva los cambios en `staff_history`.
+
+La carga inicial por SQL requiere conexión directa con sesión y rol efectivo `postgres`, sin identidad de aplicación, y `sc.staff_import` limitado a la organización en la transacción. Solo se admite para inserciones. Mantener la operación fuera del cliente, comprobar empresa activa, directorio vacío y responsables antes de insertar. El historial identifica esta carga por autor nulo. Las políticas de la aplicación permanecen vigentes.
+
 ## 2026-12-14 - Preferencias y restricciones por empresa
 
 `20261214153000_company_module_store.sql` agrega a `industry_profiles` listas separadas de pausas y exclusiones. Las exclusiones deben estar pausadas. Pausar CRM exige pausar Reportes y Presupuestos. Pausar Tareas exige pausar Mesa de ayuda. Se registran nueve parámetros tipados, la revisión y el cambio en `industry_history.preferences`. El propietario no puede escribir directamente `excluded_modules`.

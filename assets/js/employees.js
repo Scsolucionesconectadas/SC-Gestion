@@ -1,4 +1,4 @@
-import {canConfigureStaff,editCatalog,openRecords,staffRows,shiftLabel,trackDemoChange,openAbsences} from './people.js';
+import {pendingRoles,canConfigureStaff,editCatalog,openRecords,staffRows,shiftLabel,trackDemoChange,openAbsences} from './people.js?v=20261214l';
 import {bindPortrait,loadPortraits,removePortrait,savePortrait} from './employee-photos.js';
 const root=()=>document.getElementById('employeesView');
 let generation=0;
@@ -51,26 +51,39 @@ async function save(app,org,record,values){
   return data.id;
 }
 
-// Produce a depth-first directory and subtree ranges without recursively nesting the DOM.
+// Place each employee once, one level below the deepest of their managers.
 function hierarchy(active){
-  const teams=new Map(),tree=[],position=new Map();
-  for(const person of active){
-    if(!teams.has(person.manager_id))teams.set(person.manager_id,[]);
-    teams.get(person.manager_id).push(person);
+  const position=new Map(active.map(person=>[person.id,{person,depth:0,children:[],parents:[]}]));
+  const tree=[];
+  for(const node of position.values()){
+    for(const id of [node.person.manager_id,node.person.co_manager_id]){
+      const parent=position.get(id);
+      if(!parent||node.parents.includes(parent.person))continue;
+      parent.children.push(node.person);
+      node.parents.push(parent.person);
+    }
+    node.waiting=node.parents.length;
+    if(!node.waiting)tree.push(node);
   }
-  const stack=(teams.get(null)||[]).map(person=>({person,depth:0})).reverse();
-  while(stack.length){
-    const node=stack.pop();
-    if(node.exit){node.exit.end=tree.length;continue}
-    if(position.has(node.person.id))continue;
-    node.start=tree.length;
-    node.children=teams.get(node.person.id)||[];
-    tree.push(node);
-    position.set(node.person.id,node);
-    stack.push({exit:node});
-    for(const person of [...node.children].reverse())stack.push({person,depth:node.depth+1});
+  for(const node of tree){
+    for(const person of node.children){
+      const child=position.get(person.id);
+      child.depth=Math.max(child.depth,node.depth+1);
+      child.waiting--;
+      if(!child.waiting)tree.push(child);
+    }
   }
-  return {tree,position};
+  function descendants(id){
+    const result=new Set(),stack=[...(position.get(id)?.children||[])];
+    while(stack.length){
+      const person=stack.pop();
+      if(result.has(person.id))continue;
+      result.add(person.id);
+      stack.push(...position.get(person.id).children);
+    }
+    return result;
+  }
+  return {tree,position,descendants};
 }
 
 const normalized=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -103,7 +116,7 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
   const active=rows.filter(p=>p.active),areas=[...new Set(active.map(p=>p.department))].sort();
   const areaOptions=[...new Set([...areas,...departments.filter(d=>d.active!==false).map(d=>d.label)])]
     .filter(label=>!departments.some(d=>d.active===false&&d.label===label)).sort();
-  const {tree,position}=hierarchy(active);
+  const {tree,position,descendants}=hierarchy(active);
   const byId=new Map(rows.map(p=>[p.id,p]));
   const collapsed=new Set();
   let selected=byId.get(focusId),view=archived?'archive':'chart';
@@ -167,50 +180,78 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
     area.hidden=view==='archive';
     const shown=[];
     if(chart){
-      for(let i=0;i<tree.length;){
-        const item=tree[i];shown.push(item.person);
-        i=collapsed.has(item.person.id)?item.end:i+1;
+      const open=new Set();
+      for(const {person,parents} of tree){
+        if(parents.length&&!parents.some(p=>open.has(p.id)))continue;
+        shown.push(person);
+        if(!collapsed.has(person.id))open.add(person.id);
       }
     }else{
       for(const p of rows)if(p.active===(view!=='archive')&&(!area.value||p.department===area.value)&&
         filters.every(([filter,field])=>!filter.value||p[field]===filter.value)&&
-        normalized([p.full_name,p.job_title,labelFor(p.position_id),labelFor(p.title_id),account(p.profile_id)?.username].join(' ')).includes(query))shown.push(p);
+        normalized([p.full_name,p.job_title,labelFor(p.position_id),labelFor(p.title_id),account(p.profile_id)?.username,write?p.pending_username:''].join(' ')).includes(query))shown.push(p);
     }
     if(!shown.includes(selected))selected=shown[0];
     const empty=!rows.length?'Todavía no hay empleados. '+(write?'Empezá por la dirección y asigná responsables al sumar personas.':''):
       view==='archive'&&!query?'Todavía no hay fichas archivadas.':'Sin coincidencias. Probá con otro filtro.';
-    nodes.innerHTML=shown.length?shown.map(p=>{
-      const item=position.get(p.id),depth=chart?item.depth:0,children=item?.children.length||0;
-      const hint=chart?'Nivel '+(depth+1)+' · ':'';
-      return `<div class="staff-node ${depth?'staff-child':''}" style="--depth:${Math.min(depth,5)}">
-        ${chart&&children?`<button type="button" class="staff-branch" aria-expanded="${!collapsed.has(p.id)}" aria-label="Equipo de ${esc(p.full_name)}" data-toggle="${esc(p.id)}">${collapsed.has(p.id)?'+':'−'}</button>`:''}
+    function card(p){
+      const item=position.get(p.id),children=item?.children.length||0;
+      const managers=item?.parents||[];
+      const reports=managers.length===2?'Dirección compartida':'Reporta a';
+      const role=labelFor(p.title_id);
+      return `<div class="staff-node">
         <button type="button" class="staff-person" aria-pressed="${p===selected}" data-person="${esc(p.id)}">
-          ${badge(p)}<span><small>${hint}${esc(p.department)}</small><b>${esc(p.full_name)}</b>${esc(p.job_title)}</span>
-          ${children?`<strong aria-label="${children} personas directas">${children}</strong>`:''}
-        </button></div>`;
-    }).join(''):`<p class="staff-empty">${empty}</p>`;
+          ${badge(p)}<span><small>${esc(p.department)}</small><b>${esc(p.full_name)}</b>
+            ${role&&role!==p.job_title?`<span class="staff-role">${esc(role)}</span>`:''}${esc(p.job_title)}
+            ${managers.length?`<span class="staff-reports">${reports} · ${managers.map(m=>esc(m.full_name)).join(' y ')}</span>`:''}
+            ${write&&p.pending_username?'<span class="staff-pending">Acceso pendiente</span>':''}
+          </span>
+        </button>
+        ${chart&&children?`<button type="button" class="staff-branch" aria-expanded="${!collapsed.has(p.id)}" aria-label="Equipo de ${esc(p.full_name)}" data-toggle="${esc(p.id)}">
+          ${children} a cargo <span aria-hidden="true">${collapsed.has(p.id)?'+':'−'}</span></button>`:''}
+        </div>`;
+    }
+    if(!shown.length)nodes.innerHTML=`<p class="staff-empty">${empty}</p>`;
+    else if(!chart)nodes.innerHTML=shown.map(card).join('');
+    else{
+      const levels=new Map();
+      for(const person of shown){
+        const depth=position.get(person.id).depth;
+        if(!levels.has(depth))levels.set(depth,[]);
+        levels.get(depth).push(person);
+      }
+      nodes.innerHTML=[...levels].map(([depth,people])=>{
+        const next=levels.get(depth+1);
+        const shared=people.length===2&&next?.length===1&&people.every(p=>
+          !collapsed.has(p.id)&&position.get(next[0].id).parents.includes(p));
+        return `<section class="staff-tier${shared?' staff-pair':''}" aria-label="Nivel ${depth+1}">
+          <h3>Nivel ${depth+1}</h3><div>${people.map(card).join('')}</div></section>`;
+      }).join('');
+    }
     drawDetail();
   }
   function drawDetail(){
     const p=selected;
     if(!p){detail.innerHTML='<h3>Ficha laboral</h3><p>La ficha registra el puesto y las funciones. El acceso al ERP se administra en Equipo.</p>';return}
-    const item=position.get(p.id),manager=byId.get(p.manager_id),children=item?.children||[];
-    const indirect=item?item.end-item.start-1-children.length:0;
+    const item=position.get(p.id),managers=item?.parents||[],children=item?.children||[];
+    const indirect=item?descendants(p.id).size-children.length:0;
     detail.innerHTML=`<div class="staff-profile">${badge(p)}<div><span>${p.active?esc(p.department):'Archivado'}</span>
       <h3>${esc(p.full_name)}</h3><p>${esc(p.job_title)}</p></div></div>
       <div class="staff-assignment">
         ${p.position_id?`<div><h4>Puesto</h4><p>${esc(labelFor(p.position_id))}</p></div>`:''}
         ${p.title_id?`<div><h4>Cargo</h4><p>${esc(labelFor(p.title_id))}</p></div>`:''}
       </div>
-      <h4>Usuario vinculado</h4>
-      <p>${p.profile_id?(account(p.profile_id)?esc(username(account(p.profile_id))):'Cuenta inactiva o no disponible'):'Sin vincular'}</p>
+      ${write&&p.pending_username?`<div class="staff-intent"><h4>Acceso pendiente</h4>
+        <p>@${esc(p.pending_username)} · ${esc(pendingRoles[p.pending_role]||'Sin rol previsto')}</p>
+        <small>Falta verificar el correo y gestionar el alta. Cuando la cuenta esté en Equipo, vinculala desde Editar ficha.</small></div>`:
+        `<h4>Usuario vinculado</h4><p>${p.profile_id?(account(p.profile_id)?esc(username(account(p.profile_id))):'Cuenta inactiva o no disponible'):'Sin vincular'}</p>`}
       ${write&&p.profile_id?'<button class="mini-btn" type="button" data-unlink>Desvincular usuario</button>':''}
       ${p.branch_id?`<h4>Sucursal</h4><p>${esc(labelFor(p.branch_id))}</p>`:''}
       ${p.cost_center_id?`<h4>Centro de costos</h4><p>${esc(labelFor(p.cost_center_id))}</p>`:''}
       ${p.schedule_id?`<h4>Jornada</h4><p>${esc(labelFor(p.schedule_id))} · ${esc(shiftLabel(catalog.find(r=>r.id===p.schedule_id)))}</p>`:''}
       <h4>Descripción del puesto</h4><p class="staff-text">${esc(p.job_description||'Sin descripción cargada.')}</p>
       ${p.active&&app.hasPermission('employees.records')?'<button type="button" class="btn btn-secondary" data-records>Legajo y asistencia</button>':''}
-      ${item?`<h4>Reporta a</h4>${manager?go(manager):'<p>Sin responsable directo</p>'}
+      ${item?`<h4>${managers.length===2?'Dirección compartida':'Reporta a'}</h4>${managers.length?managers.map(go).join(''):'<p>Sin responsable directo</p>'}
         <h4>Equipo a cargo</h4><p>${children.length} directo${children.length===1?'':'s'} · ${indirect} indirecto${indirect===1?'':'s'}</p>
         ${children.map(go).join('')}`:''}
       ${write?`<div class="sc-actions">
@@ -221,12 +262,9 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
 
   function edit(p=null,manager=null){
     if(!write||!live())return;
-    const group=position.get(p?.id);
-    const valid=active.filter(person=>{
-      if(!group)return true;
-      const node=position.get(person.id);
-      return node&&(node.start<group.start||node.start>=group.end);
-    });
+    const excluded=descendants(p?.id);
+    const valid=active.filter(person=>person.id!==p?.id&&!excluded.has(person.id));
+    const managerOptions=valid.map(person=>option(person.id,person.full_name+' · '+person.job_title)).join('');
     const available=team.filter(profile=>!rows.some(row=>row.id!==p?.id&&row.profile_id===profile.id));
     dialog.innerHTML=`<form class="staff-form employee-edit">
       <span class="eyebrow">RECURSOS HUMANOS</span><h2 id="staffTitle">${p?'Editar ficha':'Nuevo empleado'}</h2>
@@ -242,6 +280,13 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
         ${p?.profile_id&&!account(p.profile_id)?option(p.profile_id,'Cuenta inactiva o no disponible'):''}
         ${available.map(profile=>option(profile.id,username(profile))).join('')}</select></label>
       <small>Una cuenta por empleado en esta empresa. El vínculo conserva los permisos de Equipo.</small>
+      <fieldset class="staff-intent" data-intent>
+        <legend>Acceso pendiente · opcional</legend>
+        <label>Usuario previsto<input name="pending_username" autocomplete="off" maxlength="80" placeholder="Ej. usuario.ventas"></label>
+        <label>Rol previsto<select name="pending_role"><option value="">Sin solicitud</option>
+          ${Object.entries(pendingRoles).map(([key,label])=>option(key,label)).join('')}</select></label>
+        <small>Solo prepara el alta. Guardar la ficha no crea la cuenta ni envía correos.</small>
+      </fieldset>
       <h3>Organización</h3>
       <label>Área<input required list="staffAreas" name="department" maxlength="100" placeholder="Ej. Comercial"></label>
       <datalist id="staffAreas">${areaOptions.map(a=>option(a,a)).join('')}</datalist>
@@ -252,8 +297,9 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
       <label>Sucursal<select name="branch_id"><option value="">Sin asignar</option>${catalogOptions('branch',p?.branch_id||null)}</select></label>
       <label>Centro de costos<select name="cost_center_id"><option value="">Sin asignar</option>${catalogOptions('cost_center',p?.cost_center_id||null)}</select></label>
       ${canConfigureStaff(app)?'<small>Administrá la lista de cargos y puestos en Configuración → Empleados.</small>':''}
-      <label>Responsable directo<select name="manager_id"><option value="">Sin responsable directo</option>
-        ${valid.map(person=>option(person.id,person.full_name+' · '+person.job_title)).join('')}</select></label>
+      <label>Responsable directo<select name="manager_id"><option value="">Sin responsable directo</option>${managerOptions}</select></label>
+      <label>Responsable compartido<select name="co_manager_id"><option value="">Sin segundo responsable</option>${managerOptions}</select></label>
+      <small>Si elegís dos personas, ambas tendrán a este empleado en su equipo. La ficha se muestra una sola vez.</small>
       <label>Descripción del puesto<textarea rows="4" name="job_description" maxlength="2000" placeholder="Objetivos y responsabilidades del puesto"></textarea></label>
       <div role="alert"></div>
       <div class="sc-actions"><button type="button" data-cancel class="btn btn-secondary">Cancelar</button>
@@ -263,8 +309,23 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
     fields.department.value=p?.department||manager?.department||'';
     fields.manager_id.value=p?.manager_id||manager?.id||'';
     for(const key of ['branch_id','cost_center_id','profile_id','position_id','title_id','schedule_id'])fields[key].value=p?.[key]||'';
+    fields.co_manager_id.value=p?.co_manager_id||'';
+    const syncManagers=()=>{
+      const first=fields.manager_id.value,second=fields.co_manager_id;
+      if(!first||first===second.value)second.value='';
+      second.disabled=!first;
+      for(const entry of second.options)entry.disabled=Boolean(first)&&first===entry.value;
+    };
+    fields.manager_id.onchange=syncManagers;
+    syncManagers();
+    fields.pending_username.value=p?.pending_username||'';
+    fields.pending_role.value=p?.pending_role||'';
+    const intent=form.querySelector('[data-intent]');
+    const syncIntent=()=>{intent.hidden=intent.disabled=Boolean(fields.profile_id.value)};
+    syncIntent();
     const portrait=bindPortrait(form,p,photos.get(p?.id),app,()=>account(fields.profile_id.value));
     fields.profile_id.onchange=()=>{
+      syncIntent();
       const linked=account(fields.profile_id.value);
       if(linked&&!fields.full_name.value.trim())fields.full_name.value=linked.full_name;
       portrait.refresh();
@@ -291,8 +352,22 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
       if(dept?.active===false&&dept.id!==p?.department_id){feedback.textContent='Este departamento está archivado. Elegí otra área.';return}
       values.department_id=dept?.id||null;
       values.department=dept?.label||values.department;
-      for(const key of ['manager_id','branch_id','cost_center_id','profile_id','position_id','title_id','schedule_id'])values[key]||=null;
-      if(values.manager_id&&!valid.some(v=>v.id===values.manager_id)){feedback.textContent='Revisá el responsable elegido.';return}
+      for(const key of ['manager_id','co_manager_id','pending_username','pending_role','branch_id','cost_center_id','profile_id','position_id','title_id','schedule_id'])values[key]||=null;
+      const managers=[values.manager_id,values.co_manager_id].filter(Boolean);
+      if((values.co_manager_id&&(!values.manager_id||values.manager_id===values.co_manager_id))||
+          managers.some(id=>!valid.some(v=>v.id===id))){
+        feedback.textContent='Revisá los responsables. Elegí dos personas distintas de esta empresa.';return;
+      }
+      if(values.pending_username||values.pending_role){
+        const login=values.pending_username?.toLowerCase();
+        if(!login||!/^[a-z0-9._-]{2,80}$/.test(login)||!Object.hasOwn(pendingRoles,values.pending_role)){
+          feedback.textContent='Indicá un usuario de 2 a 80 caracteres y el rol previsto, o dejá ambos campos vacíos.';return;
+        }
+        if(team.some(member=>member.username?.toLowerCase()===login)||rows.some(r=>r.id!==p?.id&&r.pending_username===login)){
+          feedback.textContent='Ese usuario ya está en Equipo o figura en otra ficha. Revisá la vinculación.';return;
+        }
+        values.pending_username=login;
+      }
       persist(p,values,feedback,portrait.change());
     };
     dialog.showModal();
@@ -319,7 +394,7 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
       if(live())showEmployees(app,id,values.active===false,'Ficha guardada. Organigrama actualizado.');
     }catch(error){
       if(!saved&&uploaded)await removePortrait(app,org,uploaded);
-      if(live())feedback.textContent=error.code==='23505'?'El usuario ya está vinculado a otra ficha de esta empresa.':
+      if(live())feedback.textContent=error.code==='23505'?'El usuario ya está vinculado o pendiente en otra ficha de esta empresa.':
         error.code==='23514'?'Revisá la jerarquía, la cuenta y los valores del catálogo.':
         error.message==='portrait'?'No se pudo subir la foto. Volvé a intentarlo.':
         'No se pudo guardar. Actualizá las fichas y comprobá tus permisos.';
@@ -366,7 +441,7 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
     else if(button.hasAttribute('data-report'))edit(null,selected);
     else if(write&&button.hasAttribute('data-archive')){
       if(selected.active&&!confirm('¿Archivar la ficha de '+selected.full_name+'? Se conservará en Archivo.'))return;
-      persist(selected,{active:!selected.active,manager_id:null},find('.staff-status'));
+      persist(selected,{active:!selected.active,manager_id:null,co_manager_id:null},find('.staff-status'));
     }
   };
   draw();

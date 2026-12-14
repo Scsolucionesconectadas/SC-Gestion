@@ -114,7 +114,7 @@ export function workflow(key,profile={},stages=[]){
     ],
     cash:[['Revisá el período','Elegí las fechas y la moneda.'],['Contrastá movimientos','Revisá ingresos, gastos y pagos.'],['Conciliá','Verificá diferencias antes del cierre.']],
     plans:[['Revisá el acuerdo','Confirmá cliente, período y condiciones.'],['Verificá consumos','Contrastá servicios y límites contratados.'],['Cerrá el período','Controlá la liquidación y la próxima renovación.']],
-    hr:[['Prepará el puesto','Verificá área, cargo y jornada.'],['Creá el legajo','Vinculá el usuario si necesita acceso.'],['Definí el responsable','Comprobá la relación en el organigrama.'],['Revisá disponibilidad','Consultá ausencias y jornada asignada.']],
+    hr:[['Prepará el puesto','Verificá área, cargo y jornada.'],['Creá el legajo','Vinculá una cuenta de Equipo o dejá el alta pendiente. Guardar la ficha no da acceso.'],['Definí la dirección','Asigná uno o dos responsables. Verificá la ficha en el equipo de cada uno.'],['Revisá disponibilidad','Consultá ausencias y jornada asignada.']],
     team:[['Verificá la cuenta','Comprobá si ya integra la empresa.'],['Definí el rol','Asigná los permisos necesarios para sus tareas.'],['Revisá el acceso','Contrastá las acciones habilitadas con su función.']],
     reports:[['Elegí la pregunta','Definí qué indicador comercial necesitás.'],['Compará rubros','Revisá el embudo y los '+(profile.report_limit??10)+' rubros destacados.'],['Decidí el próximo paso','Contrastá el resultado con las oportunidades abiertas.']],
     agents:[['Verificá la conexión','Confirmá el proveedor disponible para la empresa.'],['Elegí el agente','Revisá instrucciones y fuentes permitidas.'],['Validá el resultado','Comprobá el borrador antes de utilizarlo.']],

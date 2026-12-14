@@ -1,0 +1,54 @@
+import {expect,test} from '@playwright/test';
+
+test('dos responsables comparten una ficha pendiente sin crear usuarios',async({page})=>{
+  await page.goto('/?sandbox=wine&view=employees');
+  const root=page.locator('#employeesView'),detail=root.locator('.staff-detail'),dlg=root.locator('dialog');
+  const field=name=>dlg.locator('[name='+name+']');
+  const person=id=>root.locator('[data-person="emp-'+id+'"]');
+  const counts=()=>page.evaluate(()=>[window.SC_APP.data.profiles.length,window.SC_APP.data.organizationMemberships.length]);
+  await expect(person(2)).toBeVisible();
+  const before=await counts();
+  await person(2).click();
+  await detail.locator('[data-edit]').click();
+  await expect(field('co_manager_id').locator('[value=emp-1]')).toHaveJSProperty('disabled',true);
+  await field('co_manager_id').selectOption('emp-3');
+  await field('pending_username').fill('Prueba.Ventas');
+  await dlg.locator('[type=submit]').click();
+  await expect(dlg.locator('div[role=alert]')).toContainText('rol previsto');
+  await field('pending_role').selectOption('commercial');
+  for(const width of [320,768,1280]){
+    await page.setViewportSize({width,height:790});
+    expect(await dlg.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  }
+  await dlg.locator('[type=submit]').click();
+  await expect(detail).toContainText('@prueba.ventas · Comercial');
+  await expect(detail).toContainText('Dirección compartida');
+  await expect(detail.locator('[data-go]')).toHaveCount(2);
+  await page.reload();
+  await expect(root.locator('[data-person]')).toHaveCount(4);
+  await expect(detail).toContainText('2 directos · 1 indirecto');
+  await expect(person(2)).toContainText('Dirección compartida');
+  await root.locator('[data-toggle="emp-1"]').click();
+  await expect(person(2)).toHaveCount(1);
+  await root.locator('[data-toggle="emp-3"]').click();
+  await expect(person(2)).toHaveCount(0);
+  await root.locator('[data-toggle="emp-3"]').click();
+  await person(3).click();
+  await expect(detail.locator('[data-archive]')).toHaveCount(0);
+  await detail.locator('[data-edit]').click();
+  await expect(field('manager_id').locator('[value=emp-2]')).toHaveCount(0);
+  await expect(field('co_manager_id').locator('[value=emp-2]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await root.locator('[type=search]').fill('prueba.ventas');
+  await expect(root.locator('[data-person]')).toHaveCount(1);
+  await expect(detail).toContainText('Acceso pendiente');
+  expect(await counts()).toEqual(before);
+  await detail.locator('[data-edit]').click();
+  await field('profile_id').selectOption('trial-user');
+  await expect(dlg.locator('[data-intent]')).toBeHidden();
+  await dlg.locator('[type=submit]').click();
+  await expect(detail).toContainText('@prueba');
+  await expect(detail).not.toContainText('Acceso pendiente');
+  expect(await page.evaluate(()=>window.SC_APP.data.employees.find(e=>e.id==='emp-2').pending_username)).toBeNull();
+  expect(await counts()).toEqual(before);
+});

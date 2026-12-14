@@ -1,5 +1,9 @@
 # Deploy e Infraestructura
 
+## 2026-12-14 - Personas y dirección compartida
+
+Aplicar `shared_management` antes de servir `20261214l`. Verificar el manifiesto con al menos 52 migraciones, 71 tablas, 174 políticas y 68 disparadores. Verificar que la carga de fichas genera historial y conserva la cantidad de identidades y membresías. No incluir datos reales en el repositorio. Si hubiera incidencias, suspender la edición de Empleados y corregir hacia adelante para conservar las relaciones y las altas pendientes.
+
 ## 2026-12-14 - Entrega de tienda de gestión y ayuda
 
 Primero aplicar la migración `company_module_store` en el proyecto que ya sirve el ERP. Después servir `20261214k` y `prototipo.html` con sus recursos versión 2. Verificar el manifiesto mínimo de 51 migraciones, 71 tablas, 174 políticas y 68 disparadores, ausencia de nuevas pausas en las empresas previas y denegación de la función de límites a `anon`. Verificar la portada sin sesión y las tres pruebas locales por rubro. No cambiar DNS, secretos o proyecto de Supabase. Si el control de acceso falla, limitar cambios de catálogo, preservar las pausas y corregir hacia adelante. Evitar volver a un cliente que desconoce esas restricciones.
