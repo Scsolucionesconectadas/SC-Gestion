@@ -85,4 +85,42 @@ begin
     raise exception 'El lector cargó horas';
   exception when insufficient_privilege then null; end;
 end $$;
+do $$
+declare item uuid;
+begin
+  select id into strict item from public.project_time_entries;
+  begin
+    perform public.review_project_time(pg_temp.qa_id(10),item,0,'approve');
+    raise exception 'El lector aprobó horas';
+  exception when insufficient_privilege then null; end;
+  perform set_config('request.jwt.claim.sub',pg_temp.qa_id(1)::text,true);
+  begin
+    update public.project_time_entries set review_state='approved' where id=item;
+    raise exception 'Se editó el estado sin pasar por la revisión';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.review_project_time(pg_temp.qa_id(10),item,0,'return',' ');
+    raise exception 'Devolución sin motivo';
+  exception when check_violation then null; end;
+  perform public.review_project_time(pg_temp.qa_id(10),item,0,'return','Corregir pausa');
+  perform set_config('request.jwt.claim.sub',pg_temp.qa_id(2)::text,true);
+  begin
+    perform public.review_project_time(pg_temp.qa_id(10),item,1,'resubmit',null,3,current_date,'Otro');
+    raise exception 'Otra empresa corrigió el parte';
+  exception when insufficient_privilege then null; end;
+  perform set_config('request.jwt.claim.sub',pg_temp.qa_id(1)::text,true);
+  perform public.review_project_time(pg_temp.qa_id(10),item,1,'resubmit',null,4,current_date,'Ajustado');
+  begin
+    perform public.review_project_time(pg_temp.qa_id(10),item,0,'approve');
+    raise exception 'Se aceptó una revisión vieja';
+  exception when serialization_failure then null; end;
+  perform public.review_project_time(pg_temp.qa_id(10),item,2,'approve');
+  begin
+    perform public.review_project_time(pg_temp.qa_id(10),item,3,'return','Otra vez');
+    raise exception 'Se reabrió un parte aprobado';
+  exception when serialization_failure then null; end;
+  perform pg_temp.ok((select review_state='approved' and hours=4 and jsonb_array_length(review_history)=3
+    and (review_history->1->>'hours')::numeric=5.25 and review_history->2->>'actor'=auth.uid()::text
+    from public.project_time_entries where id=item),'historial y autor de la revisión');
+end $$;
 rollback;

@@ -111,6 +111,16 @@ body.sidebar-open{overflow:hidden}
 .execution-editor summary,.execution-history summary{cursor:pointer;color:var(--sc-blue);font-weight:650;padding:6px 0}
 .execution-editor form{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));margin-top:8px;align-items:end}
 .execution-status:empty{display:none}
+.review-totals{font-weight:600;font-variant-numeric:tabular-nums}
+.review-state{justify-self:start;background:var(--panel-2);border:1px solid var(--line);border-radius:16px;font-size:12px;padding:3px 10px;font-weight:650}
+.review-state[data-state=approved]{background:#d6f5e8;color:#06593e}
+.review-state[data-state=returned]{background:#fff0ce;color:#7d4000}
+.review-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.review-actions:empty{display:none}
+.review-actions details{min-width:0;margin:0}
+.review-actions details[open]{flex:1 0 100%}
+.execution-history :is(input,label,li){min-width:0;max-width:100%}
+.execution-history summary:focus-visible{outline:2px solid var(--sc-blue);outline-offset:2px}
 .project-file p,.recovery-section p{margin:4px 0}
 .row-main.invoice-amounts{display:grid;gap:3px}
 .recovery-section form[hidden]{display:none}
