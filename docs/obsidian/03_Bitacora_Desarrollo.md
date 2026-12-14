@@ -1,5 +1,9 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Publicación por etapas en el dominio del ERP
+
+Se publicó `b2305ca` y se preparó `11bdfc7` para la segunda entrega sobre la misma base. Las nueve migraciones de [[13_Deploy_Infraestructura]] quedaron aplicadas. La verificación del inventario conservó los totales de usuarios, membresías, oportunidades y objetos. Se comprobaron RLS y permisos anónimos de soporte. Pasaron diez suites SQL locales, tres pruebas del comparador y las pruebas dirigidas de ambas entregas. Se actualizaron [[00_Contexto_Proyecto]], [[05_Pendientes]] y [[16_Plan_Operativo_SC]]. Siguen pendientes la asignación del operador, el ensayo con usuarios reales y la copia al destino.
+
 ## 2026-12-14 - Mesa de ayuda y consumo de abonos
 
 Se conectaron `support.js`, `project-execution.js` y `customer360.js` con el registro interno de soporte. La migración `support_tickets` controla permisos, relaciones y revisión. `tests/support.spec.js` prueba el flujo abono → emisión → consulta → parte aprobado → consumo → resolución y reapertura. `tests/sql/support.sql` cubre aislamiento y estados. Se verificaron móvil y escritorio con Playwright local en Edge porque el plugin de navegador no estaba disponible. Ver [[08_Base_de_Datos]], [[09_API_y_Webhooks]] y [[10_UI_UX_Diseno]].
