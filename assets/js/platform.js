@@ -1,0 +1,151 @@
+import {industries, modules, suggestions, pilotProfile, healthSectors, allowed} from './industries.js';
+
+export const sandboxes = {
+  practice:{name:'Consultorio · Prueba',sectors:['ophthalmology','practice']},
+  beauty:{name:'Estética · Prueba',sectors:['beauty','cosmetics']},
+  wine:{name:'Vinoteca · Prueba',sectors:['wine']}
+};
+export const plans={
+  pilot:['Piloto',['agenda','orders','stock','sales']],
+  base:['Base',[]],services:['Servicios',['agenda','orders']],
+  retail:['Comercio',['stock','sales']],complete:['Integral',['agenda','orders','stock','sales']]
+};
+const $=id=>document.getElementById(id);
+const names=keys=>keys.map(key=>modules[key].title).join(' · ')||'ERP base';
+const links=()=>Object.entries(sandboxes).map(([id,box])=>
+  `<a class="btn btn-secondary" target="_blank" rel="noopener noreferrer" href="./?sandbox=${id}">${box.name} ↗</a>`).join('');
+
+export function sampleWorkspace(key,profile){
+  const {sectors}=sandboxes[key],org='demo-'+key;
+  return {
+    profiles:[profile],industry:{...pilotProfile(org),sectors,modules:suggestions(sectors)},
+    employees:[
+      ['Eva Lagos','Dirección','Directora','Coordina al equipo y define objetivos.',null],
+      ['Pablo Díaz','Operaciones','Coordinador','Organiza horarios y recursos.',0],
+      ['Sol Vera','Atención','Recepcionista','Recibe consultas y coordina reservas.',1],
+      ['Martín Ruiz','Comercial','Asesor','Prepara propuestas y sigue oportunidades.',0]
+    ].map(([full_name,department,job_title,job_description,parent],index)=>({
+      id:'emp-'+index,organization_id:org,full_name,department,job_title,job_description,
+      manager_id:parent===null?null:'emp-'+parent,revision:1,active:true
+    })),
+    clients:[{id:org+'-person',organization_id:org,business_name:'Lucía Peralta · Prueba',status:'active',updated_at:new Date().toISOString()}],
+    organizationMemberships:[{organization_id:org,role:'owner',active:true,user_id:profile.id}]
+  };
+}
+
+export function onboarding(){
+  const options=Object.values(industries).sort((a,b)=>a.title.localeCompare(b.title,'es'))
+    .map(ind=>`<option value="${ind.id}">${ind.title}</option>`).join('');
+  return `<form class="action-form" id="newOrganizationForm">
+    <label>Nombre de la empresa<input name="name" required minlength="2" maxlength="120" placeholder="Ej. Estudio Norte"></label>
+    <label>Identificador URL<input name="slug" required maxlength="90" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="estudio-norte"></label>
+    <label>Moneda<select name="currency"><option>ARS</option><option>USD</option></select></label>
+    <label>Actividad principal<select required name="activity"><option value="">Elegí un rubro</option>${options}</select></label>
+    <p class="sc-summary" data-setup aria-live="polite">Creá un espacio independiente con su propio equipo y registros.</p>
+    <label class="sc-confirm"><input type="checkbox" name="accept" required>Confirmo la creación de una empresa real con los módulos indicados.</label>
+    <div class="form-actions"><button type="button" class="btn btn-secondary" data-close="actionModal">Cancelar</button>
+      <button type="submit" class="btn btn-primary">Crear empresa</button></div></form>
+      <details class="sc-summary"><summary>Probar un rubro con datos ficticios</summary>${sampleLinks()}</details>`;
+}
+export function bindOnboarding(app,form,onCreated){
+  const fields=form.elements;
+  fields.activity.onchange=()=>{
+    fields.accept.checked=false;
+    form.querySelector('[data-setup]').textContent='Módulos iniciales · '+names(suggestions([fields.activity.value]))+
+      '. Vas a ser propietario. Podés personalizar el perfil después del alta. Sin cargos en el piloto.';
+  };
+  fields.name.oninput=()=>{
+    if(fields.slug.dataset.edited)return;
+    fields.slug.value=fields.name.value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+      .replace(/[^a-z0-9]+/g,'-').slice(0,90).replace(/^-|-$/g,'');
+  };
+  fields.slug.oninput=()=>{fields.slug.dataset.edited='yes'};
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if(app.mode!=='supabase'||app.currentMembership.role!=='owner'||form.inert)return;
+    const activity=fields.activity.value;
+    form.inert=true;
+    const result=await app.supabase.rpc('create_guided_organization',{
+      new_name:fields.name.value.trim(),new_slug:fields.slug.value,new_currency:fields.currency.value,
+      activity,features:suggestions([activity])
+    });
+    form.inert=false;
+    if(result.error)return app.notify(result.error.code==='23505'?'Ese identificador ya está en uso.':'No se pudo crear la empresa. Revisá los datos y permisos.');
+    onCreated(result.data);
+  };
+}
+
+export function sampleLinks(){
+  return `<p>Usá una empresa de prueba para recorrer cada rubro. El contenido queda separado por actividad en este navegador.</p>
+    <div class="sc-actions">${links()}</div>`;
+}
+export function renderPlatform(app,accounts,refresh){
+  const root=$('platformView'),esc=app.format.esc;
+  const home=accounts.find(row=>row.internal);
+  if(!home){root.replaceChildren();return}
+  root.innerHTML=`<div class="sc-platform">
+    <section>
+      <div class="industry-line"><h2>${esc(home.name)}</h2>
+      <button type="button" class="btn btn-primary" data-own>Gestionar mi empresa</button></div>
+      <p>Usá tu empresa para captar clientes y gestionar proyectos. Desde este panel administrás la cobertura de cada cuenta sin abrir sus registros.</p>
+      <div class="sc-actions"><button type="button" class="btn btn-secondary" data-new-company>Nueva empresa</button>
+      <button type="button" class="btn btn-secondary" data-reload>Actualizar</button></div>
+    </section>
+    <section><h2>Empresas y planes</h2><p>${accounts.length===1?'1 cuenta':accounts.length+' cuentas'} · Los planes del piloto definen módulos disponibles. No generan cargos.</p>
+      ${accounts.map((row,i)=>`<article class="sc-account">
+        <div><b>${esc(row.name)}</b><p>${row.internal?'Empresa propia':'Empresa'} · ${Number(row.users)} integrantes · ${esc(row.status==='active'?'Activa':'Inactiva')}</p>
+          <small>Activos · ${esc(names(row.modules))}</small></div>
+        ${row.internal?'<strong>Uso interno</strong>':`<form data-index="${i}">
+          <label>Plan de ${esc(row.name)}<select name="plan">${Object.entries(plans).map(([id,[label,included]])=>
+          `<option value="${id}" ${id===row.plan?'selected':''} ${id==='pilot'||row.modules.some(key=>!included.includes(key))?'disabled':''}>${label}</option>`).join('')}</select></label>
+          <button type="submit" class="btn btn-secondary" disabled>Aplicar plan</button>
+          <small aria-live="polite">${esc(names(plans[row.plan][1]))}</small>
+        </form>`}</article>`).join('')}
+      ${accounts.length>1?'<p>Para bajar de plan, primero el propietario debe desactivar los módulos que queden fuera.</p>':''}
+    </section>
+    <section><h2>Empresas de prueba</h2>${sampleLinks()}</section></div>`;
+  root.querySelector('[data-own]').onclick=()=>home.id===app.activeOrganization.id?app.setView('dashboard'):app.switchOrganization(home.id);
+  root.querySelector('[data-new-company]').onclick=()=>$('newOrganizationBtn').click();
+  root.querySelector('[data-reload]').onclick=refresh;
+  for(const form of root.querySelectorAll('form')){
+    const row=accounts[form.dataset.index],select=form.elements.plan;
+    select.onchange=()=>{
+      form.querySelector('small').textContent=names(plans[select.value][1]);
+      form.querySelector('button').disabled=row.plan===select.value;
+    };
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      if(form.inert||!confirm('¿Aplicar el plan '+plans[select.value][0]+' a '+row.name+'?'))return;
+      form.inert=true;
+      const {error}=await app.supabase.rpc('sc_set_plan',{target:row.id,code:select.value,expected_revision:row.revision});
+      form.inert=false;
+      app.notify(error?'Revisá permisos y módulos activos. Se actualizará la lista.':'Plan actualizado sin cargos.');
+      await refresh();
+    };
+  }
+}
+
+export function renderPriorities(app,internal){
+  const root=$('scPriority'),org=app.activeOrganization,profile=app.data.industry;
+  root.replaceChildren();root.hidden=true;
+  if(!org||!profile)return;
+  const actions=[];
+  if(internal&&app.hasPermission('crm.view')){
+    const day=new Intl.DateTimeFormat('sv-SE',{timeZone:org.timezone||'America/Argentina/Buenos_Aires'}).format(new Date());
+    const pending=app.data.prospects.filter(p=>app.stageType(p.status)==='open'&&p.next_followup&&p.next_followup<=day).length;
+    actions.push(['followups',pending?'Seguimientos para hoy o vencidos · '+pending:'Revisar seguimientos'],['pipeline','Ver pipeline']);
+    if(app.hasPermission('quotes.view'))actions.push(['budgets','Preparar presupuesto']);
+    if(app.hasPermission('projects.view'))actions.push(['projects','Proyectos']);
+  }
+  const clinical=app.mode==='demo'&&['127.0.0.1','localhost'].includes(location.hostname)
+    &&allowed(app,'agenda')&&profile.sectors.some(id=>healthSectors.includes(id)||id==='beauty');
+  if(!clinical&&!actions.length)return;
+  root.hidden=false;
+  root.innerHTML=`<strong>${internal?'Gestión comercial':'Digitalización de prueba'}</strong>
+    <div class="sc-actions">${actions.map(([view,label])=>`<button class="btn btn-secondary" type="button" data-target="${view}">${label}</button>`).join('')}
+      ${clinical?'<a class="btn btn-secondary" href="./clinical-demo.html" target="_blank" rel="noopener noreferrer">Leer ficha ficticia ↗</a>':''}</div>`;
+  root.onclick=event=>{
+    const view=event.target.closest('[data-target]')?.dataset.target;
+    if(view)app.setView(view);
+  };
+}

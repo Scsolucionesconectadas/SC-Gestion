@@ -6,10 +6,14 @@ import { mountExecution, readExecution, seedDemoStages } from './project-executi
 import { pilotProfile } from './industries.js';
 import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js';
 import { backupOperations } from './operation-data.js';
+import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes } from './platform.js';
+import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js';
 
 const cfg = window.SC_CONFIG || {};
 const initialAuthHash = new URLSearchParams(location.hash.replace(/^#/,''));
-const configured = Boolean(cfg.SUPABASE_URL && cfg.SUPABASE_PUBLISHABLE_KEY);
+const trialKey=new URLSearchParams(location.search).get('sandbox');
+const sandbox=Object.hasOwn(sandboxes,trialKey||'')?trialKey:null;
+const configured = !sandbox && Boolean(cfg.SUPABASE_URL && cfg.SUPABASE_PUBLISHABLE_KEY);
 const supabase = configured
   ? createClient(cfg.SUPABASE_URL, cfg.SUPABASE_PUBLISHABLE_KEY, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
@@ -43,9 +47,11 @@ const VIEW_META = {
   communications:['Comunicaciones','MENSAJERÍA TRAZABLE'],
   reports:['Reportes','ANÁLISIS'],
   team:['Equipo','ACCESOS'],
+  employees:['Empleados','RECURSOS HUMANOS'],
+  platform:['SC Admin','EMPRESAS Y PLANES'],
   settings:['Configuración','GOBIERNO DEL ESPACIO']
 };
-const DEMO_KEY = 'sc_crm_demo_v2';
+const DEMO_KEY = 'sc_crm_demo_v2'+(sandbox?'_'+sandbox:'');
 const THEME_KEY = 'sc_crm_theme';
 const ORG_KEY = 'sc_gestion_active_organization';
 const ROLE_LABELS = {
@@ -57,7 +63,8 @@ const FINANCE_ROLES = new Set(['owner','admin','accounting']);
 const WRITE_ROLES = new Set(['owner','admin','commercial','project_manager','accounting','collaborator']);
 const TEAM_MANAGER_ROLES = new Set(['owner']);
 const requestedView = new URLSearchParams(location.search).get('view');
-const initialView = Object.hasOwn(VIEW_META,requestedView||'') ? requestedView : 'dashboard';
+const initialView = Object.hasOwn(VIEW_META,requestedView||'') ? requestedView : sandbox?'operations':'dashboard';
+let platformAccounts=[];
 
 let mode = configured ? 'supabase' : 'demo';
 let currentUser = null;
@@ -254,7 +261,9 @@ async function init(){
   setSidebar(false);
   if(localStorage.getItem(THEME_KEY)==='dark') document.body.classList.add('dark');
 
+  if(sandbox)return enterDemo();
   if(!configured){
+    showAuth();
     $('setupBox').hidden=false;
     $('authMessage').textContent='Conectá Supabase para habilitar los usuarios reales.';
     $('loginButton').disabled=true;
@@ -278,7 +287,8 @@ async function init(){
     },0);
   });
 
-  const { data: sessionData } = await supabase.auth.getSession();
+  const { data: sessionData, error } = await supabase.auth.getSession();
+  if(error)throw error;
   if(sessionData.session){
     await continueAuthentication(sessionData.session.user);
   } else {
@@ -287,7 +297,17 @@ async function init(){
   lucideRefresh();
 }
 
+function endBoot(){
+  $('sessionBoot').hidden=true;
+  document.body.classList.remove('session-loading');
+}
 function showAuth(){
+  endBoot();
+  clearTimeout(reloadTimer);
+  clearEmployees();
+  platformAccounts=[];
+  $('platformView').replaceChildren();
+  activeView='dashboard';
   clearOperations();
   $('authShell').hidden=false;
   $('appShell').hidden=true;
@@ -334,6 +354,7 @@ async function showMfaChallenge(user){
   $('appShell').hidden=true;
   $('loginForm').hidden=true;
   $('mfaChallengePanel').hidden=false;
+  endBoot();
   $('authEyebrow').textContent='SEGUNDO FACTOR · SC GESTIÓN';
   $('authTitle').textContent='Confirmemos que sos vos.';
   $('authCopy').textContent='Esta cuenta protege el acceso con un código temporal además de la contraseña.';
@@ -369,6 +390,7 @@ async function enterAuthenticated(user){
   currentUser=user;
   mode='supabase';
   const { data: profile, error } = await supabase.from('profiles').select('*').eq('id',user.id).single();
+  if(currentUser!==user)return;
   if(error || !profile?.active){
     $('authMessage').textContent='Tu usuario no tiene acceso activo al CRM.';
     await supabase.auth.signOut();
@@ -380,6 +402,7 @@ async function enterAuthenticated(user){
     .select('id,organization_id,role,active,permission_overrides,notification_preferences,organizations(id,name,slug,logo_url,tax_identifier,default_currency,status,contact_email,phone,timezone,brand_color,settings)')
     .eq('user_id', user.id)
     .eq('active', true);
+  if(currentUser!==user)return;
   if(membershipError || !membershipRows?.length){
     $('authMessage').textContent='Tu usuario no está asignado a una empresa activa.';
     await supabase.auth.signOut();
@@ -391,14 +414,18 @@ async function enterAuthenticated(user){
   currentMembership=memberships.find(row=>row.organization_id===storedOrganization)||memberships[0];
   activeOrganization=currentMembership.organizations;
   localStorage.setItem(ORG_KEY,activeOrganization.id);
+  document.body.classList.add('session-loading');
+  $('sessionBoot').hidden=false;
   $('authShell').hidden=true;
   $('appShell').hidden=false;
   renderOrganizationSwitcher();
   applyUserIdentity();
   setSync('Conectado','Supabase · tiempo real');
-  await loadRemoteData();
+  await Promise.all([loadRemoteData(),refreshPlatform()]);
+  if(currentUser!==user)return;
   setupRealtime();
   setView(initialView);
+  endBoot();
   if (currentProfile?.must_change_password) {
     setTimeout(() => {
       openAction('changePassword');
@@ -411,6 +438,13 @@ function enterDemo(){
   currentProfile={id:'demo-maikol',username:'mbetancourt',full_name:'Maikol Betancourt',email:'mbetancourt@sc.demo',phone:'3442000000',job_title:'Dirección y automatización',bio:'Coordina proyectos, procesos y soluciones conectadas.',role:'admin',active:true};
   currentUser={id:'demo-maikol'};
   activeOrganization={id:'demo-sc',name:'Soluciones Conectadas',slug:'soluciones-conectadas',default_currency:'ARS',status:'active',contact_email:'contacto.solucionesconectadas@gmail.com',phone:'03442 47-2233'};
+  if(sandbox){
+    activeOrganization={id:'demo-'+sandbox,name:sandboxes[sandbox].name,slug:'demo-'+sandbox,default_currency:'ARS',status:'active'};
+    currentProfile={id:'trial-user',username:'prueba',full_name:'Alex Demo',role:'admin',active:true};
+    currentUser={id:currentProfile.id};
+    $('trialBanner').hidden=false;
+    document.querySelector('.agent-link').hidden=true;
+  }
   organizations=[activeOrganization];
   currentMembership={organization_id:activeOrganization.id,user_id:currentUser.id,role:'owner',active:true,permission_overrides:{},notification_preferences:{in_app:true,email:true,daily_digest:false},organizations:activeOrganization};
   memberships=[currentMembership];
@@ -424,6 +458,7 @@ function enterDemo(){
   setSync('Demo local','Sin conexión a Supabase');
   renderAll();
   setView(initialView);
+  endBoot();
 }
 function applyUserIdentity(){
   const n=currentProfile?.full_name || 'Usuario';
@@ -447,24 +482,45 @@ function renderOrganizationSwitcher(){
   if($('composeEmailBtn'))$('composeEmailBtn').hidden=!hasPermission('communications.send');
   if($('addMemberBtn'))$('addMemberBtn').hidden=!hasPermission('team.manage');
   if($('newOrganizationBtn'))$('newOrganizationBtn').hidden=currentMembership?.role!=='owner';
+  document.querySelector('[data-view="employees"]').hidden=!canReadEmployees(window.SC_APP)||requiresPasswordChange();
+  document.querySelector('[data-view="platform"]').hidden=!canOperatePlatform();
   document.querySelectorAll('[data-view="settings"]').forEach(element=>element.hidden=!(hasPermission('organization.manage')||hasPermission('team.manage')));
 }
 
 async function switchOrganization(organizationId){
   const membership=memberships.find(item=>item.organization_id===organizationId);
   if(!membership||membership.active===false)return;
-  currentMembership=membership;
-  clearOperations();
-  data.industry=null;
-  activeOrganization=membership.organizations;
   localStorage.setItem(ORG_KEY,organizationId);
-  applyUserIdentity();
-  renderOrganizationSwitcher();
   teardownRealtime();
-  await loadRemoteData();
-  setupRealtime();
-  setView('dashboard');
-  notify('Empresa activa: '+activeOrganization.name);
+  location.replace(location.pathname);
+}
+
+function canOperatePlatform(){
+  return !requiresPasswordChange()&&currentMembership?.role==='owner'&&currentMembership.active&&
+    mode==='supabase'&&(activeOrganization?.slug==='soluciones-conectadas'||
+    platformAccounts.some(row=>row.internal&&row.id===activeOrganization?.id));
+}
+function showPlatform(){
+  if(!canOperatePlatform())return;
+  // The SC owner can use their own workspace without any platform-wide grant.
+  const accounts=platformAccounts.length?platformAccounts:[{
+    id:activeOrganization.id,name:activeOrganization.name,status:activeOrganization.status,internal:true,
+    users:data.organizationMemberships.filter(m=>m.active).length,modules:data.industry?.modules||[]
+  }];
+  renderPlatform(window.SC_APP,accounts,refreshPlatform);
+}
+async function refreshPlatform(){
+  const org=activeOrganization, user=currentUser;
+  if(!supabase||currentMembership?.role!=='owner'||requiresPasswordChange())return;
+  let rows=[];
+  try{
+    const {data:accounts,error}=await supabase.rpc('sc_accounts');
+    if(!error&&Array.isArray(accounts))rows=accounts;
+  }catch{notify('No se pudo actualizar la lista de empresas.')}
+  if(org!==activeOrganization||user!==currentUser)return;
+  platformAccounts=rows;
+  document.querySelector('[data-view="platform"]').hidden=!canOperatePlatform();
+  if(activeView==='platform')setView('platform');
 }
 
 async function login(event){
@@ -489,6 +545,7 @@ async function login(event){
   await continueAuthentication(auth.user);
 }
 async function logout(){
+  if(sandbox)return location.replace('./');
   if(mode==='supabase' && supabase) await supabase.auth.signOut({scope:'local'});
   else showAuth();
 }
@@ -614,6 +671,7 @@ function loadDemoData(){
       return normalizeDemoData({clients:[],projects:[],documents:[],invoices:[],payments:[],organizationMemberships:[],...JSON.parse(saved)});
     }catch{}
   }
+  if(sandbox)return normalizeDemoData(sampleWorkspace(sandbox,currentProfile));
   const p1='demo-maikol',p2='demo-alexis',p3='demo-oriana';
   const profiles=[
     {id:p1,username:'mbetancourt',full_name:'Maikol Betancourt',email:'mbetancourt@sc.demo',phone:'3442000000',job_title:'Dirección y automatización',bio:'Coordina proyectos, procesos y soluciones conectadas.',role:'admin',active:true},
@@ -655,13 +713,13 @@ function loadDemoData(){
   return demo;
 }
 function normalizeDemoData(demo){
-  demo.industry ||= pilotProfile('demo-sc');
+  demo.industry ||= pilotProfile(activeOrganization.id);
   demo.profiles=(demo.profiles||[]).map(profile=>({email:'',phone:'',job_title:'',bio:'',avatar_url:null,...profile}));
   ['pipelineStages','prospects','prospectStageHistory','pipelineSavedViews','interactions','tasks','meetings','proposals','proposalSections','proposalItems','proposalVersions','clients','projects','documents','invoices','invoiceItems','payments','taskComments','taskWatchers','notifications','emailMessages','emailTemplates','generatedDocuments','agentDefinitions'].forEach(key=>{
-    demo[key]=(demo[key]||[]).map(item=>({...item,organization_id:item.organization_id||'demo-sc'}));
+    demo[key]=(demo[key]||[]).map(item=>({...item,organization_id:item.organization_id||activeOrganization.id}));
   });
   if(!demo.pipelineStages.length){
-    demo.pipelineStages=DEFAULT_PIPELINE_STAGES.map(stage=>({...stage}));
+    demo.pipelineStages=DEFAULT_PIPELINE_STAGES.map(stage=>({...stage,organization_id:activeOrganization.id}));
   }
   demo.projectMilestones ||= [];
   demo.projectTimeEntries ||= [];
@@ -708,14 +766,23 @@ function setSidebar(open,{restoreFocus=false}={}){
 }
 
 function setView(view){
+  if(!Object.hasOwn(VIEW_META,view))view='dashboard';
+  if(view==='employees'&&(!canReadEmployees(window.SC_APP)||requiresPasswordChange()))view='dashboard';
+  if(view==='platform'&&!canOperatePlatform())view='dashboard';
+  if(view!=='employees')clearEmployees();
   if(view==='operations'&&(!availableModules(window.SC_APP).length||requiresPasswordChange()))view='dashboard';
   if(view==='billing'&&!canViewFinance()){
     notify('Tu rol no tiene acceso a administración.');
-    return;
+    view='dashboard';
   }
   const required={budgets:'quotes.view',communications:'communications.send',settings:'team.manage'}[view];
-  if(required&&!hasPermission(required)&&!(view==='settings'&&hasPermission('organization.manage'))){notify('Tu rol no tiene acceso a este módulo.');return}
+  if(required&&!hasPermission(required)&&!(view==='settings'&&hasPermission('organization.manage'))){notify('Tu rol no tiene acceso a este módulo.');view='dashboard'}
   activeView=view;
+  const url=new URL(location.href);
+  if(view==='dashboard'&&!sandbox)url.searchParams.delete('view');
+  else url.searchParams.set('view',view);
+  if(view!=='settings')url.searchParams.delete('tab');
+  if(url.href!==location.href)history.replaceState(history.state,'',url);
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
   $(view+'View').classList.add('active');
@@ -724,6 +791,8 @@ function setView(view){
   $('contextLabel').textContent=VIEW_META[view][1];
   setSidebar(false);
   if(view==='reports') renderReports();
+  if(view==='employees')showEmployees(window.SC_APP);
+  if(view==='platform')showPlatform();
   if(view==='operations')renderOperations(window.SC_APP,true);
   if(view==='pipeline') setTimeout(enableKanban,0);
   emitWorkspace('view');
@@ -731,6 +800,9 @@ function setView(view){
 }
 
 function renderAll(){
+  renderPriorities(window.SC_APP,activeOrganization?.slug==='soluciones-conectadas');
+  if(activeView==='employees'&&!canReadEmployees(window.SC_APP))setView('dashboard');
+  if(activeView==='platform'&&!canOperatePlatform())setView('dashboard');
   renderIndustryHome(window.SC_APP);
   if(activeView==='operations')renderOperations(window.SC_APP);
   renderOwnerControls();
@@ -1903,6 +1975,10 @@ async function exportBackup(){
     try {clean.operations=await backupOperations(window.SC_APP,org)}
     catch {notify('No se pudo completar el respaldo de operación. Volvé a intentarlo.');return}
   }
+  if(currentMembership?.role==='owner'&&canReadEmployees(window.SC_APP)){
+    try{clean.employees=await readEmployees(window.SC_APP,org)}
+    catch{notify('No se pudo completar el respaldo de empleados. Volvé a intentarlo.');return}
+  }
   if(org!==activeOrganizationId() || viewer!==currentUser?.id)return;
   const blob=new Blob([JSON.stringify(clean,null,2)],{type:'application/json'}),a=document.createElement('a');
   a.href=URL.createObjectURL(blob);a.download='sc-gestion-'+(activeOrganization?.slug||'empresa')+'-'+isoDate()+'.json';a.click();URL.revokeObjectURL(a.href);
@@ -2003,4 +2079,9 @@ window.SC_APP={
   format:{esc,money,fmtDate,fmtDateTime,labelFrom,roleLabel,initials}
 };
 
-init();
+init().catch(()=>{
+  $('appShell').hidden=true;
+  $('authShell').hidden=true;
+  $('sessionBoot').hidden=false;
+  $('sessionBoot').querySelector('span').textContent='No pudimos iniciar el espacio. Revisá tu conexión.';
+});

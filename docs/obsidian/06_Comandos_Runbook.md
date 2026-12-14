@@ -1,5 +1,12 @@
 # Comandos y Runbook
 
+## 2026-12-14 - Verificar sesión y organigrama
+
+- Ejecutar `npm run lint`, `node --check assets/js/employees.js`, `node --check assets/js/platform.js` y `npm run test:e2e -- --workers=2`.
+- Para aislar la regresión usar `npm run test:e2e -- tests/session-employees.spec.js`. El servidor de pruebas local se inicia automáticamente en 127.0.0.1:4173.
+- En una base descartable con roles y migraciones aplicados, ejecutar `psql -X -v ON_ERROR_STOP=1 -f tests/sql/employees-platform.sql`. Las pruebas requieren permisos para crear usuarios ficticios y terminan con rollback. Repetir con `industries.sql` y `project-execution.sql`.
+- Abrir `/?sandbox=wine&view=employees`, cambiar la dependencia de una ficha, recargar y comparar con `/?sandbox=practice&view=employees`. Cada rubro usa su propia clave en el navegador.
+
 ## Piloto por rubros
 
 - Ejecutar `npm run lint` y `npm run test:e2e -- --workers=2`. El archivo `tests/industries.spec.js` cubre combinaciones de perfiles, turnos, recepción, filtros, ventas, inventario, órdenes, permisos y reactivación.

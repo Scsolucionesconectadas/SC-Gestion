@@ -1,5 +1,11 @@
 # Arquitectura
 
+## Sesión, empleados y empresas
+
+`app.js` comprueba sesión, segundo factor y membresía antes de revelar la vista solicitada. `workspace.js` conserva la pestaña de configuración. Al cambiar de empresa se reconstruye el espacio. `employees.js` carga fichas por organización al entrar al módulo y arma el árbol por responsable directo. Descarta resultados tardíos al navegar o salir.
+
+`platform.js` ofrece alta guiada, resumen comercial y gestión de planes. Las pruebas `?sandbox=practice`, `beauty` y `wine` no inicializan el cliente de Supabase. Usan claves locales distintas y datos ficticios.
+
 ## Operación por rubro
 
 `industries.js` define las plantillas y dependencias. `industry-settings.js` gestiona el borrador del propietario. `app.js` carga el perfil junto con la membresía y limpia el área operativa al cambiar de sesión o empresa. `operations.js` genera accesos de Inicio y formularios de Operación. `operation-data.js` separa la demo local de las lecturas por empresa y escrituras en Supabase. Los módulos del ERP anterior conservan sus permisos. Ver [[17_SaaS_por_rubros]] y [[08_Base_de_Datos]].

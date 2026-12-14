@@ -1,5 +1,11 @@
 # API y Webhooks
 
+## 2026-12-14 - Empresa, plan y empleados
+
+- `create_guided_organization(new_name,new_slug,new_currency,activity,features)` devuelve el UUID tras crear empresa, membresía y perfil inicial en una transacción.
+- `sc_accounts()` devuelve metadatos de cuentas para operadores habilitados o una lista vacía. `sc_set_plan(target,code,expected_revision)` exige revisión vigente y cobertura de los módulos activos. Rechaza cambiar la cuenta de origen. No realiza cobros.
+- `employees` permite leer por empresa en páginas de 500 y crear o editar con permisos. Se filtra la actualización por organización, ID y revisión. Una respuesta sin filas requiere refrescar la ficha. Ante errores de integridad se revisa la jerarquía. No se reintentan escrituras automáticamente.
+
 ## Operación por rubro
 
 El cliente autenticado usa PostgREST con RLS. Consulta `industry_profiles` por `organization_id`. Para aplicar cambios actualiza solo `sectors` y `modules` filtrando también por `revision`. Si no retorna la fila, se recarga el perfil para revisar el conflicto. Las versiones quedan en `industry_history`.

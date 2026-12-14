@@ -2,7 +2,11 @@
 
 Plan del 13 de diciembre de 2026. Complementa [[16_Plan_Operativo_SC]] y [[05_Pendientes]]. Un perfil orienta la operación de la empresa. El rubro de un prospecto sigue siendo un dato comercial independiente.
 
-## Estado del piloto local
+## Estado del piloto
+
+El 14 de diciembre se incorporó el alta guiada de empresas con actividad y módulos sugeridos. Los planes Piloto, Base, Servicios, Comercio e Integral limitan los cuatro complementos por empresa. El alta no activa cobros. SC utiliza el CRM de su propia organización. Las pruebas por rubro se abren como espacios independientes en el navegador.
+
+Recursos humanos es transversal. Una ficha representa una función en la empresa, con área, puesto, descripción y dependencia jerárquica. La estructura se calcula automáticamente sin inferir relaciones a partir de los permisos. Referencia funcional en [Empleados de Odoo 20](https://www.odoo.com/documentation/20.0/es_419/applications/hr/employees/new_employee.html).
 
 El piloto cubre parte de las etapas 3, 4, 5, 8, 9 y 10. Ofrece 42 plantillas que combinan cuatro módulos compartidos. Los perfiles describen un punto de partida. Por ejemplo, hotelería permite reservar una sala por horas pero aún requiere un motor de estadías por noche. El ERP base conserva CRM, proyectos, tareas, presupuestos y administración con sus permisos.
 

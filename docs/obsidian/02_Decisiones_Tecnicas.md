@@ -1,5 +1,22 @@
 # Decisiones Técnicas
 
+## 2026-12-14 - Separar relación laboral, acceso y administración de plataforma
+
+**Decisión**
+Mantener el puesto, descripción, área y responsable en una ficha laboral por empresa. Reservar Equipo para permisos. La operación global de cuentas exige una asignación privada adicional al rol propietario.
+
+**Motivo**
+Se puede incorporar personal sin acceso al ERP y organizar a SC sin mezclar sus datos con las pruebas.
+
+**Impacto**
+Las fichas laborales no otorgan acceso ni cambian membresías. Los planes delimitan complementos y no generan cobros. Los operadores no se asignan por nombre o por alta de empresa.
+
+**Alternativas consideradas**
+Se descartó deducir jefaturas de roles de acceso o de títulos de perfil globales. Un usuario puede ocupar puestos distintos en distintas empresas.
+
+**Archivos relacionados**
+`assets/js/employees.js`, `assets/js/platform.js` y ambas migraciones del 14 de diciembre.
+
 ## 2026-12-13 - Perfiles combinables y módulos de operación
 
 **Decisión**

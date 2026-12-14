@@ -15,14 +15,21 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./assets/css/app.css">
   <link rel="stylesheet" href="./assets/css/operations.css">
+  <link rel="stylesheet" href="./assets/css/platform.css">
+  <link rel="stylesheet" href="./assets/css/employees.css">
   <script src="https://unpkg.com/lucide@1.48.0/dist/umd/lucide.js" defer></script>
   <script src="./assets/js/config.js"></script>
 </head>
-<body>
+<body class="session-loading">
+  <div id="sessionBoot" role="status">
+    <img src="./assets/img/sc-isotipo-color.webp" alt="SC Gestión" width="78">
+    <span>Comprobando sesión…</span>
+    <a href="./">Volver a intentar</a>
+  </div>
   <div class="ambient ambient-one" aria-hidden="true"></div>
   <div class="ambient ambient-two" aria-hidden="true"></div>
 
-  <section class="auth-shell" id="authShell">
+  <section class="auth-shell" id="authShell" hidden>
     <div class="auth-card">
       <div class="auth-logo-panel">
         <img src="./assets/img/sc-isotipo-color.webp" alt="SC Soluciones Conectadas" class="brand-logo brand-logo-auth">
@@ -134,7 +141,9 @@
         <button type="button" data-view="billing" data-role-scope="finance"><i data-lucide="receipt-text"></i><span>Administración</span></button>
         <button type="button" data-view="communications"><i data-lucide="send"></i><span>Comunicaciones</span></button>
         <button type="button" data-view="reports"><i data-lucide="chart-no-axes-combined"></i><span>Reportes</span></button>
+        <button type="button" data-view="employees" hidden><i data-lucide="network"></i><span>Empleados</span></button>
         <button type="button" data-view="team"><i data-lucide="users"></i><span>Equipo</span></button>
+        <button type="button" data-view="platform" hidden><i data-lucide="building-2"></i><span>SC Admin</span></button>
         <button type="button" data-view="settings"><i data-lucide="settings-2"></i><span>Configuración</span></button>
         <a class="agent-link" href="./agents.html"><i data-lucide="bot"></i><span>Agentes IA</span><span class="agent-badge">AI</span></a>
       </nav>
@@ -187,7 +196,8 @@
         </div>
       </header>
 
-      <section class="content view active" id="dashboardView">
+      <div id="trialBanner" hidden>Empresa de prueba · Usá solo datos ficticios. Los cambios quedan en este navegador. <a href="./">Salir de la prueba</a></div>
+      <section class="content view" id="dashboardView">
         <div class="hero-panel">
           <div class="hero-copy">
             <span class="eyebrow light">PANEL DEL DÍA</span>
@@ -201,6 +211,7 @@
           <div class="hero-rings" aria-hidden="true"><i></i><i></i><i></i></div>
         </div>
 
+        <div id="scPriority" hidden></div>
         <div id="industryHome" hidden></div>
         <div class="kpi-grid" id="kpiGrid"></div>
 
@@ -377,6 +388,8 @@
       </section>
 
       <section class="content view" id="operationsView" aria-label="Operación por rubro"></section>
+      <section class="content view" id="platformView" aria-label="Administración de cuentas"></section>
+      <section class="content view" id="employeesView" aria-label="Recursos humanos"></section>
       <section class="content view" id="settingsView">
         <div class="page-toolbar">
           <div><span class="eyebrow">GOBIERNO DEL ESPACIO</span><h2 class="page-subtitle">Configuración de empresa</h2></div>
@@ -460,8 +473,8 @@
 
   <div class="toast" id="toast" hidden></div>
 
-  <script type="module" src="./assets/js/app.js"></script>
-  <script type="module" src="./assets/js/workspace.js"></script>
+  <script type="module" src="./assets/js/app.js?v=20261214"></script>
+  <script type="module" src="./assets/js/workspace.js?v=20261214"></script>
   <script type="module" src="./assets/js/quotes.js"></script>
   <script type="module" src="./assets/js/conversion.js"></script>
   <script type="module" src="./assets/js/customer360.js"></script>

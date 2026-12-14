@@ -1,10 +1,12 @@
 import { jsPDF } from 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm';
 import { mountIndustrySettings } from './industry-settings.js';
+import { onboarding,bindOnboarding,sampleLinks } from './platform.js';
 import { modules as industryModules, moduleIds } from './industries.js';
 
 const app=window.SC_APP;
 const $=id=>document.getElementById(id);
 const fallbackPermissions=[
+  ['employees.view','Recursos humanos','Consultar empleados y organigrama'],['employees.write','Recursos humanos','Gestionar fichas laborales'],
   ['dashboard.view','General','Ver inicio'],['crm.view','Comercial','Ver oportunidades'],['crm.write','Comercial','Gestionar oportunidades'],
   ['clients.view','Clientes','Ver clientes'],['clients.write','Clientes','Gestionar clientes'],['projects.view','Proyectos','Ver proyectos'],
   ['projects.write','Proyectos','Gestionar proyectos'],['tasks.view','Trabajo','Ver tareas'],['tasks.write','Trabajo','Gestionar tareas'],
@@ -112,6 +114,9 @@ function renderSettings(){
     document.querySelector('[data-settings-tab="'+tab+'"]').hidden=!owner;
     if(settingsTab===tab&&!owner)settingsTab='company';
   }
+  const url=new URL(location.href);
+  url.searchParams.set('tab',settingsTab);
+  if(url.href!==location.href)history.replaceState(history.state,'',url);
   document.querySelectorAll('[data-settings-tab]').forEach(button=>{
     const active=button.dataset.settingsTab===settingsTab;
     button.setAttribute('role','tab');
@@ -318,15 +323,13 @@ async function saveNotificationPreferences(event){
 }
 
 function openNewOrganization(){
-  showAction('Nueva empresa','ESPACIO MULTIEMPRESA','<form class="action-form" id="newOrganizationForm"><label>Nombre<input name="name" required maxlength="120" placeholder="Ej.: Estudio Norte"></label><label>Identificador URL<input name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="estudio-norte"></label><label>Moneda<select name="currency"><option>ARS</option><option>USD</option></select></label><p class="module-form-note">Se creará un espacio aislado y quedarás registrado como propietario.</p><div class="form-actions"><button type="button" class="btn btn-secondary" data-close="actionModal">Cancelar</button><button class="btn btn-primary" type="submit">Crear empresa</button></div></form>');
-  $('newOrganizationForm').onsubmit=createOrganization;
-}
-async function createOrganization(event){
-  event.preventDefault();const values=Object.fromEntries(new FormData(event.target));
-  if(app.mode==='demo')return app.notify('La creación multiempresa requiere Supabase conectado.');
-  const {error}=await app.supabase.rpc('create_organization',{new_name:values.name.trim(),new_slug:values.slug.trim().toLowerCase(),new_currency:values.currency});
-  if(error)return app.notify(error.message);
-  app.notify('Empresa creada. Actualizando espacios...');setTimeout(()=>location.reload(),650);
+  if(app.currentMembership?.role!=='owner')return;
+  const trial=app.mode==='demo';
+  showAction(trial?'Empresas de prueba':'Nueva empresa','ESPACIO MULTIEMPRESA',trial?sampleLinks():onboarding());
+  if(!trial)bindOnboarding(app,$('newOrganizationForm'),id=>{
+    localStorage.setItem('sc_gestion_active_organization',id);
+    location.replace(location.pathname+'?view=settings&tab=industry');
+  });
 }
 
 function openAddMember(){

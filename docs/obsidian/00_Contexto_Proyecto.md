@@ -8,11 +8,11 @@ SC Gestión es el portal interno multiempresa de Soluciones Conectadas. Centrali
 
 Soluciones Conectadas utiliza SC Gestión para su operación comercial y de servicios. Reservar empresas diferentes para demostraciones. El 13 de diciembre se actualizaron las migraciones de cobros, recuperación, ejecución y rubros en Supabase. Ver [[13_Deploy_Infraestructura]] para el estado de la publicación y los servicios pendientes.
 
-El piloto local incorpora [[17_SaaS_por_rubros]] con 42 perfiles combinables, agenda, órdenes, inventario y ventas internas. Configuración → Rubros y módulos permite al propietario revisar cambios antes de activarlos por empresa. Los 4 módulos empiezan apagados. Se mantiene la distinción entre piloto local, ERP publicado y apertura futura de SaaS a terceros.
+El ERP incluye [[17_SaaS_por_rubros]] con 42 perfiles combinables, agenda, órdenes, inventario y ventas internas. Los cuatro módulos empiezan apagados. Desde Configuración → Rubros y módulos el propietario revisa los cambios por empresa. Las pruebas de consultorio, estética y vinoteca usan espacios locales separados.
 
-La versión local lleva las horas presupuestadas a la ficha del proyecto al convertir una propuesta aceptada. Desde esa ficha se planifican y aceptan hitos y se registran partes de trabajo. La validación de esta entrega en el entorno publicado continúa pendiente. Ver [[16_Plan_Operativo_SC]].
+La ficha de proyecto recibe las horas presupuestadas al convertir una propuesta aceptada. Permite planificar y aceptar hitos y registrar partes de trabajo. Falta verificar un proyecto histórico en un entorno de prueba conectado. Ver [[16_Plan_Operativo_SC]].
 
-El plan de entregas desde el 1 de diciembre está en [[16_Plan_Operativo_SC]]. La copia local incorpora saldos netos por moneda, verificación del correo de recuperación y ficha de proyecto. La publicación y la prueba de correo real siguen pendientes.
+El 14 de diciembre se incorporaron Empleados y el organigrama por empresa, la restauración del módulo al recargar, el alta guiada y SC Admin. Equipo sigue a cargo de accesos y permisos. Ver [[08_Base_de_Datos]], [[10_UI_UX_Diseno]] y [[13_Deploy_Infraestructura]]. El envío de recuperación sigue pendiente de configuración.
 
 - Esquema multiempresa aplicado al proyecto Supabase `sc-crm-comercial`.
 - Frontend y demo local implementados.

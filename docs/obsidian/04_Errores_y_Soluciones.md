@@ -1,5 +1,26 @@
 # Errores y Soluciones
 
+## 2026-12-14 - Pantalla de ingreso intermitente y regreso a Inicio
+
+**Síntoma**
+Al recargar se veía el acceso y se perdía el módulo abierto.
+
+**Causa**
+El HTML exponía el formulario antes de consultar la sesión. Los cambios de módulo no actualizaban la dirección.
+
+**Solución aplicada**
+Ingreso y panel comienzan ocultos. Se muestra un estado de comprobación hasta resolver la sesión, el segundo factor y el destino permitido. El módulo y la pestaña quedan en los parámetros `view` y `tab`.
+
+**Cómo evitarlo**
+`tests/session-employees.spec.js` retiene la resolución de una sesión simulada y registra los fotogramas de ingreso e Inicio durante la restauración. La prueba también cubre desconexión, errores y restricciones.
+
+**Archivos relacionados**
+`index.html`, `assets/js/app.js`, `assets/js/workspace.js` y `assets/css/platform.css`.
+
+## 2026-12-14 - Fallos intermitentes de pruebas en paralelo
+
+Las trazas mostraron `ERR_CONNECTION_REFUSED` al cargar módulos locales. El servidor de Python admitía cinco conexiones en espera. `scripts/serve-tests.py` amplía la cola a 128 y sirve archivos de la aplicación por loopback. `playwright.config.js` limita a dos procesos simultáneos.
+
 ## 2026-12-13 - Encabezado y controles de la agenda
 
 **Síntoma**

@@ -1,5 +1,11 @@
 # Base de Datos
 
+## 2026-12-14 - Directorio y planes
+
+`20261214015500_employee_directory.sql` añade `employees` con clave compuesta por organización e ID para el responsable. RLS requiere `employees.view` y también `employees.write` para modificar. El propietario tiene acceso por la regla de la empresa. Los demás necesitan permisos delegados. No se concede DELETE. El archivo conserva la ficha y elimina su vínculo superior. El trigger serializa cambios de jerarquía por empresa, impide ciclos y rechaza archivar responsables con equipo. La interfaz comprueba la revisión en cada actualización. El respaldo del propietario incluye las fichas.
+
+`20261214013424_sc_platform_plans.sql` añade plan y cobertura al historial de rubros. `private.sc_operators` queda vacía por defecto, sin lectura directa. La operación transversal requiere asignación explícita y propiedad vigente en la empresa de origen. No se registran empleados, operadores ni empresas de ejemplo al migrar.
+
 ## Motor
 
 PostgreSQL 17 en Supabase.

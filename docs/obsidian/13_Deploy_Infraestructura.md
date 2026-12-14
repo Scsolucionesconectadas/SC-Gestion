@@ -1,5 +1,11 @@
 # Deploy e Infraestructura
 
+## 2026-12-14 - Directorio y administración
+
+Se aplicaron `sc_platform_plans` y `employee_directory` en Supabase antes de publicar el frontend. Se comprobaron RLS, denegación anónima, ausencia de DELETE para usuarios y protección de la columna de plan. No se activaron permisos globales. La interfaz de SC Admin para el propietario muestra su propia empresa cuando no hay una asignación transversal.
+
+La publicación usa `origin/main` de SC-Gestion y GitHub Pages, con el dominio existente. Validar en HTTPS el ingreso, el aviso de prueba y `/?sandbox=wine&view=employees`. Ante un problema del frontend, revertir el commit de interfaz conservando las tablas y sus registros. Revisar el historial de migraciones antes de cualquier corrección de esquema. El lector clínico local y los datos de pruebas no se despliegan como parte del ERP real.
+
 ## 2026-12-13 · Salida de diciembre
 
 Se aplicaron en Supabase las migraciones de saldo, verificación de correo, hitos y horas, y rubros. El historial se contrasta por nombre porque los identificadores de versión remotos difieren de los archivos del repositorio. La función `account-recovery` v3 está activa, con envío pendiente de configurar. Las tablas nuevas tienen RLS, sin SELECT anónimo. Los complementos comienzan desactivados.

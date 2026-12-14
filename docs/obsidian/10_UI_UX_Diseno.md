@@ -1,5 +1,13 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Sesión y recursos humanos
+
+Durante la restauración se presenta un estado de carga accesible con opción de reintento. No se muestra el formulario hasta confirmar que hace falta. Se conserva el módulo y la pestaña permitida.
+
+Empleados muestra árbol plegable por nivel, listado, filtros, ficha lateral y archivo. Al elegir una persona se ven las funciones, su responsable y las personas a cargo. En móvil la ficha pasa debajo y recibe el foco. El formulario usa un diálogo nativo con Cancelar y Escape. El color se acompaña con nombres, números de nivel y estados accesibles. Las transiciones CSS respetan la preferencia de movimiento reducido.
+
+El aviso superior de las empresas de prueba explica dónde se guardan los cambios y ofrece una salida al ERP. Los datos de ejemplo quedan fuera del espacio real.
+
 ## Configuración y operación por rubro
 
 `assets/css/operations.css` utiliza la tipografía y colores del ERP, con contraste en tema oscuro y movimiento reducido. La navegación por pestañas acepta flechas, Inicio y Fin. En teléfono las pestañas se distribuyen en filas. El formulario de rubros muestra recomendaciones, dependencias y diferencias antes de confirmar.

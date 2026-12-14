@@ -1,5 +1,22 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Sesión, organigrama y espacios de empresa
+
+**Cambios realizados**
+- La recarga espera la sesión y vuelve al módulo y la pestaña válidos.
+- Se incorporaron fichas laborales independientes de las cuentas, jerarquía automática, archivo y consulta por área.
+- Se separaron las pruebas por rubro de la operación comercial de SC, con alta guiada y cobertura de planes.
+
+**Archivos modificados**
+- `index.html`, `app.js`, `workspace.js`, `employees.js`, `platform.js` y estilos asociados. Migraciones y pruebas en `supabase/migrations` y `tests`.
+
+**Validaciones realizadas**
+- Lint y 26 pruebas en Edge. Autenticación simulada para los escenarios de sesión. Tres suites SQL en PostgreSQL 17 descartable con servicios simulados, sin cron. Dos actualizaciones concurrentes incompatibles dejaron una sola relación válida.
+- Supabase conservó una empresa y 65 oportunidades después de migrar. Cero fichas laborales y cero operadores globales nuevos.
+
+**Pendientes detectados**
+- Verificar con personal autorizado la estructura real y los permisos delegados. El envío de recuperación continúa pendiente.
+
 ## 2026-12-13 - Piloto de rubros en SC Gestión
 
 - Se incorporaron el catálogo de 42 perfiles, configuración por propietario, accesos de Inicio y cuatro módulos compartidos. El detalle y los objetivos están en [[17_SaaS_por_rubros]].
