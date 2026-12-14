@@ -1,5 +1,9 @@
 # Plan ilustrado de SC Gestión
 
+## 2026-12-14 · Entrega 14.2
+
+La edición `SC-Gestion-Plan-14-2` conserva las 21 páginas de referencia y agrega navegación, edición, conversación con archivos, identidad y secuencia de entregas en las páginas 22 a 26. Las capturas se obtuvieron en el navegador con datos de prueba. Ver [[22_Colaboracion_y_marca]] para criterios y alcance. Los controles elegidos son 3B, 2C y 1A.
+
 ## 2026-12-14 · Entrega 14.1
 
 Complementa [[20_Plan_Maestro_SC]], [[19_Navegacion_y_modulos]] y [[05_Pendientes]]. Se entregaron `SC-Gestion-Plan-Ilustrado.html` y `SC-Gestion-Plan-Ilustrado.pdf` como archivos de revisión externos al sitio. La versión interactiva usa datos ficticios, no hace solicitudes al ERP y permite comparar cuatro rubros, probar color y logo y cambiar de sección en el ejemplo de proyecto.

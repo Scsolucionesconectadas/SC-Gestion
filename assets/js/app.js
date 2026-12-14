@@ -5,12 +5,14 @@ import Sortable from 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/+esm';
 import dayjs from 'https://cdn.jsdelivr.net/npm/dayjs@1.11.23/+esm';
 import { mountExecution, readExecution, seedDemoStages } from './project-execution.js?v=20261214r';
 import { setupProjectSpace } from './project-space.js?v=20261214x';
-import { applyBrand } from './brand.js?v=20261214x';
+import { applyBrand } from './brand.js?v=20261214y';
 import {cents,invoiceBalances,normalizeReference} from './financials.js?v=20261214r';
 import { pilotProfile } from './industries.js';
+import {taskControls} from './task-controls.js?v=20261214y';
+import {openDemoFile} from './task-files.js?v=20261214y';
 import {baseApps,dataModules,moduleAvailable,viewAllowed,initialPauses} from './module-store.js?v=20261214k';
 import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js?v=20261214x';
-import {setupHelp} from './context-help.js?v=20261214x';
+import {setupHelp} from './context-help.js?v=20261214y';
 import { backupOperations } from './operation-data.js?v=20261214q';
 import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes, showPilot } from './platform.js?v=20261214w';
 import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js?v=20261214u';
@@ -237,12 +239,19 @@ function dateLabel(date){
   return fmtDate(date);
 }
 function setSync(label,sub,ok=true){
+  $('syncLabel').closest('.sync-card').hidden=mode==='demo';
+  $('organizationSelect').title=mode==='demo'?'Empresa de prueba · Datos en este navegador':'Empresa activa';
   $('syncLabel').textContent=label;
   $('syncSub').textContent=sub;
   const dot=document.querySelector('.sync-orbit span');
   if(dot) dot.style.background=ok?'var(--sc-cyan)':'var(--red)';
 }
-function openModal(id){ $(id).hidden=false; lucideRefresh(); }
+function openModal(id){
+  $(id).hidden=false;
+  $(id).querySelector('.modal')?.scrollTo(0,0);
+  if(id==='actionModal')$('actionBody').scrollTop=0;
+  lucideRefresh();
+}
 function requiresPasswordChange(){
   return mode==='supabase' && (Boolean(currentProfile?.must_change_password)||passwordRecoveryMode);
 }
@@ -513,6 +522,10 @@ function applyUserIdentity(){
 function renderOrganizationSwitcher(){
   const select=$('organizationSelect');
   select.innerHTML=memberships.map(item=>'<option value="'+item.organization_id+'">'+esc(item.organizations?.name||'Empresa')+'</option>').join('');
+  if(CSS.supports('appearance','base-select')){
+    const button=document.createElement('button');button.type='button';
+    button.append(document.createElement('selectedcontent'));select.prepend(button);
+  }
   select.value=activeOrganization?.id||'';
   document.querySelectorAll('[data-role-scope="finance"]').forEach(element=>element.hidden=!canViewFinance());
   const actionPermissions={newProspectBtn:'crm.write',quickInteractionBtn:'crm.write',newTaskBtn:'tasks.write',newClientBtn:'clients.write',newProjectBtn:'projects.write',newDocumentBtn:'documents.write'};
@@ -1195,11 +1208,15 @@ function renderTasks(){
     ['En progreso','en_progreso'],
     ['Completadas','completada']
   ];
+  const visible=data.tasks.filter(t=>t.organization_id===activeOrganizationId());
+  if(visible.some(t=>t.status==='cancelada'))groups.push(['Canceladas','cancelada']);
+  const projects=viewAllowed(window.SC_APP,'projects')?new Map(data.projects.filter(row=>row.organization_id===activeOrganizationId()).map(row=>[row.id,row.name])):new Map();
   $('taskBoard').innerHTML=groups.map(([label,status])=>{
-    const tasks=data.tasks.filter(t=>t.status===status).sort((a,b)=>(a.due_at||'9999').localeCompare(b.due_at||'9999'));
+    const tasks=visible.filter(t=>t.status===status).sort((a,b)=>(a.due_at||'9999').localeCompare(b.due_at||'9999'));
     return '<section class="task-col"><h3>'+label+' · '+tasks.length+'</h3>'+(tasks.length?tasks.map(t=>{
-      const p=data.prospects.find(x=>x.id===t.prospect_id);
-      return '<article class="task-card" data-task="'+t.id+'"><b>'+esc(t.title)+'</b><p>'+esc(t.description||p?.business_name||'')+'</p><div class="task-meta"><span class="priority-pill '+(t.priority==='urgente'||t.priority==='alta'?'status-red':'status-gray')+'">'+esc(t.priority)+'</span><span>'+fmtDateTime(t.due_at)+'</span></div><div class="row-actions task-card-actions"><button class="mini-btn" data-task-open="'+t.id+'"><i data-lucide="message-square-text"></i>Detalle</button>'+(hasPermission('tasks.write')?'<button class="mini-btn" data-task-toggle="'+t.id+'">'+(status==='completada'?'Reabrir':'Completar')+'</button>':'')+'</div></article>';
+      const p=viewAllowed(window.SC_APP,'prospects')&&data.prospects.find(x=>x.organization_id===activeOrganizationId()&&x.id===t.prospect_id);
+      const projectName=projects.get(t.project_id);
+      return '<article class="task-card" data-task="'+t.id+'">'+(projectName?'<small class="task-project">'+esc(projectName)+'</small>':'')+'<b>'+esc(t.title)+'</b><p>'+esc(t.description||p?.business_name||'')+'</p><div class="task-meta"><span class="priority-pill '+(t.priority==='urgente'||t.priority==='alta'?'status-red':'status-gray')+'">'+esc(t.priority)+'</span><span>'+fmtDateTime(t.due_at)+'</span></div><div class="row-actions task-card-actions"><button class="mini-btn" data-task-open="'+t.id+'"><i data-lucide="message-square-text"></i>Abrir tarea</button>'+(hasPermission('tasks.write')?'<button class="mini-btn" data-task-toggle="'+t.id+'">'+(status==='completada'?'Reabrir':'Completar')+'</button>':'')+'</div></article>';
     }).join(''):emptyState('Sin tareas.','check-check'))+'</section>';
   }).join('');
 }
@@ -1650,6 +1667,7 @@ function openAction(type,prospectId=null){
       $('actionForm').prepend(picker);
     }
     $('actionForm').elements.priority.value=data.industry?.task_priority||'media';
+    taskControls($('actionForm'),data.profiles);
     $('actionForm').onsubmit=e=>submitTask(e);
   }
   if(type==='client'){
@@ -1836,7 +1854,12 @@ async function submitDocument(e){
   closeModal('actionModal');notify('Documento guardado');
 }
 async function openDocument(documentId){
-  const document=data.documents.find(item=>item.id===documentId);
+  if(!viewAllowed(window.SC_APP,'documents'))return;
+  const document=data.documents.find(item=>item.id===documentId&&item.organization_id===activeOrganizationId());
+  if(mode==='demo'&&document?.storage_path?.startsWith('demo-task:')){
+    try{if(await openDemoFile(activeOrganizationId(),document))return}catch{}
+    notify('Archivo de prueba no disponible en este navegador.');return;
+  }
   if(!document?.storage_path){notify('Este registro no tiene un archivo asociado.');return}
   if(mode!=='supabase'){notify('Archivo simulado: disponible al conectar Supabase.');return}
   const {data:signed,error}=await supabase.storage.from('organization-documents').createSignedUrl(document.storage_path,300);

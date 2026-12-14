@@ -1,0 +1,136 @@
+/* Company and user share a single compact area. */
+.topbar .account-area{display:grid;gap:2px;width:clamp(152px,15vw,208px);min-width:0}
+.account-area #userPill{width:100%;display:flex;align-items:center;gap:6px;height:auto;min-height:0;padding:0 4px;border-radius:7px}
+.account-area #userPill .avatar{width:27px;height:27px;min-width:27px;flex:none;border-radius:8px}
+#userPill .user-copy{min-width:0;flex:1;display:flex;align-items:baseline;gap:5px}
+#userPill .user-copy :is(small,b){font-size:.77rem;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-company{display:flex;align-items:center;min-width:0;color:var(--sc-blue);background:color-mix(in srgb,var(--company) 6%,var(--panel));padding-inline:7px 2px;border-radius:7px;gap:4px}
+.account-company svg{width:14px;height:14px;flex:none}
+.account-company #organizationSelect{cursor:pointer;width:100%;min-width:0;height:28px;min-height:0;line-height:1.25;font-family:inherit;font-size:.77rem;font-weight:600;border:0;padding:0;background:transparent;color:var(--ink);text-overflow:ellipsis}
+.account-company:focus-within{outline:2px solid var(--sc-blue)}
+.account-company option{background:var(--panel);color:var(--ink);padding:10px}
+@supports (appearance:base-select){
+  #organizationSelect{appearance:base-select;align-items:center;gap:1px}
+  #organizationSelect selectedcontent{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  #organizationSelect button{min-width:0;overflow:hidden;white-space:nowrap}
+  #organizationSelect::picker(select){min-width:min(260px,90vw)}
+}
+#appShell .sidebar .sync-card[hidden]{display:none}
+html:has(.modal-backdrop:not([hidden])){overflow:hidden;overscroll-behavior:none}
+#actionModal{max-height:100dvh;overflow:hidden}
+#actionModal .modal{display:flex;flex-direction:column;max-height:calc(100dvh - 48px);min-height:0;overflow:hidden;padding:0}
+#actionModal .modal-head{margin:0;flex:none;padding:16px 20px;border-bottom:1px solid var(--line);align-items:center}
+#actionModal .modal-head>div{min-width:0}
+#actionModal .modal-head h2{overflow-wrap:anywhere;max-height:18dvh;overflow:auto}
+#actionModal .modal-head button{flex:none}
+#actionBody{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;padding:18px 20px 22px;scrollbar-width:thin;scrollbar-color:#98acbe transparent}
+#actionModal #actionBody:has(.task-detail){padding-block-start:14px}
+#actionBody :is(.task-detail,.task-files,.task-work-grid,.comment-form,.choice-group,.attached-file>span,.action-form>label,.task-work-section,.comment>div){min-width:0;overflow-wrap:anywhere}
+#actionBody .task-detail :is(p,small,.task-empty-inline,.mini-btn,.comment-form textarea,.btn,summary){font-size:.875rem;line-height:1.45}
+#actionBody .task-detail p{white-space:pre-wrap}
+.task-edit{background:var(--panel);border:1px solid var(--line);border-radius:11px;overflow-wrap:anywhere;min-width:0}
+.task-edit>summary{cursor:pointer;font-weight:650;color:var(--sc-blue);padding:12px 15px}
+.task-edit form{padding:0 14px 14px}
+.task-edit .full-field{grid-column:1/-1}
+#actionBody .task-detail-actions{margin:0;display:flex;flex-wrap:wrap;gap:8px}
+#actionBody .task-detail-grid span{font-size:.79rem;line-height:1.45}
+#actionBody .task-detail-grid b,#actionBody .task-section-head h3,#actionBody .task-detail :is(input,select){font-size:.9rem;line-height:1.45}
+#actionBody .task-detail-grid b{display:block;margin-top:3px;overflow-wrap:anywhere}
+#actionBody .task-detail-grid>div{min-width:0}
+#actionBody .comment-section .popover-empty{min-height:0;padding:10px 6px;gap:4px}
+#actionBody .comment-section .popover-empty :is(b,span),#appShell #notificationSettingsForm .preference-row small{font-size:.825rem;line-height:1.45}
+#actionBody .comment-section .settings-section-head h3,#appShell #notificationSettingsForm .preference-row b{font-size:.92rem}
+#actionBody .task-detail .comment-list{min-height:0}
+#appShell .task-card :is(small,.task-meta){font-size:.82rem;line-height:1.45}
+#appShell .task-card .task-project{display:block;margin-bottom:4px;color:var(--sc-blue);overflow-wrap:anywhere}
+#appShell .task-card .task-card-actions{flex-wrap:wrap;gap:5px}
+#actionBody .task-detail :is(.task-files,.comment-section){scroll-margin-top:10px}
+#actionBody .task-detail :is(.task-files,.comment-section):focus-visible{outline:2px solid var(--company)}
+#actionBody .task-files{display:grid;gap:10px;padding:16px}
+.task-files small{color:var(--muted)}
+.task-files .task-section-head{margin-bottom:0}
+.task-files [role=status]:empty{display:none}
+.task-files [role=status]{color:var(--ink);font-size:.875rem}
+.file-tools,.attached-file{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.file-tools label.btn{position:relative;cursor:pointer;margin:0;display:inline-flex;flex-direction:row;align-items:center;justify-content:center}
+.file-tools label:focus-within{outline:2px solid var(--company);outline-offset:3px}
+.file-tools label.btn input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.attached-file{padding:10px;border-radius:9px;background:var(--panel-2);margin-block:5px}
+.attached-file>span{display:grid;margin-right:auto;flex:1 1 160px;gap:4px;font-size:.9rem}
+.attached-file img{object-fit:contain;max-height:min(36dvh,380px);width:100%;border-radius:8px}
+#actionBody .comment-form{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.comment-form textarea,.mention-results{flex:1 0 100%}
+.comment-form button[type=submit]{margin-left:auto}
+.mention-results,.task-files [data-options],.choice-items{display:grid;gap:3px;max-height:min(220px,32dvh);overflow:auto;overscroll-behavior:contain}
+:is(.mention-results,.task-files [data-options],.choice-items,.segments) button{padding:9px 11px;color:var(--ink);border:0;text-align:left;font:inherit;font-size:.875rem;cursor:pointer;border-radius:8px;background:transparent;overflow-wrap:anywhere;line-height:1.4}
+.task-files [data-options] button{display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px}
+:is(.mention-results,.task-files [data-options],.choice-items) button:is(:hover,[aria-selected=true],[aria-pressed=true]){background:color-mix(in srgb,var(--company) 12%,var(--panel));box-shadow:inset 3px 0 var(--company)}
+.choice-group{font-size:.875rem;font-weight:600;color:var(--ink);min-width:0;align-self:start}
+.segments,.choice-list{margin-top:6px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);min-width:0}
+.choice-list summary{padding:10px 12px;cursor:pointer;overflow-wrap:anywhere}
+.choice-list[open]{background:var(--panel);padding:0 6px 6px;border-color:var(--company)}
+.choice-list input[type=search]{margin-bottom:6px}
+.segments{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:3px;gap:2px}
+.segments button{text-align:center;padding:7px 4px;font-size:.83rem}
+.segments button[aria-pressed=true]{color:white;background:var(--company)}
+.segments button[aria-pressed=true]::before{content:'✓ '}
+:is(.choice-group,.comment-form,.task-files) button:focus-visible{outline:2px solid var(--company);outline-offset:-2px}
+#actionBody [hidden],.account-area [hidden]{display:none!important}
+.word-switch{display:grid;position:relative}
+#appShell .word-switch input{opacity:0;cursor:pointer;position:absolute;inset:0;width:100%;height:100%;margin:0}
+.word-switch span{display:flex;align-items:center;justify-content:center;gap:6px;background:#53677b;border-radius:22px;min-width:126px;padding:8px 10px;color:white;font:600 .81rem/1.25 system-ui}
+.word-switch span::before{content:"";display:grid;place-items:center;background:white;color:#04775f;border-radius:50%;width:17px;height:17px}
+.word-switch span::after{content:"Desactivado"}
+.word-switch :checked+span{background:#04775f}
+.word-switch :checked+span::before{content:"✓"}
+.word-switch :checked+span::after{content:"Activado"}
+.word-switch :focus-visible+span{outline:2px solid var(--company);outline-offset:3px}
+.brand-surfaces{display:flex;gap:8px;flex-wrap:wrap;min-width:0;padding:0;border:none}
+.brand-surfaces legend{margin-bottom:6px}
+#appShell .brand-surfaces label{flex:1 0 110px;display:grid;grid-template-columns:18px 1fr;align-items:center;border:1px solid var(--line);padding:9px;border-radius:9px;cursor:pointer}
+#appShell .brand-surfaces label:has(:checked){border-color:var(--sample);box-shadow:inset 0 0 0 1px var(--sample)}
+#appShell .brand-surfaces input{width:16px;height:16px;min-height:0;margin:0;accent-color:var(--sample)}
+.brand-surfaces i{grid-area:1/1/2/3;border-radius:5px;height:32px;background:linear-gradient(133deg,#ffffffa3 45%,#ffffff74 45%),var(--sample)}
+.brand-surfaces [value=plain]+i{background:#ecf0f6}
+.brand-surfaces [value=blend]+i,.brand-sample[data-surface=blend]{background:linear-gradient(110deg,var(--sample) 8%,color-mix(in srgb,var(--second) 55%,#081628))}
+html[data-surface=plain] :is(#appLauncher,#appShell .main){background:var(--panel-2)}
+html[data-surface=blend] :is(#appLauncher,#appShell .main){background:linear-gradient(122deg,color-mix(in srgb,var(--identity) 13%,var(--panel)),var(--panel) 60%,color-mix(in srgb,var(--secondary-ink) 16%,var(--panel)))}
+:is(#appShell,#actionModal) .btn-primary{background:var(--company);color:white;border-color:var(--company);box-shadow:0 3px 0 color-mix(in srgb,var(--company) 63%,black)}
+@media(prefers-reduced-motion:no-preference){
+  :is(#appShell,#actionModal) .btn-primary,.word-switch span,.segments button,.account-company{transition:transform .15s ease,box-shadow .15s ease,background-color .16s ease}
+  :is(#appShell,#actionModal) .btn-primary:not(:disabled):hover{transform:translateY(-1px);box-shadow:0 4px 0 color-mix(in srgb,var(--company) 63%,black)}
+  :is(#appShell,#actionModal) .btn-primary:not(:disabled):active{transform:translateY(2px);box-shadow:none}
+}
+@media(min-width:841px) and (max-width:1190px){
+  #appShell .topbar .top-left,#appShell .topbar .top-left>div{min-width:0}
+  #appShell .topbar .top-left :is(.eyebrow,h1){display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  #appShell .topbar .global-search{width:150px}
+  #appShell .topbar .global-search kbd{display:none}
+  #appShell .topbar .global-search input{min-width:0}
+}
+@media(min-width:841px) and (max-width:955px){
+  #appShell .topbar .global-search{display:none}
+}
+@media(max-width:800px){
+  .topbar .account-area{width:132px}
+  #userPill .user-copy small{display:none}
+}
+@media(max-width:1000px){
+  #appShell .topbar{height:auto;min-height:60px;gap:6px;padding-block:3px}
+  .account-area #userPill .avatar{width:24px;height:24px;min-width:24px}
+  .account-company #organizationSelect{height:26px}
+  #appShell .top-left{min-width:0;gap:5px;flex:1}
+  #appShell .top-left>div{min-width:0}
+  #appShell .top-left h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #appShell .top-actions{flex:none;gap:4px}
+}
+@media(max-width:600px){
+  #actionModal .modal{max-height:96dvh}
+  #actionModal .modal-head,#actionBody{padding:12px}
+  #actionBody .task-work-grid,#taskEditForm{grid-template-columns:minmax(0,1fr)}
+  #actionBody .file-tools>*{width:100%;white-space:normal}
+  .topbar .account-area{width:109px}
+  .account-company #organizationSelect{font-size:.75rem}
+  #appShell .preference-row{grid-template-columns:auto minmax(0,1fr)}
+  #appShell .word-switch{grid-column:2;justify-self:start}
+}

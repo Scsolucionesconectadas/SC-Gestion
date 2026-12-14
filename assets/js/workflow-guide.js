@@ -57,8 +57,8 @@ export function workflow(key,profile={},stages=[]){
     tasks:[
       ['Definí la tarea','Explicá qué resultado se espera.'],
       ['Asigná','Elegí responsable, vencimiento y prioridad'+(profile.task_priority?' inicial '+profile.task_priority:'')+'.'],
-      ['Compartí avances','Pasá a en curso y registrá novedades.'],
-      ['Completá','Verificá el resultado y cerrá la tarea.']
+      ['Compartí avances','Abrí la tarea desde el tablero o el proyecto. En Archivos podés subir un PDF o una imagen, o vincular un documento existente si tenés acceso. El original queda en Documentos.'],
+      ['Completá','En Conversación escribí @ y elegí a un integrante. Confirmá los pasos y completá la tarea. Desvincular un archivo conserva el original.']
     ],
     support:[
       ['Identificá el caso','Ubicá al cliente y describí el problema.'],

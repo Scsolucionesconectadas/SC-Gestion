@@ -1,5 +1,22 @@
 # Decisiones Técnicas
 
+## 2026-12-14 - Bloque 14.2 y colaboración
+
+**Decisión**
+Mantener la biblioteca de Documentos y relacionar archivos por tarea y empresa. Las menciones se validan en la base. Las opciones 1A, 2C y 3B se implementan con controles del proyecto.
+
+**Motivo**
+Reutilizar un original sin duplicarlo. La ficha se comparte entre el proyecto y el tablero.
+
+**Impacto**
+Los archivos conservan la visibilidad de la biblioteca. Reservar expedientes con permisos más estrictos para un desarrollo separado. Los controles de tareas ya usan buscador o segmentos sin instalar librerías.
+
+**Alternativas consideradas**
+Copiar archivos por módulo, guardar binarios en el respaldo JSON y reemplazar todas las listas en una única entrega.
+
+**Archivos relacionados**
+`assets/js/task-files.js`, `assets/js/task-controls.js`, `assets/js/task-collaboration.js` y [[22_Colaboracion_y_marca]].
+
 ## 2026-12-14 - Bloque 14.1 y navegación opcional
 
 **Decisión**

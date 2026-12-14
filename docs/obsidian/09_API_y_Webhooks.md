@@ -1,5 +1,11 @@
 # API y Webhooks
 
+## 2026-12-14 - Bloque 14.2
+
+`attach_task_file(p_org, p_task, p_file, p_title, p_mime, p_bytes)` es una RPC para una sesión autenticada. Opera con permisos del solicitante. Genera la ruta de empresa a partir del identificador del archivo y escribe el documento y el vínculo en una transacción. Devuelve el UUID del documento. La carga de Storage es independiente y anterior.
+
+El cliente enlaza y desvincula mediante `task_documents`. La consulta lleva organización y tarea. La lectura de binarios usa la biblioteca privada existente. Ante un fallo ambiguo verificar la operación en el servidor antes de repetirla. La RPC valida metadatos y no inspecciona los bytes del objeto.
+
 ## 2026-12-14 - Bloque 13
 
 `POST /rest/v1/rpc/company_insight` requiere sesión autenticada. Ejemplo de parámetros para un informe de 30 días en su primera página.

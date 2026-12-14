@@ -1,5 +1,12 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Bloque 14.2
+
+- Perfil con empresa debajo. El modo de prueba libera la tarjeta lateral de estado. La grilla sigue siendo opcional. El estado conectado se conserva en servidor.
+- 1A aplica relieve a acciones principales. 2C usa búsqueda por nombre o usuario y estados con texto y marca en alta y edición de tareas. 3B aplica texto a las preferencias de notificación. Ver [[22_Colaboracion_y_marca]] para la extensión al resto.
+- Fondo diagonal, liso o de dos tonos. El logo y color principal se mantienen. El color secundario afecta a Dos tonos. CSS con movimiento reducido y foco. Sin dependencias adicionales.
+- Diálogo de acciones con encabezado visible y un cuerpo que se desplaza. Revisar 320, 390, 768, 841, 955, 960, 1024 y 1366 px. La prueba comprueba que el botón Comentar sea alcanzable y no quede una zona vacía al final.
+
 ## 2026-12-14 - Bloque 14.1
 
 Menú con SVG propios en dos capas, dos a seis columnas, búsqueda, favoritos y Mi día. Color original sobre fondo suave y versión oscurecida para botones claros. Las transiciones del icono requieren `prefers-reduced-motion: no-preference`. Formularios y controles de la tienda mantienen selects nativos con mejora progresiva `base-select` y notas desplegables. Se conservan los controles del sistema si el navegador no admite personalizar la lista.

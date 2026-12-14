@@ -1,4 +1,6 @@
-import {setupIdentity,applyBrand,pdfLogo,placeLogo} from './brand.js?v=20261214x';
+import {setupIdentity,applyBrand,pdfLogo,placeLogo} from './brand.js?v=20261214y';
+import {setupCollaboration,mentionedUsers} from './task-collaboration.js?v=20261214y';
+import {viewAllowed} from './module-store.js?v=20261214k';
 import {layout,contains} from './commercial.js?v=20261214p';
 import {setupTeamAccess} from './team-access.js?v=20261214u';
 import { jsPDF } from 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm';
@@ -211,7 +213,7 @@ function notificationSettings(){
   const preferences=app.currentMembership?.notification_preferences||{in_app:true,email:true,daily_digest:false};
   return '<div class="settings-layout"><section class="settings-main"><div class="settings-section-head"><span class="settings-icon"><i data-lucide="bell-ring"></i></span><div><h3>Preferencias personales</h3><p>Elegí cómo enterarte de asignaciones, comentarios y vencimientos.</p></div></div><form id="notificationSettingsForm" class="preference-list">'+preferenceRow('in_app','Dentro del CRM','Avisos en tiempo real y centro de actividad.',preferences.in_app!==false,'monitor-dot')+preferenceRow('email','Correo electrónico','Alertas relevantes en tu email de perfil.',preferences.email!==false,'mail')+preferenceRow('daily_digest','Resumen diario','Una síntesis de tareas y actividad pendiente.',preferences.daily_digest===true,'calendar-range')+'<div class="form-actions"><button class="btn btn-primary" type="submit"><i data-lucide="save"></i>Guardar preferencias</button></div></form></section><aside class="settings-aside"><span class="eyebrow">TRAZABILIDAD</span><h3>Avisos con contexto</h3><p>Cada notificación abre el módulo relacionado y conserva empresa, usuario y momento.</p></aside></div>';
 }
-function preferenceRow(name,title,copy,checked,iconName){return '<label class="preference-row"><span class="settings-icon"><i data-lucide="'+iconName+'"></i></span><span><b>'+title+'</b><small>'+copy+'</small></span><span class="toggle-field"><input type="checkbox" name="'+name+'" '+(checked?'checked':'')+'><span></span></span></label>'}
+function preferenceRow(name,title,copy,checked,iconName){return '<label class="preference-row"><span class="settings-icon"><i data-lucide="'+iconName+'"></i></span><span><b>'+title+'</b><small>'+copy+'</small></span><span class="word-switch"><input type="checkbox" name="'+name+'" '+(checked?'checked':'')+'><span aria-hidden="true"></span></span></label>'}
 
 function integrationSettings(){
   const state=value=>value?.connected===true?'<span class="integration-state is-ok"><i data-lucide="circle-check"></i>Conectada</span>':value?.code==='CHATGPT_PROVIDER_ACCESS_REQUIRED'?'<span class="integration-state is-waiting"><i data-lucide="clock-3"></i>Habilitación pendiente</span>':value?.configured===false||value?.connected===false?'<span class="integration-state is-error"><i data-lucide="circle-alert"></i>Requiere configuración</span>':'<span class="integration-state"><i data-lucide="circle-dashed"></i>Sin verificar</span>';
@@ -316,9 +318,16 @@ async function saveCompany(event){
   const payload={name:values.name.trim(),tax_identifier:values.tax_identifier.trim()||null,contact_email:values.contact_email.trim()||null,phone:values.phone.trim()||null,default_currency:values.default_currency,timezone:values.timezone,brand_color:values.brand_color};
   if(!payload.name)return app.notify('Completá el nombre de la empresa.');
   if(Object.hasOwn(event.target,'draftLogo'))payload.logo_url=event.target.draftLogo;
+  const settings=app.activeOrganization.settings||{},look=settings.appearance||{};
+  if(values.surface!==(look.surface||'classic')||values.secondary!==(look.secondary||'#09aaaf')){
+    if(!['classic','blend','plain'].includes(values.surface)||!/^#[0-9a-f]{6}$/i.test(values.secondary))return app.notify('Revisá la identidad visual.');
+    payload.settings={...settings,appearance:{...look,surface:values.surface,secondary:values.secondary}};
+  }
   const org=app.activeOrganization;
   if(app.mode==='demo'){
     app.data.companyIdentity={...app.data.companyIdentity,...payload,id:org.id};
+    delete app.data.companyIdentity.settings;
+    if(payload.settings)app.data.organizationSettings=payload.settings;
   }else{
     const {data,error}=await app.supabase.from('organizations').update(payload).eq('id',org.id).select('id').single();
     if(app.activeOrganization!==org)return;
@@ -393,11 +402,16 @@ async function saveMemberPermissions(event,person,member){
 }
 
 function openTaskDetail(taskId){
-  const item=task(taskId);if(!item)return;
-  const comments=app.data.taskComments.filter(comment=>comment.task_id===taskId);
+  const item=task(taskId),org=app.activeOrganization?.id;
+  if(!item||item.organization_id!==org||!viewAllowed(app,'tasks'))return;
+  const previous=$('actionBody').querySelector('.task-detail');
+  const same=!$('actionModal').hidden&&previous?.dataset.taskId===taskId&&previous.dataset.org===org;
+  const draft=same?$('taskCommentForm')?.elements.body.value:'';
+  const position=same?$('actionBody').scrollTop:0;
+  const comments=app.data.taskComments.filter(comment=>comment.task_id===taskId&&comment.organization_id===org);
   const checklist=Array.isArray(item.checklist)?item.checklist.filter(entry=>entry&&entry.id&&entry.label):[];
   const completedItems=checklist.filter(entry=>entry.done).length;
-  const subtasks=app.data.tasks.filter(entry=>entry.parent_task_id===taskId);
+  const subtasks=app.data.tasks.filter(entry=>entry.parent_task_id===taskId&&entry.organization_id===org);
   const watched=app.data.taskWatchers.some(watcher=>watcher.task_id===taskId&&watcher.user_id===app.currentUser?.id);
   const status={pendiente:'Pendiente',en_progreso:'En progreso',completada:'Completada',cancelada:'Cancelada'}[item.status]||item.status;
   const checklistMarkup='<section class="task-work-section"><div class="task-section-head"><div><span class="eyebrow">CHECKLIST</span><h3>Pasos de la tarea</h3></div><strong>'+completedItems+'/'+checklist.length+'</strong></div><div class="task-progress-track"><i style="width:'+(checklist.length?Math.round(completedItems/checklist.length*100):0)+'%"></i></div><div class="checklist-list">'+(checklist.length?checklist.map(entry=>'<div class="checklist-row '+(entry.done?'is-done':'')+'"><button type="button" data-checklist-toggle="'+item.id+'" data-checklist-item="'+esc(entry.id)+'" aria-label="'+(entry.done?'Marcar pendiente':'Marcar completado')+'"><i data-lucide="'+(entry.done?'circle-check-big':'circle')+'"></i></button><span>'+esc(entry.label)+'</span>'+(app.hasPermission('tasks.write')?'<button type="button" class="checklist-remove" data-checklist-remove="'+item.id+'" data-checklist-item="'+esc(entry.id)+'" aria-label="Eliminar paso"><i data-lucide="x"></i></button>':'')+'</div>').join(''):'<div class="task-empty-inline">Todavía no hay pasos definidos.</div>')+'</div>'+(app.hasPermission('tasks.write')?'<form id="taskChecklistForm" class="task-inline-form"><input name="label" maxlength="180" required placeholder="Agregar un paso concreto"><button class="icon-btn" type="submit" aria-label="Agregar paso"><i data-lucide="plus"></i></button></form>':'')+'</section>';
@@ -405,22 +419,33 @@ function openTaskDetail(taskId){
   const subtasksMarkup='<section class="task-work-section"><div class="task-section-head"><div><span class="eyebrow">SUBTAREAS</span><h3>Trabajo relacionado</h3></div><strong>'+subtasks.filter(entry=>entry.status==='completada').length+'/'+subtasks.length+'</strong></div><div class="subtask-list">'+(subtasks.length?subtasks.map(entry=>'<article class="subtask-row"><button type="button" class="subtask-open" data-task-open="'+entry.id+'"><i data-lucide="'+(entry.status==='completada'?'circle-check-big':'circle-dashed')+'"></i><span><b>'+esc(entry.title)+'</b><small>'+esc(profile(entry.assigned_to)?.full_name||'Sin asignar')+' · '+app.format.fmtDateTime(entry.due_at)+'</small></span></button>'+(app.hasPermission('tasks.write')?'<button type="button" class="mini-btn" data-subtask-toggle="'+entry.id+'" data-parent-task="'+item.id+'">'+(entry.status==='completada'?'Reabrir':'Completar')+'</button>':'')+'</article>').join(''):'<div class="task-empty-inline">Sin subtareas pendientes.</div>')+'</div>'+(app.hasPermission('tasks.write')?'<form id="taskSubtaskForm" class="task-subtask-form"><input name="title" maxlength="180" required placeholder="Nueva subtarea"><select name="assigned_to"><option value="">Sin asignar</option>'+memberOptions+'</select><button class="btn btn-secondary" type="submit"><i data-lucide="corner-down-right"></i>Agregar</button></form>':'')+'</section>';
   const commentsMarkup='<section class="comment-section"><div class="settings-section-head"><span class="settings-icon"><i data-lucide="messages-square"></i></span><div><h3>Conversación</h3><p>'+comments.length+' comentario'+(comments.length===1?'':'s')+'</p></div></div><div class="comment-list">'+(comments.length?comments.map(comment=>'<article class="comment"><span class="avatar">'+esc(app.format.initials(profile(comment.author_id)?.full_name||'Usuario'))+'</span><div><b>'+esc(profile(comment.author_id)?.full_name||'Usuario')+'</b><time>'+app.format.fmtDateTime(comment.created_at)+'</time><p>'+esc(comment.body)+'</p></div></article>').join(''):'<div class="popover-empty"><b>Sin comentarios</b><span>Dejá una actualización para el equipo.</span></div>')+'</div>'+(app.hasPermission('tasks.comment')?'<form id="taskCommentForm" class="comment-form"><textarea name="body" required maxlength="5000" placeholder="Escribí una actualización. Podés mencionar con @usuario."></textarea><button class="btn btn-primary" type="submit"><i data-lucide="send"></i>Comentar</button></form>':'')+'</section>';
   showAction(item.title,'DETALLE DE TAREA','<div class="task-detail"><div class="task-detail-grid"><div><span>Estado</span><b>'+esc(status)+'</b></div><div><span>Responsable</span><b>'+esc(profile(item.assigned_to)?.full_name||'Sin asignar')+'</b></div><div><span>Prioridad</span><b>'+esc(item.priority)+'</b></div><div><span>Vencimiento</span><b>'+app.format.fmtDateTime(item.due_at)+'</b></div></div><p class="task-description">'+esc(item.description||'Sin descripción')+'</p><div class="task-detail-actions"><button type="button" class="btn btn-secondary" data-task-watch="'+item.id+'"><i data-lucide="'+(watched?'eye-off':'eye')+'"></i>'+(watched?'Dejar de seguir':'Seguir tarea')+'</button></div><div class="task-work-grid">'+checklistMarkup+subtasksMarkup+'</div>'+commentsMarkup+'</div>',{wide:true});
+  setupCollaboration(app,item,persistTaskPatch);
+  if(draft&&$('taskCommentForm'))$('taskCommentForm').elements.body.value=draft;
+  if(position)$('actionBody').scrollTop=position;
   $('taskCommentForm')?.addEventListener('submit',event=>saveTaskComment(event,item.id));
   $('taskChecklistForm')?.addEventListener('submit',event=>addChecklistItem(event,item.id));
   $('taskSubtaskForm')?.addEventListener('submit',event=>addSubtask(event,item));
 }
 async function persistTaskPatch(taskId,patch,parentTaskId=taskId){
-  const item=task(taskId);if(!item)return;
-  if(app.mode==='demo'){Object.assign(item,patch,{updated_at:new Date().toISOString()});app.saveDemo();openTaskDetail(parentTaskId);return}
-  const {error}=await app.supabase.from('tasks').update(patch).eq('organization_id',app.activeOrganization.id).eq('id',taskId);
-  if(error)return app.notify(error.message);
-  await app.reload();openTaskDetail(parentTaskId);
+  const item=task(taskId),org=app.activeOrganization?.id;
+  if(!item||item.organization_id!==org||!viewAllowed(app,'tasks')||!app.hasPermission('tasks.write'))return false;
+  const detail=$('actionBody').querySelector('.task-detail');
+  if(app.mode==='demo'){
+    Object.assign(item,patch,{updated_at:new Date().toISOString()});app.saveDemo();
+  }else{
+    const {error}=await app.supabase.from('tasks').update(patch).eq('organization_id',org).eq('id',taskId).select('id').single();
+    if(error){app.notify('No se pudo guardar la tarea. Revisá los datos y tus permisos.');return false}
+    if(app.activeOrganization?.id!==org)return false;
+    await app.reload();
+  }
+  if(detail?.isConnected&&!$('actionModal').hidden&&detail.dataset.taskId===parentTaskId)openTaskDetail(parentTaskId);
+  return true;
 }
 async function addChecklistItem(event,taskId){
   event.preventDefault();const item=task(taskId),label=new FormData(event.target).get('label').trim();if(!item||!label)return;
   const checklist=Array.isArray(item.checklist)?item.checklist.slice():[];
   checklist.push({id:crypto.randomUUID(),label,done:false});
-  await persistTaskPatch(taskId,{checklist});app.notify('Paso agregado');
+  if(await persistTaskPatch(taskId,{checklist}))app.notify('Paso agregado');
 }
 async function updateChecklist(taskId,itemId,action){
   const item=task(taskId);if(!item)return;
@@ -441,15 +466,29 @@ async function toggleSubtask(taskId,parentTaskId){
   await persistTaskPatch(taskId,{status,completed_at:status==='completada'?new Date().toISOString():null},parentTaskId);
 }
 async function saveTaskComment(event,taskId){
-  event.preventDefault();const body=new FormData(event.target).get('body').trim();if(!body)return;
-  const usernames=[...body.matchAll(/@([a-z0-9._-]+)/gi)].map(match=>match[1].toLowerCase());
-  const mentions=app.data.profiles.filter(person=>usernames.includes(person.username?.toLowerCase())).map(person=>person.id);
-  const payload={id:crypto.randomUUID(),organization_id:app.activeOrganization.id,task_id:taskId,author_id:app.currentUser.id,body,mentions,created_at:new Date().toISOString(),updated_at:new Date().toISOString()};
-  if(app.mode==='demo'){app.data.taskComments.push(payload);app.saveDemo();openTaskDetail(taskId);return}
-  const {id:_localId,...remotePayload}=payload;
-  const {error}=await app.supabase.from('task_comments').insert(remotePayload);
-  if(error)return app.notify(error.message);
-  await app.reload();openTaskDetail(taskId);app.notify('Comentario publicado');
+  event.preventDefault();
+  const form=event.target,body=form.elements.body.value.trim(),org=app.activeOrganization?.id;
+  if(!body||task(taskId)?.organization_id!==org||!app.hasPermission('tasks.comment')||!viewAllowed(app,'tasks'))return;
+  const mentions=mentionedUsers(app,body);
+  if(mentions.length>30)return app.notify('Mencioná como máximo a 30 personas por comentario.');
+  const payload={organization_id:org,task_id:taskId,author_id:app.currentUser.id,body,mentions};
+  const button=form.querySelector('[type=submit]');
+  if(button.disabled)return;
+  button.disabled=true;
+  try{
+    if(app.mode==='demo'){
+      app.data.taskComments.push({...payload,id:crypto.randomUUID(),created_at:new Date().toISOString()});
+      app.saveDemo();
+    }else{
+      const {error}=await app.supabase.from('task_comments').insert(payload);
+      if(error)return app.notify('No se pudo publicar. Revisá las menciones y tus permisos.');
+      if(app.activeOrganization?.id!==org)return;
+      await app.reload();
+    }
+    if(!form.isConnected||$('actionModal').hidden||app.activeOrganization?.id!==org)return;
+    if(form.elements.body.value.trim()===body)form.reset();
+    openTaskDetail(taskId);app.notify('Comentario publicado');
+  }finally{button.disabled=false}
 }
 async function toggleTaskWatch(taskId){
   const existing=app.data.taskWatchers.find(item=>item.task_id===taskId&&item.user_id===app.currentUser.id);

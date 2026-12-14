@@ -1,5 +1,19 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Bloque 14.2
+
+**Cambios realizados**
+Ficha de tarea compartida entre Tareas y Proyectos con edición, archivos, búsqueda de personas y menciones. Selector de empresa bajo el perfil, cabecera adaptable, preferencia de fondo y controles 1A, 2C y 3B. Plan actualizado y materiales de revisión externos al sitio.
+
+**Archivos modificados**
+`index.html`, `assets/css/collaboration.css`, `assets/js/app.js`, `workspace.js`, `brand.js`, ayuda y tres archivos `task-*.js`. Migración `20261214233000_task_documents.sql`, `tests/collaboration.spec.js`, `tests/sql/task-documents.sql` y notas de seguimiento.
+
+**Validaciones realizadas**
+`npm run lint` correcto. `npm test` con 102 pruebas aprobadas. PostgreSQL 17 local con 62 migraciones y sustitutos para servicios de Supabase. Pasaron los ensayos SQL de adjuntos, ejecución de proyecto y consultas de ayuda. En 16 combinaciones de cuatro anchos y cuatro formularios el botón final quedó a entre 13 y 23 px del borde. Plan de 26 páginas verificado en HTML y PDF.
+
+**Pendientes detectados**
+Pruebas con el almacenamiento y roles en un entorno autorizado, conciliación de archivos y expansión por módulo. Sin despliegue ni cambios en producción. Ver [[22_Colaboracion_y_marca]].
+
 ## 2026-12-14 - Bloque 14.1
 
 **Cambios realizados**

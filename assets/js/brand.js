@@ -26,6 +26,9 @@ export function applyBrand(org){
   if(!org)return;
   document.documentElement.style.setProperty('--identity',color(org.brand_color));
   document.documentElement.style.setProperty('--company',accent(org.brand_color));
+  const look=org.settings?.appearance;
+  document.documentElement.dataset.surface=['plain','blend'].includes(look?.surface)?look.surface:'classic';
+  document.documentElement.style.setProperty('--secondary-ink',color(look?.secondary||'#09aaaf'));
   document.querySelectorAll('.side-logo-box,[data-brand-mark]').forEach(root=>showMark(root,org));
 }
 
@@ -54,14 +57,27 @@ export function setupIdentity(form,org){
     <label>Logo de la empresa<input type="file" accept="image/png,image/jpeg,image/webp"></label>
     <small>PNG, JPG o WebP de hasta 2 MB. Se usa en el menú y en los PDF que generes.</small>
     <button type="button" class="mini-btn">Quitar logo personalizado</button>
-    <small role="status"></small>`;
+    <small role="status"></small>
+    <label>Color secundario<input type="color" name="secondary" value="#09aaaf"></label>
+    <fieldset class="brand-surfaces"><legend>Fondo del menú y las páginas internas</legend>
+      <label><input type="radio" name="surface" value="classic"><i></i>Diagonal</label>
+      <label><input type="radio" name="surface" value="plain"><i></i>Liso</label>
+      <label><input type="radio" name="surface" value="blend"><i></i>Dos tonos</label>
+    </fieldset>
+    <small>El fondo se aplica a esta empresa. Los botones conservan contraste y los documentos mantienen el logo.</small>`;
   const tint=form.elements.brand_color;
   tint.closest('label').before(box);
   box.append(tint.closest('label'));
   const input=box.querySelector('input[type=file]'),sample=box.querySelector('.brand-sample');
   const reset=box.querySelector('button'),status=box.querySelector('[role=status]');
   const submit=form.querySelector('[type=submit]');
+  const initial=org.settings?.appearance||{};
+  form.elements.surface.value=['plain','blend'].includes(initial.surface)?initial.surface:'classic';
+  form.elements.secondary.value=color(initial.secondary||'#09aaaf');
   const preview=()=>{
+    box.style.setProperty('--second',form.elements.secondary.value);
+    box.style.setProperty('--sample',accent(tint.value));
+    sample.dataset.surface=form.elements.surface.value;
     sample.style.setProperty('--sample',accent(tint.value));
     sample.querySelector('b').textContent=form.elements.name.value||'Tu empresa';
     showMark(sample.querySelector('span'),{...org,logo_url:Object.hasOwn(form,'draftLogo')?form.draftLogo:org.logo_url});
@@ -75,7 +91,7 @@ export function setupIdentity(form,org){
   };
   reset.onclick=()=>{form.draftLogo=null;preview();status.textContent='Al guardar se restaurará el identificador original.'};
   form.elements.name.addEventListener('input',preview);
-  tint.oninput=preview;preview();
+  box.addEventListener('input',preview);preview();
 }
 
 export async function pdfLogo(org){

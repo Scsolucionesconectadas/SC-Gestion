@@ -1,5 +1,11 @@
 # Base de Datos
 
+## 2026-12-14 - Bloque 14.2
+
+`20261214233000_task_documents.sql` vincula una tarea con documentos de la misma empresa. Clave primaria por organización, tarea y documento. Claves foráneas compuestas y borrado en cascada del vínculo. Se indexan documento y autor. RLS exige lectura de Tareas y Documentos, y escritura de ambos al vincular o desvincular. El original permanece al retirar la relación.
+
+`private.check_task_mentions` limita a 30 y comprueba pertenencia activa, perfil, permiso y módulo mediante `private.task_recipient`. `public.notify_task_comment` unifica responsables, seguidores y menciones, omite al autor y evita copiar el cuerpo en el aviso. La apariencia se guarda en `organizations.settings.appearance`. Validar con `tests/sql/task-documents.sql`.
+
 ## 2026-12-14 - Bloque 14.1
 
 Se reutilizan `organizations.brand_color` y `organizations.logo_url` con la autorización de gestión existente. La imagen es un PNG reescalado a un máximo de 440 × 200 y una URL de datos de hasta 190.000 caracteres en el cliente. Solo se escribe el logo si cambió. Estas restricciones de tamaño son del editor, no una restricción de PostgreSQL. Revisar peso de la consulta de membresías antes de escalar. Las tareas pueden recibir `tasks.project_id` del proyecto de la empresa activa. Las subtareas nuevas heredan el vínculo. No se modificaron tablas, políticas ni datos reales.

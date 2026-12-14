@@ -4,6 +4,8 @@
 
 ## Qué se puede probar
 
+- Entrega 14.2. [[22_Colaboracion_y_marca]] incluye el recorrido de tareas y archivos, tres controles elegidos, identidad por empresa y la secuencia propuesta hasta el bloque 15. El plan interactivo y el PDF de revisión tienen 26 páginas. El código y las pruebas son locales.
+
 - Revisión 14.1. [[21_Revision_de_experiencia]] cubre navegación, marca, PDF, Proyectos y la lista de pruebas de 26 destinos. La grilla inicial es opcional. Los escenarios locales no sustituyen los pilotos de aceptación.
 - Bloque 14 en local. Abrir `/?sandbox=services&view=prospects` para el recorrido de SC. Las otras seis rutas se detallan en [[17_SaaS_por_rubros]]. Los enlaces de producción de esta lista pueden corresponder a una entrega anterior.
 - [Aplicaciones, Mi día y Favoritos](https://erp.scsolucionesconectadas.com.ar/prototipo.html). Cuatro perfiles y 26 fichas. El prototipo usa ejemplos, mantiene los cambios hasta recargar y no envía datos. Permite abrir propuestas de módulos fuera del perfil en la tienda.

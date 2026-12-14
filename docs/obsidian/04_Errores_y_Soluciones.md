@@ -1,5 +1,19 @@
 # Errores y Soluciones
 
+## 2026-12-14 - Bloque 14.2
+
+**Síntoma**
+La búsqueda por usuario no encontraba al responsable. La cabecera móvil superó el máximo de 60 px y en anchos de transición el buscador tapaba el título. Se había informado desplazamiento sobrante en formularios.
+
+**Causa comprobada**
+El filtro usaba solo el nombre y el selector de empresa agregaba una segunda fila a una cabecera de ancho restringido. Falta identificar cada formulario original que mostraba espacio sobrante.
+
+**Solución aplicada**
+Buscar por nombre y usuario. Compactar el perfil, adaptar el buscador al espacio y desplazar solo el cuerpo del diálogo de acciones. Se comprueba la posición del último botón al final del recorrido de Tareas.
+
+**Prevención**
+Mantener la altura máxima móvil y medir el desborde en los anchos de transición. Ver `tests/collaboration.spec.js` y `assets/css/collaboration.css`.
+
 ## 2026-12-14 - Bloque 14.1
 
 **Síntoma**

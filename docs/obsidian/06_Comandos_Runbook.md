@@ -1,5 +1,11 @@
 # Comandos y Runbook
 
+## 2026-12-14 - Bloque 14.2
+
+- `npm run lint` y `npm test` desde la raíz. Para la revisión puntual, `npx playwright test tests/collaboration.spec.js tests/workbench.spec.js`.
+- En una base aislada de ensayo con el esquema completo y la migración `20261214233000_task_documents.sql` aplicada, ejecutar `psql -X -v ON_ERROR_STOP=1 -f tests/sql/task-documents.sql` con el destino local ya configurado. El ensayo usa datos ficticios y revierte la transacción. Repetir con `project-execution.sql` e `insights.sql`.
+- La prueba local de PostgreSQL usa sustitutos de Auth, Storage y cron. Probar la transferencia real de archivos y los límites del bucket requiere el entorno de ensayo. Ver [[22_Colaboracion_y_marca]].
+
 ## 2026-12-14 - Bloque 14.1
 
 - `npx playwright test tests/workbench.spec.js tests/session-employees.spec.js tests/context-help.spec.js` valida acceso al menú, preferencias, cambio de empresa, permiso y tarea vinculada. `npm run lint` y `npm test` cubren la regresión.

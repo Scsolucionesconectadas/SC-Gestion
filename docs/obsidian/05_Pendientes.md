@@ -6,6 +6,9 @@
 
 ## Pendientes activos
 
+- [ ] 14.2. Verificar en un entorno de ensayo autorizado la migración de [[22_Colaboracion_y_marca]], permisos, bucket privado, límites, revocación, errores de red, conciliación de archivos y avisos internos. Revisar dos empresas y dos sesiones antes de cualquier publicación.
+- [ ] 14.3 a 14.7. Extender las fichas colaborativas y los controles 1A, 2C y 3B según [[22_Colaboracion_y_marca]]. Priorizar tickets, órdenes, partes de servicio y capacidad del equipo. Revisar desplazamiento de los formularios restantes, marca pública y visibilidad por registro.
+
 - [ ] Bloque 14.1. Validar [[21_Revision_de_experiencia]] con cuatro perfiles. Comparar tiempo, clics y errores entre grilla, lateral e inicio directo. Probar logos de dos empresas, documentos reales de ensayo y navegación por teclado.
 - [ ] Proyectos. Planificar etapas y capacidad por empresa, historial completo de cambios y filtros persistentes. Revisar moneda, unidades y tamaño de letra en cada uno de los 26 destinos antes de declararlos completos.
 - [ ] Antes de habilitar el bloque 15, ensayar pruebas, cupos, altas, bajas, mora, renovación, consentimiento de cargos y portabilidad. Mantener separados los planes de SC y los abonos de cada empresa.
