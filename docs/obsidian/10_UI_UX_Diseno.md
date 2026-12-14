@@ -1,5 +1,9 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Jornadas y ausencias
+
+Configuración → Empleados permite mantener departamentos y jornadas. El formulario valida el intervalo y ofrece días seleccionables por teclado. El directorio conserva el área libre y propone los departamentos del catálogo. El legajo muestra cambios de asignación. El calendario filtra por mes y área, incluye las ausencias pendientes y aprobadas que se solapan con el período, y abre el legajo desde cada resultado. Los días con registros tienen subrayado y nombre accesible. En móvil los horarios se apilan. Se verificó el ancho de los diálogos a 320, 375, 820 y 1280 px.
+
 ## 2026-12-14 - Directorio, catálogos y estados
 
 - Referencia de [Empleados de Odoo 20](https://www.odoo.com/documentation/20.0/applications/hr/employees/new_employee.html). La ficha de SC distingue puesto, cargo interno, título visible, cuenta y permisos. El puesto propone funciones. Los filtros combinan área, puesto, cargo, sucursal, centro de costos y búsqueda. El editor tiene dos columnas en escritorio, una en móvil y acciones visibles al desplazarse.

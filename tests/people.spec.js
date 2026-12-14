@@ -2,6 +2,66 @@ import {expect,test} from '@playwright/test';
 import {canConfigureStaff} from '../assets/js/people.js';
 import {loadPortraits,savePortrait,removePortrait} from '../assets/js/employee-photos.js';
 
+test('jornadas, cambios de departamento y ausencias que cruzan de mes',async({page})=>{
+  await page.goto('/?sandbox=wine&view=employees');
+  const root=page.locator('#employeesView'),dlg=root.locator('dialog');
+  const field=name=>dlg.locator('[name='+name+']');
+  const size=async()=>{
+    for(const width of [1280,820,375,320]){
+      await page.setViewportSize({width,height:720});
+      expect(await dlg.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+    }
+    await page.setViewportSize({width:1280,height:800});
+  };
+  for(const [kind,label] of [['department','Desarrollo'],['schedule','Jornada reducida']]){
+    await root.locator('[data-catalog]').click();
+    await field('kind').selectOption(kind);
+    await field('label').fill(label);
+    if(kind==='schedule'){
+      await size();
+      await field('end_time').fill('08:00');
+      await dlg.locator('[type=submit]').click();
+      await expect(dlg.locator('[role=alert]')).toContainText('posterior');
+      await field('end_time').fill('13:00');
+      await field('weekdays').nth(4).uncheck();
+    }
+    await dlg.locator('[type=submit]').click();
+    await expect(dlg).toBeHidden();
+  }
+  await root.locator('[data-edit]').click();
+  await expect(dlg.locator('#staffAreas option[value=Desarrollo]')).toHaveCount(1);
+  await field('department').fill('Desarrollo');
+  await field('schedule_id').selectOption({label:'Jornada reducida'});
+  await dlg.locator('[type=submit]').click();
+  await expect(root.locator('.staff-detail')).toContainText('Lun Mar Mié Jue · 09:00 a 13:00');
+  await root.locator('[data-records]').click();
+  await dlg.locator('[data-history] summary').click();
+  await expect(dlg.locator('[data-history]')).toContainText('Jornada reducida');
+  await expect(dlg.locator('[data-history]')).toContainText('Desarrollo');
+  await dlg.getByText('Registrar asistencia o ausencia',{exact:true}).click();
+  const day=dlg.locator('[data-day]');
+  await day.locator('[name=kind]').selectOption('vacation');
+  await day.locator('[name=starts_on]').fill('2027-01-30');
+  await day.locator('[name=ends_on]').fill('2027-02-02');
+  await day.locator('[type=submit]').click();
+  await expect(dlg).toContainText('Vacaciones · Pendiente');
+  await dlg.locator('[data-close-file]').click();
+  await root.locator('[data-absences]').click();
+  await field('month').fill('2027-02');
+  await field('area').selectOption({label:'Desarrollo'});
+  await expect(dlg.locator('.staff-month button:enabled')).toHaveCount(2);
+  await size();
+  await dlg.locator('.staff-month button:enabled').first().click();
+  await dlg.locator('[data-file-index]').click();
+  page.once('dialog',d=>d.accept());
+  await dlg.locator('[data-choice=rejected]').click();
+  await expect(dlg).toContainText('Vacaciones · Rechazado');
+  await dlg.locator('[data-close-file]').click();
+  await root.locator('[data-absences]').click();
+  await field('month').fill('2027-02');
+  await expect(dlg).toContainText('Sin ausencias');
+});
+
 test('el catálogo requiere un administrador activo con lectura y edición de empleados',()=>{
   const app={currentMembership:{role:'owner',active:true},currentProfile:{active:true},hasPermission:()=>true};
   expect(canConfigureStaff(app)).toBe(true);

@@ -47,6 +47,17 @@
 .staff-editor::backdrop{background:#0a203c88;backdrop-filter:blur(4px)}
 .staff-form{padding:clamp(16px,3vw,26px);display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .staff-form label{display:grid;gap:5px;font-weight:600}
+.staff-shift{border:1px solid var(--line);border-radius:12px;min-width:0;padding:12px}
+.staff-shift:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:10px}
+.staff-shift :is(div,small){grid-column:1/-1}
+.staff-month,.staff-shift div{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.staff-shift div label{position:relative;cursor:pointer}
+.staff-shift div input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;min-height:0;padding:0;height:100%}
+.staff-month button,.staff-shift div span{background:var(--panel-2);color:var(--ink);border:1px solid var(--line);border-radius:8px;font:inherit;font-size:12px;min-height:36px;display:grid;place-content:center}
+.staff-month button:enabled{cursor:pointer;font-weight:750;border-color:var(--accent);text-decoration:underline}
+.staff-shift input:checked+span,.staff-month button[aria-pressed=true]{background:var(--accent);color:white;font-weight:700;text-decoration:underline}
+.staff-shift input:focus-visible+span,.staff-month button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.staff-editor [data-history] .staff-items{padding:0 12px 12px}
 .staff-form label[hidden],.staff-search select[hidden]{display:none}
 .staff-avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .staff-detail [data-records]{margin-top:14px}

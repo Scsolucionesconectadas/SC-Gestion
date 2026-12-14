@@ -1,5 +1,11 @@
 # Base de Datos
 
+## 2026-12-14 - Planificación de personal
+
+`20261214052000_staff_planning.sql` amplía `staff_catalog` y las relaciones por empresa. Los horarios admiten días ISO 1 a 7 y un solo tramo local dentro del día. Los empleados pueden mantener el área escrita o vincular un departamento. Se conserva el texto original en fichas históricas. Los catálogos archivados no permiten nuevas asignaciones.
+
+`staff_history` registra altas y cambios en las asignaciones desde la instalación. Guarda actor, instante, área, título visible, estado e identificadores anteriores y nuevos. Las etiquetas de las referencias se resuelven con el catálogo vigente. Una edición del catálogo no equivale a una nueva asignación. El disparador excluye la foto y el nombre. Solo quienes pueden administrar legajos consultan los eventos. Probar `tests/sql/staff-planning.sql` en una copia descartable.
+
 ## 2026-12-14 - Cambios locales para administración y personal
 
 - `20261214043000_sc_central_governance.sql` crea `private.sc_subscriptions` y `private.sc_events`. Un bloqueo por suscripción serializa el control de cupos y las reactivaciones. La revisión tiene fecha informativa.

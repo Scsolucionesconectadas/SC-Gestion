@@ -1,4 +1,4 @@
-import {canConfigureStaff,editCatalog,openRecords,staffRows} from './people.js';
+import {canConfigureStaff,editCatalog,openRecords,staffRows,shiftLabel,trackDemoChange,openAbsences} from './people.js';
 import {bindPortrait,loadPortraits,removePortrait,savePortrait} from './employee-photos.js';
 const root=()=>document.getElementById('employeesView');
 let generation=0;
@@ -33,8 +33,13 @@ async function save(app,org,record,values){
     const before=record&&{...record};
     if(record)Object.assign(record,values,{revision:record.revision+1});
     else list.push({id:crypto.randomUUID(),organization_id:org,active:true,revision:1,...values});
+    const tracked=trackDemoChange(app,record||list.at(-1),before);
     try{app.saveDemo()}
-    catch(error){if(record)list[list.indexOf(record)]=before;else list.pop();throw error}
+    catch(error){
+      if(tracked)app.data.staff_history.pop();
+      if(record)list[list.indexOf(record)]=before;else list.pop();
+      throw error;
+    }
     return record?.id||list.at(-1).id;
   }
   const table=app.supabase.from('employees');
@@ -90,7 +95,14 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
   if(!live())return;
   catalog.sort((a,b)=>a.label.localeCompare(b.label,'es'));
   rows.sort((a,b)=>a.full_name.localeCompare(b.full_name,'es'));
+  const departments=catalog.filter(row=>row.kind==='department');
+  for(const person of rows){
+    const area=departments.find(row=>row.id===person.department_id);
+    if(area)person.department=area.label;
+  }
   const active=rows.filter(p=>p.active),areas=[...new Set(active.map(p=>p.department))].sort();
+  const areaOptions=[...new Set([...areas,...departments.filter(d=>d.active!==false).map(d=>d.label)])]
+    .filter(label=>!departments.some(d=>d.active===false&&d.label===label)).sort();
   const {tree,position}=hierarchy(active);
   const byId=new Map(rows.map(p=>[p.id,p]));
   const collapsed=new Set();
@@ -109,6 +121,7 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
       <div><h2>Organigrama</h2><p>${esc(app.activeOrganization.name)} · ${active.length} en actividad · ${areas.length} áreas</p></div>
       <div class="sc-actions">
         <button type="button" class="btn btn-secondary" data-refresh>Actualizar</button>
+        ${app.hasPermission('employees.records')?'<button type="button" class="btn btn-secondary" data-absences>Calendario de ausencias</button>':''}
         ${canConfigureStaff(app)?'<button type="button" class="btn btn-secondary" data-catalog>Estructura</button>':''}
         ${write?'<button type="button" class="btn btn-primary" data-create>+ Nuevo empleado</button>':''}
       </div>
@@ -194,6 +207,7 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
       ${write&&p.profile_id?'<button class="mini-btn" type="button" data-unlink>Desvincular usuario</button>':''}
       ${p.branch_id?`<h4>Sucursal</h4><p>${esc(labelFor(p.branch_id))}</p>`:''}
       ${p.cost_center_id?`<h4>Centro de costos</h4><p>${esc(labelFor(p.cost_center_id))}</p>`:''}
+      ${p.schedule_id?`<h4>Jornada</h4><p>${esc(labelFor(p.schedule_id))} · ${esc(shiftLabel(catalog.find(r=>r.id===p.schedule_id)))}</p>`:''}
       <h4>Descripción del puesto</h4><p class="staff-text">${esc(p.job_description||'Sin descripción cargada.')}</p>
       ${p.active&&app.hasPermission('employees.records')?'<button type="button" class="btn btn-secondary" data-records>Legajo y asistencia</button>':''}
       ${item?`<h4>Reporta a</h4>${manager?go(manager):'<p>Sin responsable directo</p>'}
@@ -230,7 +244,8 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
       <small>Una cuenta por empleado en esta empresa. El vínculo conserva los permisos de Equipo.</small>
       <h3>Organización</h3>
       <label>Área<input required list="staffAreas" name="department" maxlength="100" placeholder="Ej. Comercial"></label>
-      <datalist id="staffAreas">${areas.map(a=>option(a,a)).join('')}</datalist>
+      <datalist id="staffAreas">${areaOptions.map(a=>option(a,a)).join('')}</datalist>
+      <label>Jornada<select name="schedule_id"><option value="">Sin jornada fija</option>${catalogOptions('schedule',p?.schedule_id||null)}</select></label>
       <label>Cargo<select name="title_id"><option value="">Sin asignar</option>${catalogOptions('title',p?.title_id||null)}</select></label>
       <label>Puesto<select name="position_id" data-template><option value="">Personalizado</option>${catalogOptions('position',p?.position_id||null)}</select></label>
       <label>Título visible<input required name="job_title" maxlength="120" placeholder="Ej. Responsable de ventas"></label>
@@ -247,7 +262,7 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
     for(const key of ['full_name','job_title','job_description'])fields[key].value=p?.[key]||'';
     fields.department.value=p?.department||manager?.department||'';
     fields.manager_id.value=p?.manager_id||manager?.id||'';
-    for(const key of ['branch_id','cost_center_id','profile_id','position_id','title_id'])fields[key].value=p?.[key]||'';
+    for(const key of ['branch_id','cost_center_id','profile_id','position_id','title_id','schedule_id'])fields[key].value=p?.[key]||'';
     const portrait=bindPortrait(form,p,photos.get(p?.id),app,()=>account(fields.profile_id.value));
     fields.profile_id.onchange=()=>{
       const linked=account(fields.profile_id.value);
@@ -272,7 +287,11 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
       const values=Object.fromEntries([...new FormData(form)].map(([key,value])=>[key,value.trim()]));
       const feedback=form.querySelector('div[role=alert]');
       if(!values.full_name||!values.job_title||!values.department){feedback.textContent='Completá nombre, puesto y área.';return}
-      for(const key of ['manager_id','branch_id','cost_center_id','profile_id','position_id','title_id'])values[key]||=null;
+      const dept=departments.find(d=>d.label.toLowerCase()===values.department.toLowerCase());
+      if(dept?.active===false&&dept.id!==p?.department_id){feedback.textContent='Este departamento está archivado. Elegí otra área.';return}
+      values.department_id=dept?.id||null;
+      values.department=dept?.label||values.department;
+      for(const key of ['manager_id','branch_id','cost_center_id','profile_id','position_id','title_id','schedule_id'])values[key]||=null;
       if(values.manager_id&&!valid.some(v=>v.id===values.manager_id)){feedback.textContent='Revisá el responsable elegido.';return}
       persist(p,values,feedback,portrait.change());
     };
@@ -311,6 +330,7 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
   const reset=()=>{area.value=search.value='';for(const [filter] of filters)filter.value='';collapsed.clear()};
   if(canConfigureStaff(app))find('[data-catalog]').onclick=()=>editCatalog(app,dialog,catalog,()=>showEmployees(app,selected?.id,false,'Catálogo actualizado.'));
   find('[data-refresh]').onclick=()=>showEmployees(app,selected?.id,view==='archive');
+  if(find('[data-absences]'))find('[data-absences]').onclick=()=>openAbsences(app,dialog,rows,catalog);
   if(write)find('[data-create]').onclick=()=>edit();
   find('.staff-switch').onclick=event=>{
     const kind=event.target.dataset.kind;
@@ -337,7 +357,7 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
     if(button.dataset.go){
       selected=byId.get(button.dataset.go);view='chart';reset();draw();
       find('[data-person="'+CSS.escape(selected.id)+'"]')?.focus();
-    }else if(button.hasAttribute('data-records'))openRecords(app,dialog,selected);
+    }else if(button.hasAttribute('data-records'))openRecords(app,dialog,selected,catalog,rows);
     else if(button.hasAttribute('data-edit'))edit(selected);
     else if(write&&button.hasAttribute('data-unlink')){
       if(confirm('¿Desvincular la cuenta de esta ficha? El usuario conservará su acceso al ERP.'))

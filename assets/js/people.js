@@ -1,4 +1,7 @@
-const types={position:'Puesto',title:'Cargo',branch:'Sucursal',cost_center:'Centro de costos'};
+const types={position:'Puesto',title:'Cargo',department:'Departamento',schedule:'Jornada',branch:'Sucursal',cost_center:'Centro de costos'};
+const weekday=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+export const shiftLabel=row=>row?.weekdays?
+  row.weekdays.map(day=>weekday[day-1]).join(' ')+' · '+row.start_time.slice(0,5)+' a '+row.end_time.slice(0,5):'';
 export const canConfigureStaff=app=>['owner','admin'].includes(app.currentMembership?.role)&&
   app.currentMembership.active&&app.currentProfile?.active&&app.hasPermission('employees.view')&&app.hasPermission('employees.write');
 const contracts={permanent:'Tiempo indeterminado',term:'Plazo fijo',services:'Servicios',other:'Otro'};
@@ -8,14 +11,16 @@ const options=choices=>Object.entries(choices).map(([key,value])=>`<option value
 const isoToday=org=>new Intl.DateTimeFormat('sv-SE',{timeZone:org.timezone||'America/Argentina/Buenos_Aires'}).format(new Date());
 const dateLabel=value=>value.split('-').reverse().join('/');
 
-export async function staffRows(app,table,org,employee=null){
+export async function staffRows(app,table,org,employee=null,period=null){
   if(app.activeOrganization?.id!==org||!app.hasPermission('employees.view')||
     (table!=='staff_catalog'&&!app.hasPermission('employees.records')))throw Error('access');
-  if(app.mode==='demo')return (app.data[table]||[]).filter(r=>r.organization_id===org&&(!employee||r.employee_id===employee));
+  if(app.mode==='demo')return (app.data[table]||[]).filter(r=>r.organization_id===org&&(!employee||r.employee_id===employee)&&
+    (!period||r.kind!=='attendance'&&r.status!=='rejected'&&r.starts_on<=period.end&&r.ends_on>=period.start));
   const key=table==='staff_files'?'employee_id':'id',rows=[];
   for(;;){
     let query=app.supabase.from(table).select('*').eq('organization_id',org).order(key).limit(500);
     if(employee)query=query.eq('employee_id',employee);
+    if(period)query=query.neq('kind','attendance').neq('status','rejected').lte('starts_on',period.end).gte('ends_on',period.start);
     if(rows.length)query=query.gt(key,rows.at(-1)[key]);
     const {data,error}=await query;
     if(error||org!==app.activeOrganization?.id)throw Error('access');
@@ -65,6 +70,13 @@ export function editCatalog(app,dialog,catalog,reload,existing=null,kind='positi
     <span class="eyebrow">ORGANIZACIÓN</span><h2 id="staffTitle">${existing?'Editar':'Agregar a'} la estructura</h2>
     <label>Tipo<select name="kind" ${existing?'disabled':''}>${options(types)}</select></label>
     <label>Nombre<input required name="label" maxlength="120" placeholder="Ej. Coordinación de ventas"></label>
+    <fieldset class="staff-shift" hidden disabled>
+      <legend>Jornada en horario local</legend>
+      <div>${weekday.map((day,i)=>`<label><input type="checkbox" name="weekdays" value="${i+1}" ${(existing?.weekdays||[1,2,3,4,5]).includes(i+1)?'checked':''}><span>${day}</span></label>`).join('')}</div>
+      <label>Entrada<input type="time" name="start_time" required></label>
+      <label>Salida<input type="time" name="end_time" required></label>
+      <small>La jornada debe empezar y terminar el mismo día.</small>
+    </fieldset>
     <label>Descripción<textarea name="description" maxlength="2000" rows="3"></textarea></label>
     <div role="alert"></div>
     <div class="sc-actions"><button type="button" class="btn btn-secondary" data-close-catalog>Cerrar</button>
@@ -75,12 +87,26 @@ export function editCatalog(app,dialog,catalog,reload,existing=null,kind='positi
   inputs.kind.value=existing?.kind||kind;
   inputs.label.value=existing?.label||'';
   inputs.description.value=existing?.description||'';
+  inputs.start_time.value=existing?.start_time?.slice(0,5)||'09:00';
+  inputs.end_time.value=existing?.end_time?.slice(0,5)||'17:00';
+  const schedule=dialog.querySelector('.staff-shift');
+  inputs.kind.onchange=()=>{
+    schedule.hidden=schedule.disabled=inputs.kind.value!=='schedule';
+    inputs.label.maxLength=inputs.kind.value==='department'?100:120;
+  };
+  inputs.kind.onchange();
   dialog.querySelector('[data-close-catalog]').onclick=()=>dialog.close();
   dialog.querySelector('form').onsubmit=event=>{
     event.preventDefault();
     const form=event.target;
     const values=Object.fromEntries(new FormData(form));
     values.label=values.label.trim();
+    if(!schedule.disabled){
+      values.weekdays=new FormData(form).getAll('weekdays').map(Number);
+      if(!values.weekdays.length||values.start_time>=values.end_time){
+        dialog.querySelector('[role=alert]').textContent='Elegí al menos un día y una salida posterior a la entrada.';return;
+      }
+    }
     if(!values.label||catalog.some(r=>r.id!==existing?.id&&r.kind===inputs.kind.value&&r.label.toLowerCase()===values.label.toLowerCase())){
       dialog.querySelector('[role=alert]').textContent='Ingresá un nombre único para este tipo.';return;
     }
@@ -105,8 +131,10 @@ export async function mountStaffSettings(app,root,initial,notice=''){
   catch{if(current())panel.textContent='No se pudo consultar el catálogo. Revisá la conexión y actualizá la página.';return}
   if(!current())return;
   rows.sort((a,b)=>a.label.localeCompare(b.label,'es'));
-  const labels={position:'Puestos',title:'Cargos',branch:'Sucursales',cost_center:'Centros de costos'};
+  const labels={position:'Puestos',title:'Cargos',department:'Departamentos',schedule:'Jornadas',branch:'Sucursales',cost_center:'Centros de costos'};
   const help={position:'Definí qué trabajo realiza la persona. La descripción se propone al asignar el puesto.',
+    department:'Organizá las áreas que se sugieren al completar una ficha.',
+    schedule:'Definí días y horarios de referencia. Las asistencias se registran por separado.',
     title:'Indicá el nivel o cargo interno, por ejemplo Dirección o Coordinación. No modifica los permisos del usuario.',
     branch:'Indicá el lugar de trabajo de cada equipo.',cost_center:'Clasificá las fichas según la unidad que administra sus costos.'};
   panel.innerHTML=`<div class="staff-head"><div><h2>Estructura de personal</h2><p>${esc(app.activeOrganization.name)}</p></div>
@@ -124,7 +152,7 @@ export async function mountStaffSettings(app,root,initial,notice=''){
     for(const b of panel.querySelectorAll('[data-group]'))b.setAttribute('aria-pressed',String(b.dataset.group===kind));
     find('[data-hint]').textContent=help[kind]+' Al archivar un valor, se conserva en las fichas que ya lo usan.';
     list.innerHTML=rows.filter(r=>r.kind===kind).map(row=>`<article data-item="${esc(row.id)}">
-      <div><small>${row.active===false?'Archivado':'Activo'}</small><br><b>${esc(row.label)}</b><p>${esc(row.description)}</p></div>
+      <div><small>${row.active===false?'Archivado':'Activo'}</small><br><b>${esc(row.label)}</b>${kind==='schedule'?`<p>${esc(shiftLabel(row))}</p>`:''}<p>${esc(row.description)}</p></div>
       <div class="sc-actions"><button type="button" class="btn btn-secondary" data-change>Editar</button>
         <button type="button" class="btn btn-secondary" data-toggle>${row.active===false?'Reactivar':'Archivar'}</button></div>
       </article>`).join('')||'<p class="staff-empty">El catálogo está vacío. Agregá el primer valor para poder elegirlo en una ficha.</p>';
@@ -144,7 +172,109 @@ export async function mountStaffSettings(app,root,initial,notice=''){
   draw();
 }
 
-export async function openRecords(app,dialog,person){
+const tracked={job_title:'Puesto visible',department:'Área',active:'Estado',manager_id:'Responsable',
+  title_id:'Cargo',position_id:'Puesto',branch_id:'Sucursal',cost_center_id:'Centro de costos',
+  schedule_id:'Jornada',profile_id:'Usuario',department_id:'Departamento'};
+export function trackDemoChange(app,person,prior){
+  const snapshot=p=>p?Object.fromEntries(Object.keys(tracked).map(key=>[key,p[key]??null])):null;
+  const before_state=snapshot(prior),after_state=snapshot(person);
+  if(JSON.stringify(before_state)===JSON.stringify(after_state))return false;
+  (app.data.staff_history??=[]).push({id:crypto.randomUUID(),organization_id:person.organization_id,
+    employee_id:person.id,changed_by:app.currentProfile?.id,changed_at:new Date().toISOString(),before_state,after_state});
+  return true;
+}
+
+function historyList(app,history,catalog,people){
+  const esc=app.format.esc;
+  const profile=id=>app.data.profiles.find(p=>p.id===id)?.full_name||'Cuenta no disponible';
+  function describe(key,value){
+    if(key==='active')return value?'Activo':'Archivado';
+    if(!value)return 'Sin asignar';
+    if(key==='profile_id')return profile(value);
+    if(key==='manager_id')return people.find(p=>p.id===value)?.full_name||'Sin referencia';
+    return key.endsWith('_id')?catalog.find(r=>r.id===value)?.label||'Sin referencia':value;
+  }
+  const date=new Intl.DateTimeFormat('es-AR',{dateStyle:'short',timeStyle:'short',timeZone:app.activeOrganization.timezone||'America/Argentina/Buenos_Aires'});
+  return history.sort((a,b)=>b.changed_at.localeCompare(a.changed_at)).map(row=>{
+    const prev=row.before_state,next=row.after_state;
+    const fields=Object.keys(tracked).filter(key=>prev?prev[key]!==next[key]:next[key]!=null);
+    return `<article><b>${prev?'Cambio de ficha':'Alta'} · ${esc(date.format(new Date(row.changed_at)))}</b>
+      <small>${esc(profile(row.changed_by))}</small>${fields.map(key=>
+        `<span>${tracked[key]} · ${prev?esc(describe(key,prev[key]))+' → ':''}${esc(describe(key,next[key]))}</span>`).join('')}</article>`;
+  }).join('')||'<p>Sin cambios registrados desde la activación del historial.</p>';
+}
+
+export function openAbsences(app,dialog,people,catalog){
+  if(!app.hasPermission('employees.records'))return;
+  const org=app.activeOrganization.id,esc=app.format.esc;
+  const byId=new Map(people.map(p=>[p.id,p]));
+  const areas=[...new Set(people.map(p=>p.department))].sort();
+  dialog.innerHTML=`<div class="staff-form">
+    <div class="staff-head"><h2 id="staffTitle">Calendario de ausencias</h2><button type="button" class="btn btn-secondary" data-close>Cerrar</button></div>
+    <label>Mes<input type="month" name="month" value="${isoToday(app.activeOrganization).slice(0,7)}"></label>
+    <label>Área<select name="area"><option value="">Todas las áreas</option>${areas.map(name=>`<option>${esc(name)}</option>`).join('')}</select></label>
+    <div role="status"></div><div class="staff-month"></div><div class="staff-items"></div>
+  </div>`;
+  const body=dialog.firstElementChild,find=q=>body.querySelector(q);
+  const month=find('[name=month]'),area=find('select'),grid=find('.staff-month'),list=find('.staff-items'),status=find('[role=status]');
+  find('[data-close]').onclick=()=>dialog.close();
+  let request=0;
+  async function draw(){
+    const ticket=++request;
+    const current=()=>ticket===request&&body.isConnected&&dialog.open&&app.activeOrganization?.id===org&&app.hasPermission('employees.records');
+    grid.replaceChildren();
+    list.replaceChildren();
+    if(!/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(month.value)){status.textContent='Elegí un mes válido.';return}
+    const [year,number]=month.value.split('-').map(Number);
+    const length=new Date(Date.UTC(year,number,0)).getUTCDate();
+    const weekdayOffset=(new Date(Date.UTC(year,number-1,1)).getUTCDay()+6)%7;
+    const day=n=>month.value+'-'+String(n).padStart(2,'0');
+    status.textContent='Consultando ausencias…';
+    let entries;
+    try{entries=await staffRows(app,'staff_days',org,null,{start:day(1),end:day(length)})}
+    catch{if(current())status.textContent='No se pudieron consultar las ausencias. Revisá la conexión.';return}
+    if(!current())return;
+    entries=entries.filter(d=>byId.has(d.employee_id)&&(!area.value||byId.get(d.employee_id).department===area.value))
+      .sort((a,b)=>a.starts_on.localeCompare(b.starts_on));
+    const pending=entries.filter(d=>d.status==='pending').length;
+    status.textContent=entries.length?`${entries.length-pending} aprobadas · ${pending} pendientes. Elegí un día para filtrar.`:'Sin ausencias para este mes y área.';
+    const show=items=>{
+      list.innerHTML=items.map((item,index)=>`<article><b>${esc(byId.get(item.employee_id).full_name)} · ${events[item.kind]}</b>
+        <span>${states[item.status]} · ${esc(dateLabel(item.starts_on))} al ${esc(dateLabel(item.ends_on))}</span>
+        <button class="btn btn-secondary" type="button" data-file-index="${index}">Ver legajo</button></article>`).join('');
+      list.onclick=e=>{
+        const entry=items[e.target.closest('button')?.dataset.fileIndex];
+        if(current()&&entry){dialog.close();openRecords(app,dialog,byId.get(entry.employee_id),catalog,people)}
+      };
+    };
+    grid.innerHTML=weekday.map(d=>`<small>${d}</small>`).join('');
+    const dates=Array.from({length},(_,i)=>entries.filter(d=>d.starts_on<=day(i+1)&&d.ends_on>=day(i+1)));
+    for(const [index,items] of dates.entries()){
+      const button=document.createElement('button');
+      button.type='button';
+      button.textContent=index+1;
+      if(!index)button.style.gridColumnStart=weekdayOffset+1;
+      button.disabled=!items.length;
+      if(items.length){
+        button.setAttribute('aria-label',dateLabel(day(index+1))+' · Ausencias '+items.length);
+        button.setAttribute('aria-pressed','false');
+        button.onclick=()=>{
+          const reset=button.getAttribute('aria-pressed')==='true';
+          grid.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false');
+          button.setAttribute('aria-pressed',String(!reset));
+          show(reset?entries:items);
+        };
+      }
+      grid.append(button);
+    }
+    show(entries);
+  }
+  month.onchange=area.onchange=draw;
+  dialog.showModal();
+  draw();
+}
+
+export async function openRecords(app,dialog,person,catalog=[],people=[]){
   if(!app.hasPermission('employees.records'))return;
   const org=app.activeOrganization.id,esc=app.format.esc,today=isoToday(app.activeOrganization);
   const current=()=>dialog.isConnected&&dialog.open&&org===app.activeOrganization?.id&&app.hasPermission('employees.records');
@@ -153,7 +283,7 @@ export async function openRecords(app,dialog,person){
   const body=dialog.firstElementChild;
   async function render(notice=''){
     if(!current()||!body.isConnected)return;
-    const [[file],days]=await Promise.all(['staff_files','staff_days'].map(table=>staffRows(app,table,org,person.id)));
+    const [[file],days,history]=await Promise.all(['staff_files','staff_days','staff_history'].map(table=>staffRows(app,table,org,person.id)));
     if(!current()||!body.isConnected)return;
     days.sort((a,b)=>b.starts_on.localeCompare(a.starts_on));
     const pending=days.filter(entry=>entry.status==='pending').length;
@@ -182,6 +312,8 @@ export async function openRecords(app,dialog,person){
           <label>Horas trabajadas<input type="number" required name="hours" step="0.25" min="0.25" max="24" value="8"></label>
           <button type="submit" class="btn btn-primary">Registrar</button>
         </form></details>
+      <details data-history><summary>Historial laboral · ${history.length}</summary>
+        <div class="staff-items">${historyList(app,history,catalog,people)}</div></details>
       <h3>Movimientos</h3>
       <div class="staff-items">${days.length?days.map((d,i)=>`<article>
         <b>${events[d.kind]} · ${states[d.status]}</b>
