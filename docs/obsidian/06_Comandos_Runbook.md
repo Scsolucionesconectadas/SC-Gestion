@@ -1,5 +1,12 @@
 # Comandos y Runbook
 
+## 2026-12-14 - Probar Compras e Inventario
+
+- Abrir `?sandbox=wine&view=operations` en modo de prueba. Crear un producto con lote y mínimo. En Inventario registrar un conteo con motivo y trasladar una parte a otra ubicación. Solicitar reposición para la posición con faltante.
+- En `?view=purchases` crear proveedor y solicitud, cotizar, aprobar, descargar el PDF, recibir por remito y registrar el comprobante del proveedor. Completar el pago interno desde Administración → Tesorería. Para una compra sin inventario elegir un servicio.
+- El propietario configura topes en Compras y delega los permisos desde el equipo. Sin límite configurado, solo tienen acceso a la aprobación el propietario y quien tenga el permiso explícito. El valor cero reserva la aprobación al propietario para esa moneda.
+- Pruebas con `npx playwright test tests/purchases.spec.js tests/inventory-control.spec.js tests/industries.spec.js` y los scripts `tests/sql/purchasing.sql` y `tests/sql/inventory-control.sql` en PostgreSQL descartable. No ejecutar las pruebas de datos en producción.
+
 ## 2026-12-14 - Alta y baja de acceso al portal
 
 1. Confirmar la identidad del destinatario y el correo de su ficha. Debe existir una cuenta externa con correo confirmado en Supabase Auth y perfil activo, sin membresías internas ni cambio de contraseña pendiente. No marcar manualmente como verificado un correo sin validar la identidad. No compartir credenciales. El portal no crea usuarios ni envía mensajes.

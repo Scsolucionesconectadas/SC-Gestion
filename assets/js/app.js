@@ -4,15 +4,15 @@ import Sortable from 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/+esm';
 import dayjs from 'https://cdn.jsdelivr.net/npm/dayjs@1.11.23/+esm';
 import { mountExecution, readExecution, seedDemoStages } from './project-execution.js?v=20261214d';
 import { pilotProfile } from './industries.js';
-import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js';
-import { backupOperations } from './operation-data.js';
+import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js?v=20261214h';
+import { backupOperations } from './operation-data.js?v=20261214h';
 import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes } from './platform.js?v=20261214e';
 import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js';
 import { staffRows } from './people.js';
 import { renderTreasury } from './treasury.js';
 import { renderContracts, clearContracts } from './contracts.js';
 import { renderSupport, clearSupport, canSupport } from './support.js';
-import { renderPurchases, clearPurchases, purchaseBackup } from './purchases.js';
+import { renderPurchases, clearPurchases, purchaseBackup } from './purchases.js?v=20261214h';
 
 const cfg = window.SC_CONFIG || {};
 const initialAuthHash = new URLSearchParams(location.hash.replace(/^#/,''));
@@ -800,7 +800,7 @@ function setSidebar(open,{restoreFocus=false}={}){
   else if(restoreFocus&&mobile)menuBtn.focus();
 }
 
-function setView(view){
+function setView(view,options){
   if(!Object.hasOwn(VIEW_META,view))view='dashboard';
   if(view==='support'&&(!canSupport(window.SC_APP)||requiresPasswordChange()))view='dashboard';
   if(view!=='support')clearSupport();
@@ -832,7 +832,7 @@ function setView(view){
   if(view==='reports') renderReports();
   if(view==='employees')showEmployees(window.SC_APP);
   if(view==='support')renderSupport(window.SC_APP);
-  if(view==='purchases')renderPurchases(window.SC_APP);
+  if(view==='purchases')renderPurchases(window.SC_APP,options);
   if(view==='platform')showPlatform();
   if(view==='operations')renderOperations(window.SC_APP,true);
   if(view==='pipeline') setTimeout(enableKanban,0);

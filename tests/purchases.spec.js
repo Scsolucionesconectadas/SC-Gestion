@@ -1,5 +1,22 @@
 import {test,expect} from '@playwright/test';
 
+test('compras sin stock para una consultoría y cancelación definitiva',async({page})=>{
+  await page.goto('/?sandbox=practice&view=purchases');
+  const panel=page.locator('#purchasesView'),dialog=panel.locator('dialog');
+  await panel.locator('[data-po-action=request]').click();
+  await dialog.locator('[name=subject]').fill('Mantenimiento mensual');
+  await dialog.locator('[name=currency]').selectOption('USD');
+  await dialog.locator('[type=submit]').click();
+  await panel.locator('[data-order]').click();
+  await expect(dialog).toContainText('Sin stock');
+  page.once('dialog',d=>d.accept());
+  await dialog.locator('[data-po-action=cancel-order]').click();
+  await expect(panel.locator('.po-row')).toContainText('Cancelada');
+  await panel.locator('[data-order]').click();
+  await expect(dialog.locator('form')).toHaveCount(0);
+  await expect(dialog.locator('[data-po-action=cancel-order]')).toHaveCount(0);
+});
+
 test('compra de mercadería, comparación, PDF, recepción parcial, deuda y pago',async({page})=>{
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));

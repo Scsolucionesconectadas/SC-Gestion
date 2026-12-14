@@ -1,5 +1,9 @@
 # Base de Datos
 
+## 2026-12-14 - Posiciones de depósito
+
+`inventory_control` incorpora `stock_items.depot` con valor inicial Principal. La unicidad contempla empresa, SKU, lote y depósito normalizados. El mismo artículo puede existir en dos depósitos. Un traslado bloquea la posición de origen, usa un bloqueo transaccional por empresa para los traslados y crea el destino con mínimo cero si hace falta. Las dos patas comparten `transfer_id`. Un conteo guarda motivo y saldos anterior y nuevo. El disparador preexistente `post_stock` sigue siendo la única vía para modificar unidades. Las ventas de lotes vencidos se rechazan según la fecha de la empresa.
+
 ## 2026-12-14 - Compras
 
 `purchasing` agrega proveedores, límites por moneda, solicitudes, cotizaciones y recepciones. Las cinco tablas usan RLS y referencias entre registros de la misma empresa. `private.purchase_step` bloquea la solicitud y verifica su revisión. La numeración de órdenes se serializa por empresa al aprobar. La orden conserva los datos del proveedor elegidos al aprobar. Se admite una oferta por proveedor y solicitud.

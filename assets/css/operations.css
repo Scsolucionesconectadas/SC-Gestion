@@ -85,6 +85,10 @@ body.dark :is(.industry,#industryHome){--accent:#7cd6ff}
 .ops-list article :is(p,.industry-line){margin:0 0 7px}
 .ops-list strong{font-size:15px}
 .ops-status{padding:4px 8px}
+.ops-status.expired{margin-inline-start:8px;color:#992220;background:#ffe6e5}
+.stock-filter{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr));gap:12px;margin-block:15px}
+.ops-list article{overflow-wrap:anywhere}
+.ops-body [data-delta]:empty{display:none}
 .ops-status.low{margin-inline-start:10px;color:#804800;background:#fff1d2;border-color:#f4d389}
 .ops-actions{margin-top:12px}
 .industry [hidden]{display:none}

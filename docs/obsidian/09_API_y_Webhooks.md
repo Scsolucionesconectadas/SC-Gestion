@@ -1,5 +1,9 @@
 # API y Webhooks
 
+## 2026-12-14 - Inventario
+
+`stock_control(team,target,expected,operation,quantity,note,destination,event_id)` exige Inventario habilitado y permisos de lectura y escritura. En `count` la cantidad es el conteo físico absoluto. En `transfer` es lo que debe trasladarse al depósito de destino. Se comprueba el saldo esperado y se rechaza una referencia repetida. Tras un conflicto `40001`, actualizar y volver a verificar el saldo. Los movimientos directos existentes no pueden atribuirse datos de auditoría de conteos ni traslados.
+
 ## 2026-12-14 - Compras
 
 `purchase_step(team,target,expected,action,payload)` opera sobre una solicitud. Admitidos `quote` con proveedor, precio y días, `approve` con oferta, `cancel` antes de recibir, `receive` con cantidad y remito, y `bill` con cantidad, referencia y vencimiento. Los importes se calculan en el servidor. Un conflicto de revisión devuelve `40001`. Un duplicado devuelve `23505`. Actualizar la ficha antes de reintentar. Se requieren permisos explícitos de Compras, más escritura en Inventario al recibir mercadería y lectura y escritura de Administración para facturar.

@@ -1,5 +1,9 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Ajustes y reposición
+
+Operación → Inventario ofrece filtros combinables por texto, depósito, reposición y vencimientos. Los lotes vencidos se identifican por texto y se excluyen del selector de ventas. El conteo inicia con el saldo actual y muestra la diferencia antes de confirmar. El traslado solicita destino y motivo. Solicitar reposición precarga una solicitud de compra con el lote y depósito de origen para revisión manual.
+
 ## 2026-12-14 - Compras y proveedores
 
 La vista `purchases` agrupa indicadores, búsqueda por concepto, orden o proveedor, filtros y listas de 12 registros por página. Las ofertas se ordenan por precio. Al completar la recepción desaparece la acción, y la facturación se limita a lo recibido. Las fichas usan diálogos nativos y animación CSS con movimiento reducido. `purchase-pdf.js` reutiliza jsPDF para generar la orden interna.

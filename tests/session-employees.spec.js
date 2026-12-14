@@ -163,6 +163,13 @@ test('el propietario comparte solo las secciones elegidas de Cliente 360 y revoc
     {team:'company1',customer:'fixture',operation:'revoke',expected:'grant'}
   ]);
 });
+test('el lector sin permiso de compras no puede entrar por URL',async({page})=>{
+  await mockSession(page,'reader');
+  await page.goto('/?view=purchases');
+  await expect(page.locator('#dashboardView')).toBeVisible();
+  await expect(page.locator('[data-view=purchases]')).toBeHidden();
+  await expect(page.locator('#purchasesView')).toBeEmpty();
+});
 test('propietario conserva la vista de empleados vacía al recargar',async({page})=>{
   await mockSession(page);
   await page.goto('/?view=employees');

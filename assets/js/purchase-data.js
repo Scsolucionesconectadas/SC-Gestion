@@ -1,4 +1,4 @@
-import {rows} from './operation-data.js?v=20261214g';
+import {rows} from './operation-data.js?v=20261214h';
 import {allowed} from './industries.js';
 
 const tables=['suppliers','purchase_orders','purchase_quotes','purchase_receipts','purchase_limits'];

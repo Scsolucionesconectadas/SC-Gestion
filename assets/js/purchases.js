@@ -1,5 +1,5 @@
 import {allowed} from './industries.js';
-import {purchaseBackup,purchaseData,savePurchase,purchaseError,ordered,dayOf,addDays,lineTotal,openQty} from './purchase-data.js';
+import {purchaseBackup,purchaseData,savePurchase,purchaseError,ordered,dayOf,addDays,lineTotal,openQty} from './purchase-data.js?v=20261214h';
 export {purchaseBackup};
 const root=()=>document.getElementById('purchasesView');
 let revision=0;
@@ -53,7 +53,7 @@ export async function renderPurchases(app,options={}){
   const pending=po=>['approved','partial'].includes(po.status);
   const fmt=(value,currency)=>esc(money(value,currency));
   const option=(value,text)=>`<option value="${esc(value)}">${esc(text)}</option>`;
-  const subject=item=>[item.name,item.sku,item.lot&&'Lote '+item.lot].filter(Boolean).join(' · ');
+  const subject=item=>[item.name,item.sku,item.lot&&'Lote '+item.lot,item.depot||'Principal'].filter(Boolean).join(' · ');
   const total=po=>lineTotal(quotes.get(po.quote_id).unit_price,po.quantity);
   const summary=po=>po.number?ordered(po):'Solicitud';
   const orderedRows=orders.filter(row=>row.number&&row.status!=='cancelled');
@@ -271,7 +271,12 @@ export async function renderPurchases(app,options={}){
       return;
     }
     if(action==='prev'||action==='next'){page+=action==='prev'?-1:1;draw();find('[data-count]').scrollIntoView({block:'nearest'})}
-    if(action==='reload'){await app.reload();if(live())renderPurchases(app,snapshot())}
+    if(action==='reload'){
+      b.disabled=true;
+      try{await app.reload();if(live())await renderPurchases(app,snapshot())}
+      catch{if(live())app.notify('No se pudo actualizar Compras. Reintentá en unos segundos.')}
+      finally{b.disabled=false}
+    }
     if(action==='close')dlg.close();
     if(action==='supplier')supplier();
     if(action==='request')request();

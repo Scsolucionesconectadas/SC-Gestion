@@ -1,0 +1,53 @@
+import {test,expect} from '@playwright/test';
+
+test('conteo con motivo, traslado, alertas de lote y reposición con destino',async({page})=>{
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('dialog',d=>d.accept());
+  await page.goto('/?sandbox=wine&view=operations');
+  const view=page.locator('#operationsView');
+  await view.locator('.ops-nav [data-module=stock]').click();
+  const item=view.locator('[data-form=item]'),move=view.locator('[data-form=movement]');
+  const position=view.locator('[data-product]');
+  await item.locator('[name=name]').fill('Reserva especial');
+  await item.locator('[name=sku]').fill('VIN-A');
+  await item.locator('[name=lot]').fill('L-A');
+  await item.locator('[name=minimum]').fill('9');
+  const soon=new Date(Date.now()+864000000).toISOString().slice(0,10);
+  await item.locator('[name=expires_on]').fill(soon);
+  await item.locator('button').click();
+  await move.locator('[name=kind]').selectOption('count');
+  await move.locator('[name=units]').fill('12');
+  await move.locator('[name=note]').fill('Recuento inicial');
+  await expect(move.locator('[data-delta]')).toContainText('+12');
+  await move.locator('button').click();
+  await expect(position).toContainText('12 u.');
+  await move.locator('[name=kind]').selectOption('transfer');
+  await move.locator('[name=destination]').fill('Sucursal');
+  await move.locator('[name=note]').fill('Reposición semanal');
+  await move.locator('[name=units]').fill('5');
+  await move.locator('button').click();
+  await expect(position).toHaveCount(2);
+  await view.locator('[data-alert]').selectOption('soon');
+  await expect(view.locator('[data-product]:visible')).toHaveCount(2);
+  await view.locator('[data-depot]').selectOption({label:'Sucursal'});
+  await expect(view.locator('[data-product]:visible')).toContainText('5 u.');
+  await view.locator('[data-alert]').selectOption('expired');
+  await expect(view.locator('[data-stock-empty]')).toBeVisible();
+  await view.locator('[data-depot]').selectOption({label:'Principal'});
+  await view.locator('[data-alert]').selectOption('low');
+  await expect(view.locator('[data-product]:visible')).toContainText('7 u.');
+  for(const width of [1280,720,320]){
+    await page.setViewportSize({width,height:840});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+  }
+  await view.locator('[data-reorder]:visible').click();
+  const req=page.locator('#purchasesView [data-op=request]');
+  await expect(req.locator('[name=quantity]')).toHaveValue('2');
+  await expect(req.locator('[name=subject]')).toHaveValue(/Reserva especial.*Principal/);
+  await req.locator('[type=submit]').click();
+  await expect(page.locator('#purchasesView .po-list')).toContainText('Reserva especial');
+  await page.reload();
+  await expect(page.locator('#purchasesView .po-list')).toContainText('Reserva especial');
+  expect(errors).toEqual([]);
+});

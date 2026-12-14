@@ -1,5 +1,9 @@
 # Plan operativo de SC Gestión
 
+## 2026-12-14 - Compras e Inventario
+
+Compras admite un concepto por solicitud y varias ofertas, aprobación con topes, orden PDF, recepciones parciales y comprobantes hasta la cantidad recibida. El pago se registra manualmente en Tesorería. Inventario maneja depósitos por nombre, traslados, conteos con motivo y alertas de vencimiento. En el piloto de SC validar los topes y el circuito de servicios sin stock. En comercio validar el recorrido de reposición por lote. Siguiente bloque propuesto, punto de venta con apertura de caja, venta multilínea, cobros, devolución y cierre.
+
 ## 2026-12-14 - SC Admin y portal de consulta
 
 Se designó el primer operador. Se incorporaron filtros de empresas y consulta del historial. El propietario puede conceder acceso de solo lectura por ficha a una cuenta externa confirmada. La siguiente validación requiere una cuenta externa de prueba con autorización. Quedan pendientes el alta por invitación y las respuestas de tickets desde el portal. El siguiente módulo operativo es Compras, comenzando por proveedores, solicitudes y aprobación antes de registrar recepciones.

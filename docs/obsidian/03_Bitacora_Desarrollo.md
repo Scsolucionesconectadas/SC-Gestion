@@ -1,5 +1,9 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Inventario por depósito y reposición
+
+`operations.js`, `operation-data.js` y `operations.css` incorporan alertas, conteos y traslados. `inventory_control` aplica las validaciones en base. Se agregaron pruebas del enlace con Compras y de permisos, y se actualizó el comparador de copias. Se ensayaron 46 migraciones en PostgreSQL 17 sin el cron y pasaron las 13 suites SQL. Dos recepciones simultáneas con la misma revisión dieron una sola entrada y un conflicto. En Edge mediante Playwright, sin complemento de navegador, pasaron los recorridos de conteo, reposición, compra de servicios, PDF, pago y acceso restringido.
+
 ## 2026-12-14 - Compras y cuentas por pagar
 
 Implementados `purchases.js`, `purchase-data.js`, `purchase-pdf.js`, `purchases.css` y la migración `purchasing`, integrados con el menú, el respaldo, Inventario y Tesorería. La prueba SQL aislada verificó límites, permisos, duplicados, anulaciones y cantidades. En Playwright se compararon dos ofertas, descargó la orden, recibieron 4 y 6 unidades y registró el pago. Se corrigió una colisión de botones con el formulario general. Probado entre 320 y 1440 px. Ver [[08_Base_de_Datos]] y [[09_API_y_Webhooks]].

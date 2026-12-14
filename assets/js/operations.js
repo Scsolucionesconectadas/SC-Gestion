@@ -1,5 +1,5 @@
 import { industries, modules, allowed, healthSectors, templateFor, suggestions } from './industries.js';
-import { addOperation, operationError, readOperations, stepJob, transitions } from './operation-data.js';
+import { addOperation, operationError, readOperations, stepJob, transitions, depotOf, expiry } from './operation-data.js?v=20261214h';
 
 const $=id=>document.getElementById(id);
 const icon=name=>`<i data-lucide="${name}" aria-hidden="true"></i>`;
@@ -108,25 +108,33 @@ function variantFields(template){
 }
 function inventoryForm(app,key,template,items){
   const sale=key==='sales';
+  const depots=[...new Set(['Principal',...items.map(depotOf)])];
   const itemForm=`<details ${items.length?'':'open'}><summary>Registrar producto</summary>
     <form data-form="item">
       <label>Producto<input name="name" required maxlength="100"></label>
       <label>Código SKU<input name="sku" maxlength="40" required></label>
+      <label>Depósito<input name="depot" list="stockDepots" maxlength="60" required value="Principal"></label>
+      <datalist id="stockDepots">${depots.map(d=>`<option value="${esc(d)}"></option>`).join('')}</datalist>
       ${variantFields(template)}
       <div class="industry-fields"><label>Lote<input name="lot" maxlength="48"></label>
         <label>Stock mínimo<input name="minimum" type="number" min="0" max="1000000" value="0" required></label></div>
       <label>Vencimiento opcional<input name="expires_on" type="date"></label>
       <button class="btn btn-primary" type="submit">Crear producto</button>
     </form></details>`;
-  const available=items.filter(item=>!sale||item.units>0);
-  if(!available.length)return sale?`<p>Primero registrá existencias para vender.</p><button type="button" class="btn btn-secondary" data-module="stock">Ver inventario</button>`:itemForm;
+  const available=items.filter(item=>!sale||item.units>0&&expiry(app,item)!=='expired');
+  if(!available.length)return sale?`<p>Primero registrá existencias disponibles para vender. Se excluyen los lotes vencidos.</p><button type="button" class="btn btn-secondary" data-module="stock">Ver inventario</button>`:itemForm;
   return `${sale?'':itemForm}<form data-form="movement">
     <h3>${sale?'Nueva venta':'Mover existencias'}</h3>
     <label>Producto y lote<select name="item_id" required>${available.map(item=>
-      `<option value="${esc(item.id)}">${esc([item.name,item.sku,item.lot].filter(Boolean).join(' · '))} (${item.units})</option>`).join('')}</select></label>
+      `<option value="${esc(item.id)}" data-balance="${item.units}">${esc([item.name,item.sku,item.lot,depotOf(item)].filter(Boolean).join(' · '))} (${item.units})</option>`).join('')}</select></label>
     ${sale?`<label>Precio unitario (${esc(app.activeOrganization.default_currency)})<input name="unit_price" type="number" min="0.01" max="9999999999.99" step="0.01" required></label>`:
-    '<label>Movimiento<select name="kind"><option value="in">Entrada</option><option value="out">Salida por consumo</option></select></label>'}
-    <label>Unidades<input name="units" type="number" min="1" max="1000000" value="1" required></label>
+    `<label>Movimiento<select name="kind"><option value="in">Entrada</option><option value="out">Salida por consumo</option>
+        <option value="count">Conteo físico</option><option value="transfer">Traslado entre depósitos</option></select></label>
+     <input type="hidden" name="expected">
+     <label hidden>Depósito de destino<input name="destination" list="stockDepots" maxlength="60" required disabled></label>
+     <label hidden>Motivo<input name="note" minlength="3" maxlength="160" required disabled></label>`}
+    <label><span data-units>Unidades</span><input name="units" type="number" min="1" max="1000000" value="1" required></label>
+    ${sale?'':'<small data-delta aria-live="polite"></small>'}
     ${sale?'<output aria-live="polite"></output><small>Registro interno. Descuenta stock sin emitir factura ni registrar un cobro.</small>':''}
     <button type="submit" class="btn btn-primary">${sale?'Registrar venta':'Guardar movimiento'}</button>
   </form>`;
@@ -134,6 +142,9 @@ function inventoryForm(app,key,template,items){
 function inventoryRows(app,key,items,moves){
   const byId=new Map(items.map(item=>[item.id,item])),sale=key==='sales';
   const low=items.filter(item=>item.units<=item.minimum);
+  const alerts=new Map(items.map(item=>[item.id,expiry(app,item)]));
+  const canBuy=app.hasPermission('purchases.view')&&app.hasPermission('purchases.write');
+  const expiryCount=status=>items.filter(i=>i.units>0&&alerts.get(i.id)===status).length;
   const amount=row=>Math.round(Number(row.unit_price)*100)*row.units;
   const totals={};
   moves.sort((a,b)=>b.created_at.localeCompare(a.created_at));
@@ -141,20 +152,27 @@ function inventoryRows(app,key,items,moves){
   return `${sale?`<h3>Ventas registradas · ${moves.length}</h3><p>${Object.entries(totals).map(([currency,total])=>
     esc(currency+' '+app.format.money(total/100,currency))).join(' · ')}</p>`:`
     <h3>Existencias · ${items.length} productos o lotes</h3>
-    <p>${low.length} en el mínimo o por debajo</p>
+    <p>${low.length} en el mínimo o por debajo · Con existencias, ${expiryCount('soon')} por vencer y ${expiryCount('expired')} vencidos</p>
+    ${items.length?`<div class="stock-filter"><label>Depósito<select data-depot><option value="">Todos</option>
+      ${[...new Set(items.map(depotOf))].map(d=>`<option>${esc(d)}</option>`).join('')}</select></label>
+      <label>Alertas<select data-alert><option value="">Todas las posiciones</option><option value="low">Para reponer</option>
+      <option value="soon">Vencen en 30 días</option><option value="expired">Vencidos</option></select></label></div>`:''}
     ${items.length?'<label>Buscar producto<input type="search" data-stock-search placeholder="Nombre, código, lote o variante"></label><p data-stock-empty hidden>Sin coincidencias en inventario.</p>':''}
-    <div class="ops-list">${items.map(row=>`<article data-product>
+    <div class="ops-list">${items.map(row=>`<article data-product="${esc(row.id)}">
       <div class="industry-line"><strong>${esc(row.name)}</strong><b>${row.units} u.</b></div>
-      <p>${esc([row.sku,row.variant,row.lot&&'Lote '+row.lot].filter(Boolean).join(' · '))}</p>
+      <p>${esc([row.sku,row.variant,row.lot&&'Lote '+row.lot,depotOf(row)].filter(Boolean).join(' · '))}</p>
       <small>Mínimo ${row.minimum}${row.expires_on?' · Vence '+esc(app.format.fmtDate(row.expires_on)):''}</small>
       ${row.units<=row.minimum?'<span class="ops-status low">Reponer</span>':''}
+      ${alerts.get(row.id)==='expired'?'<span class="ops-status expired">Vencido</span>':alerts.get(row.id)==='soon'?'<span class="ops-status low">Vence en 30 días o menos</span>':''}
+      ${canBuy&&alerts.get(row.id)!=='expired'&&row.units<=row.minimum?`<div class="ops-actions"><button type="button" class="btn btn-secondary" data-reorder="${esc(row.id)}">Solicitar reposición</button></div>`:''}
     </article>`).join('')||'<p class="ops-empty">Creá un producto y cargá su primera entrada.</p>'}</div>
     <h3>Movimientos</h3>`}
     <div class="ops-list">${moves.map(row=>{
       const item=byId.get(row.item_id);
       return `<article><div class="industry-line"><strong>${esc(item?.name)} · ${esc(item?.sku)} ${esc(item?.lot)}</strong>
         <b>${row.kind==='in'?'+':'−'}${row.units} u.</b></div>
-        <p>${({in:'Entrada',out:'Consumo',sale:'Venta'})[row.kind]} · ${esc(app.format.fmtDateTime(row.created_at))}</p>
+        <p>${row.transfer_id?'Traslado':row.counted_after!=null?'Conteo físico':({in:'Entrada',out:'Consumo',sale:'Venta'})[row.kind]} · ${esc(item?depotOf(item):'')} ${row.peer_depot?esc((row.kind==='out'?' → ':' ← ')+row.peer_depot):''} · ${esc(app.format.fmtDateTime(row.created_at))}</p>
+        ${row.reason?`<p>${row.counted_after!=null?row.counted_before+' → '+row.counted_after+' · ':''}${esc(row.reason)}</p>`:''}
         ${sale?`<b>${esc(row.currency)} ${esc(app.format.money(amount(row)/100,row.currency))}</b>`:''}</article>`;
     }).join('')||'<p class="ops-empty">Todavía no hay registros.</p>'}</div>`;
 }
@@ -220,10 +238,15 @@ export async function renderOperations(app,force=false,feedback='',filters){
     status.textContent=feedback||(!write?'Solo lectura':'');
     bindFilters(body,filters);
     const search=body.querySelector('[data-stock-search]');
-    if(search)search.oninput=()=>{
+    if(search)search.oninput=body.querySelector('[data-alert]').onchange=body.querySelector('[data-depot]').onchange=()=>{
       const rows=[...body.querySelectorAll('[data-product]')];
       const text=search.value.trim().toLocaleLowerCase('es');
-      for(const row of rows)row.hidden=!row.textContent.toLocaleLowerCase('es').includes(text);
+      const depot=body.querySelector('[data-depot]').value,flag=body.querySelector('[data-alert]').value;
+      rows.forEach((row,index)=>{
+        const item=data.items[index];
+        const match=!flag||(flag==='low'?item.units<=item.minimum:item.units>0&&expiry(app,item)===flag);
+        row.hidden=!match||Boolean(depot&&depot!==depotOf(item))||!row.textContent.toLocaleLowerCase('es').includes(text);
+      });
       body.querySelector('[data-stock-empty]').hidden=rows.some(row=>!row.hidden);
     };
     if(feedback){status.tabIndex=-1;status.focus();status.scrollIntoView({block:'nearest'})}
@@ -255,14 +278,41 @@ export async function renderOperations(app,force=false,feedback='',filters){
     }
     for(const form of body.querySelectorAll('form')){
       const id=crypto.randomUUID();
+      const f=form.elements;
+      if(key==='stock'&&f.kind){
+        const update=()=>{
+          const count=f.kind.value==='count',transfer=f.kind.value==='transfer';
+          const balance=Number(f.item_id.selectedOptions[0].dataset.balance);
+          f.expected.value=balance;
+          f.note.disabled=f.note.parentElement.hidden=!count&&!transfer;
+          f.destination.disabled=f.destination.parentElement.hidden=!transfer;
+          form.querySelector('[data-units]').textContent=count?'Unidades contadas':'Unidades';
+          f.units.min=count?0:1;
+          f.units.max=transfer?Math.min(balance,1000000):count?Math.min(2147483647,balance+1000000):1000000;
+          const delta=Number(f.units.value)-balance;
+          form.querySelector('[data-delta]').textContent=count?'Saldo actual '+balance+' · Diferencia '+(delta>0?'+':'')+delta:
+            transfer?'Se registrarán una salida y una entrada por la misma cantidad.':'';
+        };
+        form.oninput=update;
+        f.kind.onchange=f.item_id.onchange=()=>{
+          if(f.kind.value==='count')f.units.value=f.item_id.selectedOptions[0].dataset.balance;
+          else f.units.value=1;
+          update();
+        };
+        update();
+      }
       form.onsubmit=event=>{
         event.preventDefault();
+        if(f.kind?.value==='count'&&!confirm('¿Ajustar el saldo de '+f.expected.value+' a '+f.units.value+' unidades?'))return;
+        if(f.kind?.value==='transfer'&&!confirm('¿Trasladar '+f.units.value+' unidades a '+f.destination.value+'?'))return;
         const message={job:key==='agenda'?'Turno reservado.':'Orden creada.',item:'Producto creado. Registrá una entrada para sumar existencias.',
           movement:key==='sales'?'Venta registrada y stock actualizado.':'Movimiento registrado.'}[form.dataset.form];
         save(()=>addOperation(app,org,key,id,form),message);
       };
     }
     body.onclick=event=>{
+      const reorder=event.target.closest('[data-reorder]');
+      if(reorder&&current())return app.setView('purchases',{item:reorder.dataset.reorder});
       const button=event.target.closest('[data-step]');
       if(!button)return;
       const job=data.jobs.find(row=>row.id===button.closest('[data-job]').dataset.job);
