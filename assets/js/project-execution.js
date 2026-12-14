@@ -111,6 +111,8 @@ export function mountExecution(root, app, project, ownerOptions, today) {
     }
     const stageNames = new Map(milestones.map(row => [row.id,row.title]));
     const taskNames = new Map(taskList.map(row => [row.id,row.title]));
+    const tickets=(app.data.tickets||[]).filter(t=>sameProject(t,project));
+    const openTickets=tickets.filter(t=>t.status!=='resolved'&&app.hasPermission('tasks.write'));
     root.innerHTML = '<h3>Hitos y horas</h3><dl class="execution-totals">'+
       [['Vendidas',sold],['Trabajadas',used],['Restantes',sold-used]].map(([label,value]) => '<div><dt>'+label+'</dt><dd>'+formatHours(value)+'</dd></div>').join('')+'</dl>'+
       (used > sold ? '<p class="execution-overrun">Se superaron las horas vendidas en '+formatHours(used-sold)+'.</p>' : '')+
@@ -119,11 +121,13 @@ export function mountExecution(root, app, project, ownerOptions, today) {
       (manage() ? editor('Nuevo hito','add','<label>Nombre del hito<input name="title" minlength="2" maxlength="160" required></label>'+planFields(null),'Crear hito') : '')+
       (milestones.length && logHours() ? editor('Registrar horas','time','<label>Hito<select name="milestone_id">'+milestones.map(row=>option(row.id,row.title)).join('')+'</select></label>'+
         '<label>Tarea<select name="task_id"><option value="">Trabajo general del proyecto</option>'+taskList.map(row=>option(row.id,row.title)).join('')+'</select></label>'+
+        (openTickets.length?'<label>Ticket de soporte<select name="ticket_id"><option value="">Sin ticket</option>'+openTickets.map(t=>option(t.id,t.subject)).join('')+'</select></label>':'')+
         '<label>Fecha de trabajo<input type="date" name="work_date" value="'+today()+'" required></label>'+
         '<label>Horas trabajadas<input type="number" name="hours" min="0.01" max="24" step="0.01" required></label>'+
         '<label>Detalle del trabajo<input name="note" maxlength="500"></label>','Guardar horas') : '')+
       (entries.length ? '<details class="execution-history" '+(keepHistory?'open':'')+'><summary>Partes de horas ('+entries.length+')</summary><ul>'+entries.map(e=>'<li><b>'+formatHours(e.hours)+'</b> · '+esc(fmtDate(e.work_date+'T12:00:00'))+' · '+esc(person(e.user_id))+
         '<small>'+esc(stageNames.get(e.milestone_id) || '')+' · '+esc(e.task_id ? taskNames.get(e.task_id) || 'Tarea vinculada' : 'Trabajo general')+'</small>'+
+        (e.ticket_id?'<small>Soporte · '+esc(tickets.find(t=>t.id===e.ticket_id)?.subject||'Ticket vinculado')+'</small>':'')+
         (e.note ? '<span>'+esc(e.note)+'</span>' : '')+reviewMarkup(e)+'</li>').join('')+'</ul></details>' : '<p>Sin partes de horas registrados.</p>')+
       '<p role="status" tabindex="-1" class="execution-status">'+esc(message)+'</p><div data-project-costs></div>';
     mountCosts(root.querySelector('[data-project-costs]'),app,project,entries,today);
@@ -178,6 +182,7 @@ export function mountExecution(root, app, project, ownerOptions, today) {
       }else{
         const {error}=await app.supabase.rpc('review_project_time',payload);
         if(error)throw error;
+        if(entry.ticket_id&&next==='approved'&&current())await app.reload();
       }
       if(current())await refresh('Parte actualizado. '+states[next]+'.');
     }catch{
@@ -202,6 +207,10 @@ export function mountExecution(root, app, project, ownerOptions, today) {
           hours: Number(fields.hours), note: fields.note.trim()};
         if (!milestones.some(row=>row.id===values.milestone_id) || (values.task_id && !tasks().some(row=>row.id===values.task_id)) ||
             !(values.hours > 0 && values.hours <= 24)) return;
+        if(fields.ticket_id){
+          if(!app.hasPermission('tasks.write')||!app.data.tickets?.some(t=>sameProject(t,project)&&t.id===fields.ticket_id&&t.status!=='resolved'))return;
+          values.ticket_id=fields.ticket_id;
+        }
         message = 'Horas registradas.'; break;
       case 'plan': values = plan; message = 'Entrega actualizada.'; break;
       case 'accept': values = {accepted_at: new Date().toISOString()}; message = 'Hito aceptado.'; break;

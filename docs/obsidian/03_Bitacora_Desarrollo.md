@@ -1,5 +1,9 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Mesa de ayuda y consumo de abonos
+
+Se conectaron `support.js`, `project-execution.js` y `customer360.js` con el registro interno de soporte. La migración `support_tickets` controla permisos, relaciones y revisión. `tests/support.spec.js` prueba el flujo abono → emisión → consulta → parte aprobado → consumo → resolución y reapertura. `tests/sql/support.sql` cubre aislamiento y estados. Se verificaron móvil y escritorio con Playwright local en Edge porque el plugin de navegador no estaba disponible. Ver [[08_Base_de_Datos]], [[09_API_y_Webhooks]] y [[10_UI_UX_Diseno]].
+
 ## 2026-12-14 - Abonos y renovaciones
 
 Se incorporaron `contracts.js`, `contracts.css`, la integración con Administración y la migración `service_contracts`. Pasaron las pruebas SQL de permisos, fechas e idempotencia y las dos pruebas Playwright de `contracts.spec.js`. Dos sesiones concurrentes sobre una copia aislada generaron un solo comprobante y un solo período. Probado el editor de 320 a 1440 px. Ver [[08_Base_de_Datos]] y [[10_UI_UX_Diseno]].

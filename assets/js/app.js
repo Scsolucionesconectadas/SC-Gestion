@@ -2,7 +2,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import Chart from 'https://cdn.jsdelivr.net/npm/chart.js@4.5.1/auto/+esm';
 import Sortable from 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/+esm';
 import dayjs from 'https://cdn.jsdelivr.net/npm/dayjs@1.11.23/+esm';
-import { mountExecution, readExecution, seedDemoStages } from './project-execution.js';
+import { mountExecution, readExecution, seedDemoStages } from './project-execution.js?v=20261214d';
 import { pilotProfile } from './industries.js';
 import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js';
 import { backupOperations } from './operation-data.js';
@@ -11,6 +11,7 @@ import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from '
 import { staffRows } from './people.js';
 import { renderTreasury } from './treasury.js';
 import { renderContracts, clearContracts } from './contracts.js';
+import { renderSupport, clearSupport, canSupport } from './support.js';
 
 const cfg = window.SC_CONFIG || {};
 const initialAuthHash = new URLSearchParams(location.hash.replace(/^#/,''));
@@ -45,6 +46,7 @@ const VIEW_META = {
   projects:['Proyectos','ENTREGAS'],
   followups:['Seguimientos','AGENDA COMERCIAL'],
   tasks:['Tareas','ORGANIZACIÓN'],
+  support:['Mesa de ayuda','ATENCIÓN AL CLIENTE'],
   documents:['Documentos','TRAZABILIDAD'],
   billing:['Administración','CONTROL INTERNO'],
   communications:['Comunicaciones','MENSAJERÍA TRAZABLE'],
@@ -307,6 +309,7 @@ function endBoot(){
 function showAuth(){
   endBoot();
   clearContracts();
+  clearSupport();
   $('expenseEditor').close();
   $('expenseEditor').replaceChildren();
   $('treasury').replaceChildren();
@@ -490,6 +493,7 @@ function renderOrganizationSwitcher(){
   if($('addMemberBtn'))$('addMemberBtn').hidden=!hasPermission('team.manage');
   renderPlatformAccess();
   document.querySelector('[data-view="employees"]').hidden=!canReadEmployees(window.SC_APP)||requiresPasswordChange();
+  document.querySelector('[data-view="support"]').hidden=!canSupport(window.SC_APP)||requiresPasswordChange();
   document.querySelectorAll('[data-view="settings"]').forEach(element=>element.hidden=!(hasPermission('organization.manage')||hasPermission('team.manage')));
 }
 
@@ -635,10 +639,13 @@ async function loadRemoteData(){
     hasPermission('agents.run')?supabase.from('agent_definitions').select('*').eq('organization_id',organizationId).order('name'):Promise.resolve({data:[],error:null}),
     canViewFinance()?loadBillingRows('operating_expenses',organizationId):Promise.resolve({data:[],error:null}),
     canViewFinance()?loadBillingRows('service_contracts',organizationId):Promise.resolve({data:[],error:null}),
-    canViewFinance()?loadBillingRows('service_periods',organizationId):Promise.resolve({data:[],error:null})
+    canViewFinance()?loadBillingRows('service_periods',organizationId):Promise.resolve({data:[],error:null}),
+    canSupport(window.SC_APP)?loadBillingRows('support_tickets',organizationId):Promise.resolve({data:[],error:null}),
+    canSupport(window.SC_APP)?loadBillingRows('support_messages',organizationId):Promise.resolve({data:[],error:null}),
+    canSupport(window.SC_APP)&&canViewFinance()&&hasPermission('projects.view')?loadBillingRows('support_usage',organizationId):Promise.resolve({data:[],error:null})
   ]);
   const names=['permissionCatalog','profiles','pipelineStages','prospects','prospectStageHistory','pipelineSavedViews','interactions','tasks','meetings','proposals','proposalSections','proposalItems','proposalVersions','clients','projects','documents','invoices','invoiceItems','payments','taskComments','taskWatchers','notifications','emailMessages','emailTemplates','generatedDocuments','agentDefinitions'];
-  names.push('expenses','contracts','servicePeriods');
+  names.push('expenses','contracts','servicePeriods','tickets','supportMessages','supportUsage');
   let failed=Boolean(membersQuery.error||permissionDefaultsQuery.error);
   if(viewer!==currentUser?.id||organizationId!==activeOrganizationId()||mode!=='supabase')return;
   data.industry=membersQuery.data?.some(member=>member.user_id===viewer && member.active)
@@ -646,6 +653,7 @@ async function loadRemoteData(){
   failed=failed||Boolean(profileQuery.error);
   data.cashUnavailable=['invoices','payments','expenses'].some(name=>queries[names.indexOf(name)].error);
   data.contractsUnavailable=['contracts','servicePeriods','invoices'].some(name=>queries[names.indexOf(name)].error);
+  data.supportUnavailable=['tickets','supportMessages','supportUsage'].some(name=>queries[names.indexOf(name)].error);
   queries.forEach((q,i)=>{
     if(q.error){data[names[i]]=[];console.error(names[i],q.error);failed=true;return}
     data[names[i]]=q.data||[];
@@ -790,6 +798,8 @@ function setSidebar(open,{restoreFocus=false}={}){
 
 function setView(view){
   if(!Object.hasOwn(VIEW_META,view))view='dashboard';
+  if(view==='support'&&(!canSupport(window.SC_APP)||requiresPasswordChange()))view='dashboard';
+  if(view!=='support')clearSupport();
   if(view==='employees'&&(!canReadEmployees(window.SC_APP)||requiresPasswordChange()))view='dashboard';
   if(view==='platform'&&!canOperatePlatform())view='dashboard';
   if(view!=='employees')clearEmployees();
@@ -815,6 +825,7 @@ function setView(view){
   setSidebar(false);
   if(view==='reports') renderReports();
   if(view==='employees')showEmployees(window.SC_APP);
+  if(view==='support')renderSupport(window.SC_APP);
   if(view==='platform')showPlatform();
   if(view==='operations')renderOperations(window.SC_APP,true);
   if(view==='pipeline') setTimeout(enableKanban,0);
@@ -825,6 +836,10 @@ function setView(view){
 function renderAll(){
   renderPriorities(window.SC_APP,activeOrganization?.slug==='soluciones-conectadas');
   if(activeView==='employees'&&!canReadEmployees(window.SC_APP))setView('dashboard');
+  if(activeView==='support'){
+    if(canSupport(window.SC_APP)&&!requiresPasswordChange())renderSupport(window.SC_APP);
+    else setView('dashboard');
+  }
   if(activeView==='employees'&&!hasPermission('employees.records')&&$('employeesView').querySelector('[data-file]'))showEmployees(window.SC_APP);
   if(activeView==='platform'&&!canOperatePlatform())setView('dashboard');
   renderIndustryHome(window.SC_APP);
@@ -2014,9 +2029,15 @@ async function exportBackup(){
     catch{notify('No se pudo completar el respaldo de empleados. Volvé a intentarlo.');return}
   }
   if(org!==activeOrganizationId() || viewer!==currentUser?.id)return;
+  if(canSupport(window.SC_APP)){
+    if(data.supportUnavailable)return notify('Actualizá Mesa de ayuda antes de exportar.');
+    clean.tickets=data.tickets||[];
+    clean.supportMessages=data.supportMessages||[];
+  }
   if(canViewFinance()){
     if(data.cashUnavailable)return notify('Actualizá Tesorería antes de exportar el respaldo.');
     clean.expenses=data.expenses||[];
+    clean.invoiceItems=data.invoiceItems||[];
     if(data.contractsUnavailable)return notify('Actualizá Abonos antes de exportar el respaldo.');
     clean.contracts=data.contracts||[];
     clean.servicePeriods=data.servicePeriods||[];

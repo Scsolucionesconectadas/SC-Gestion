@@ -21,6 +21,14 @@
 .contract-editor [data-assign] label{flex:1;min-width:120px}
 .contract-summary{border-inline-start:3px solid var(--sc-blue)}
 .contract-summary p{margin:6px 0}
+.desk-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:12px;margin-bottom:16px}
+.desk-counts .panel{display:grid;gap:6px;padding:18px;border-block-start:3px solid var(--sc-blue)}
+.desk-counts .panel:last-child{border-block-start-color:var(--red)}
+.desk-counts b{font-size:24px}
+.desk-counts small{color:var(--muted)}
+.contract-actions input{font:inherit;max-width:100%;padding:10px 12px;border:1px solid var(--line);color:var(--ink);background:var(--panel);border-radius:10px}
+.contract-editor [data-assign].contract-grid{display:grid;align-items:end;padding:12px}
+.contract-editor :is(select,textarea,input){min-width:0;max-width:100%}
 @media(max-width:1050px){.contract-list article{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:540px){
   .contract-grid,.contract-list article{grid-template-columns:minmax(0,1fr)}

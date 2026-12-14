@@ -1,5 +1,11 @@
 # Base de Datos
 
+## 2026-12-14 - Soporte y bolsas de horas
+
+`20261214061500_support_tickets.sql` vincula `support_tickets` con cliente, responsable, proyecto y abono opcionales en la misma empresa. `support_messages` se alimenta por `add_support_message` con control de revisión y bloqueo del ticket. La lectura requiere `tasks.view` y `clients.view`. La escritura agrega `tasks.write`. Vincular proyectos o contratos requiere además poder consultarlos. No se otorgan permisos por el nombre de usuario.
+
+`project_time_entries.ticket_id` valida empresa, proyecto y ticket abierto. `support_usage` ejecuta con los permisos del lector y agrupa horas aprobadas por fecha de trabajo, ticket, abono y período emitido. La consulta necesita acceso a facturación y proyectos. Quedan fuera los borradores, anulaciones, partes pendientes y devueltos. El margen de proyecto conserva sus reglas. Se ampliaron los controles del inventario de traslado con las tablas de los nuevos módulos.
+
 ## 2026-12-14 - Abonos de clientes
 
 `20261214060000_service_contracts.sql` separa los abonos comerciales de los planes de la plataforma. `service_contracts` contiene cliente, responsable, proyecto opcional, precio, moneda, horas, vigencia, frecuencia y plazo de pago. La lectura requiere `billing.view` y las operaciones requieren además `billing.write`. Al dar de alta se verifica el acceso al cliente y, si corresponde, al proyecto.

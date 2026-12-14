@@ -1,5 +1,12 @@
 # API y Webhooks
 
+## 2026-12-14 - Abonos y soporte internos
+
+- `prepare_service_period(company, contract, expected_start)` devuelve el identificador del comprobante para el inicio solicitado. Repetir la misma fecha conserva el documento. Un período no vigente o con otra revisión pendiente se rechaza.
+- `issue_service_period(company, document)` emite un borrador interno y establece vencimiento según los días para pagar.
+- `add_support_message(company, ticket, expected_revision, action, body)` registra un movimiento y devuelve la nueva revisión. Las actualizaciones concurrentes obsoletas devuelven `40001`. Solo se admite reapertura tras una resolución. El cuerpo es texto plano de hasta 3000 caracteres.
+- Las tres operaciones requieren sesión y permisos de empresa. No hacen cargos ni envían mensajes externos.
+
 ## 2026-12-14 - Operaciones con sesión de empresa
 
 - `sc_accounts()` entrega al operador designado el inventario de empresas, módulos, usuarios, cupos y revisiones. `sc_change_subscription(target, seat_limit, next_review, new_status, expected_revision)` rechaza cambios sobre la propia SC, estados archivados, cupos insuficientes y versiones desactualizadas.

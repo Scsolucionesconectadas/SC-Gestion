@@ -2,6 +2,32 @@
 -- the original schema and before applying subsequent ERP migrations.
 -- Exposes only counts and aggregate digests, never rows or credential values.
 with rows_to_check as (
+  select 'private.sc_events' as relation, to_jsonb(t) as payload from private.sc_events t
+  union all
+  select 'private.sc_subscriptions' as relation, to_jsonb(t) as payload from private.sc_subscriptions t
+  union all
+  select 'public.operating_expenses' as relation, to_jsonb(t) as payload from public.operating_expenses t
+  union all
+  select 'public.project_hour_rates' as relation, to_jsonb(t) as payload from public.project_hour_rates t
+  union all
+  select 'public.project_time_costs' as relation, to_jsonb(t) as payload from public.project_time_costs t
+  union all
+  select 'public.staff_catalog' as relation, to_jsonb(t) as payload from public.staff_catalog t
+  union all
+  select 'public.staff_files' as relation, to_jsonb(t) as payload from public.staff_files t
+  union all
+  select 'public.staff_days' as relation, to_jsonb(t) as payload from public.staff_days t
+  union all
+  select 'public.staff_history' as relation, to_jsonb(t) as payload from public.staff_history t
+  union all
+  select 'public.service_contracts' as relation, to_jsonb(t) as payload from public.service_contracts t
+  union all
+  select 'public.service_periods' as relation, to_jsonb(t) as payload from public.service_periods t
+  union all
+  select 'public.support_tickets' as relation, to_jsonb(t) as payload from public.support_tickets t
+  union all
+  select 'public.support_messages' as relation, to_jsonb(t) as payload from public.support_messages t
+  union all
   select 'private.sc_operators' as relation, to_jsonb(t) as payload from private.sc_operators t
   union all
   select 'public.activity_log' as relation, to_jsonb(t) as payload from public.activity_log t

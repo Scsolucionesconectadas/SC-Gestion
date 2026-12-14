@@ -1,3 +1,4 @@
+import {clientSupport} from './support.js';
 const app=window.SC_APP;
 const $=id=>document.getElementById(id);
 const {esc,money,fmtDate,fmtDateTime,initials}=app.format;
@@ -168,6 +169,7 @@ function renderClient360(clientId){
     '<section class="client360-kpis"><article><small>Proyectos activos</small><strong>'+activeProjects.length+'</strong></article><article><small>Tareas abiertas</small><strong>'+openTasks.length+'</strong></article><article><small>Saldo operativo</small><strong>'+esc(balanceLabel(context))+'</strong></article><article><small>Documentos</small><strong>'+context.documents.length+'</strong></article></section>'+
     '<div class="client360-layout"><section class="client360-activity"><div class="client-section-head"><div><span class="eyebrow">ACTIVIDAD</span><h3>Historial relacionado</h3></div><span>'+events.length+' registros</span></div><div class="client-timeline">'+timeline+'</div></section>'+
     '<aside class="client360-aside"><section><span class="eyebrow">DATOS</span><dl><div><dt>Identificación</dt><dd>'+esc(client.tax_identifier||'Sin informar')+'</dd></div><div><dt>Dirección</dt><dd>'+esc(client.address||client.city||'Sin informar')+'</dd></div><div><dt>Estado</dt><dd>'+esc(client.status==='active'?'Activo':'Inactivo')+'</dd></div><div><dt>Actualizado</dt><dd>'+fmtDate(client.updated_at||client.created_at)+'</dd></div></dl></section><section><span class="eyebrow">PROYECTOS</span>'+projectList+'</section>'+(merged.length?'<section><span class="eyebrow">UNIFICACIONES</span>'+merged.map(item=>'<div class="client-link-row"><span><b>'+esc(item.business_name)+'</b><small>Registro conservado</small></span><strong>'+fmtDate(item.merged_at)+'</strong></div>').join('')+'</section>':'')+'</aside></div>';
+  $('client360Body').querySelector('.client360-aside')?.insertAdjacentHTML('afterbegin',clientSupport(app,context.familyIds));
   app.openModal('client360Modal');
   window.lucide?.createIcons();
 }

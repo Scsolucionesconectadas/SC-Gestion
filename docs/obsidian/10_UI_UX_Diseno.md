@@ -1,5 +1,9 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Mesa de ayuda
+
+La vista permite buscar por asunto o cliente, filtrar los tickets y controlar primera respuesta, vencimiento y resolución. La conversación es interna. Pedir información pone el caso en espera y una respuesta del cliente lo devuelve a En curso. Resolver habilita la reapertura. Desde Proyectos → Registrar horas se vincula un ticket del proyecto. Cliente 360° muestra tickets abiertos, horas utilizadas dentro de la bolsa, saldo y excedente. Una nota interna no cuenta como respuesta. El filtro conserva la bandeja elegida y el formulario usa una columna en móvil.
+
 ## 2026-12-14 - Administración y abonos
 
 Abonos y renovaciones está sobre Tesorería. El filtro distingue vigencia, pausa, renovación, revisión y finalización. El formulario adapta sus dos columnas a una en móvil y filtra proyectos por cliente. Ver abono muestra el período, importe, horas y comprobantes anteriores. Los borradores no ofrecen envío ni cobro. Después de emitirlos se usa el circuito habitual de cobranza.

@@ -1,0 +1,82 @@
+import {test,expect} from '@playwright/test';
+
+test('soporte registra respuestas, controla el período y descuenta solo horas aprobadas',async({page})=>{
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/assets/js/config.js',route=>route.fulfill({contentType:'application/javascript',body:'window.SC_CONFIG = {};'}));
+  await page.goto('/');
+  await page.locator('#demoLoginBtn').click();
+  await page.locator('[data-view=billing]').click();
+  const sub=page.locator('#contracts'),form=page.locator('#contractEditor');
+  await sub.locator('[data-new]').click();
+  await form.locator('[name=project_id]').selectOption('demo-project');
+  await form.locator('[name=service]').fill('Mantenimiento');
+  await form.locator('[name=fee]').fill('50000');
+  await form.locator('[name=hours_included]').fill('2');
+  const date=await form.locator('[name=starts_on]').inputValue();
+  await form.locator('[type=submit]').click();
+  for(const action of ['prepare','issue']){
+    await sub.locator('[data-open]').click();
+    page.once('dialog',d=>d.accept());
+    await form.locator('[data-'+action+']').click();
+  }
+  await page.locator('[data-view=support]').click();
+  const panel=page.locator('#supportView'),editor=panel.locator('dialog');
+  await panel.locator('[data-create]').click();
+  await editor.locator('[name=project_id]').selectOption('demo-project');
+  await editor.locator('[name=contract_id]').selectOption({label:'Mantenimiento'});
+  await editor.locator('[name=subject]').fill('Error de importación');
+  await editor.locator('[name=description]').fill('No completa el proceso del mes');
+  await editor.locator('[name=priority]').selectOption('urgent');
+  for(const width of [1440,820,375,320]){
+    await page.setViewportSize({width,height:750});
+    expect(await editor.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  }
+  await editor.locator('[type=submit]').click();
+  await expect(panel).toContainText('Error de importación');
+  const movement=async(kind,message)=>{
+    await panel.locator('[data-ticket]').click();
+    await editor.locator('[name=kind]').selectOption(kind);
+    await editor.locator('[name=message]').fill(message);
+    if(kind==='resolve')page.once('dialog',d=>d.accept());
+    await editor.locator('[data-comment] button').click();
+  };
+  await movement('note','Nota privada');
+  await movement('waiting','Se pidió el detalle');
+  await expect(panel.locator('article')).toContainText('Espera al cliente');
+  await movement('customer','Envió la captura');
+  await expect(panel.locator('article')).toContainText('En curso');
+  expect(await panel.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  await page.setViewportSize({width:1380,height:840});
+  await page.locator('[data-view=projects]').click();
+  await page.getByRole('button',{name:'Portal de pedidos conectado',exact:true}).click();
+  const project=page.locator('#projectExecution');
+  await project.getByText('Nuevo hito',{exact:true}).click();
+  await project.locator('[name=title]').fill('Soporte');
+  await project.getByText('Crear hito',{exact:true}).click();
+  await project.getByText('Registrar horas',{exact:true}).click();
+  await project.locator('[name=ticket_id]').selectOption({label:'Error de importación'});
+  await project.locator('[name=work_date]').fill(date);
+  await project.locator('[name=hours]').fill('3');
+  await project.getByText('Guardar horas',{exact:true}).click();
+  await project.locator('.execution-history > summary').click();
+  page.once('dialog',d=>d.accept());
+  await project.locator('[data-approve]').click();
+  await expect(project.locator('.review-totals')).toContainText('Aprobadas 3 h');
+  await page.keyboard.press('Escape');
+  await page.locator('[data-view=clients]').click();
+  await page.locator('[data-client-open="demo-client"]:visible').first().click();
+  const summary=page.locator('[data-support-summary]');
+  await expect(summary).toContainText('Tickets abiertos · 1');
+  await summary.locator('summary').click();
+  await expect(summary).toContainText('Cubiertas 2 h de 2 h');
+  await expect(summary).toContainText('Excedente por aprobar 1 h');
+  await page.locator('[data-close=client360Modal]').click();
+  await page.locator('[data-view=support]').click();
+  await movement('resolve','Se corrigió el dato');
+  await panel.locator('[data-filter]').selectOption('resolved');
+  await movement('reopen','Revisar un dato más');
+  await panel.locator('[data-filter]').selectOption('all');
+  await expect(panel.locator('article')).toContainText('En curso');
+  expect(errors).toEqual([]);
+});

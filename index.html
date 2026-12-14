@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="./assets/css/platform.css">
   <link rel="stylesheet" href="./assets/css/employees.css">
   <link rel="stylesheet" href="./assets/css/treasury.css">
-  <link rel="stylesheet" href="./assets/css/contracts.css">
+  <link rel="stylesheet" href="./assets/css/contracts.css?v=20261214d">
   <script src="https://unpkg.com/lucide@1.48.0/dist/umd/lucide.js" defer></script>
   <script src="./assets/js/config.js"></script>
 </head>
@@ -139,6 +139,7 @@
         <button type="button" data-view="projects"><i data-lucide="briefcase-business"></i><span>Proyectos</span></button>
         <button type="button" data-view="followups"><i data-lucide="calendar-clock"></i><span>Seguimientos</span></button>
         <button type="button" data-view="tasks"><i data-lucide="list-checks"></i><span>Tareas</span></button>
+        <button type="button" data-view="support" hidden><i data-lucide="headset"></i><span>Mesa de ayuda</span></button>
         <button type="button" data-view="documents"><i data-lucide="files"></i><span>Documentos</span></button>
         <button type="button" data-view="billing" data-role-scope="finance"><i data-lucide="receipt-text"></i><span>Administración</span></button>
         <button type="button" data-view="communications"><i data-lucide="send"></i><span>Comunicaciones</span></button>
@@ -342,6 +343,7 @@
         </div>
       </section>
 
+      <section class="content view" id="supportView"></section>
       <section class="content view" id="billingView">
         <div class="page-toolbar">
           <div><span class="eyebrow">ADMINISTRACIÓN NO FISCAL</span><h2 class="page-subtitle">Facturación y cobranzas internas</h2></div>
@@ -480,10 +482,10 @@
 
   <div class="toast" id="toast" hidden></div>
 
-  <script type="module" src="./assets/js/app.js?v=20261214c"></script>
+  <script type="module" src="./assets/js/app.js?v=20261214d"></script>
   <script type="module" src="./assets/js/workspace.js?v=20261214b"></script>
   <script type="module" src="./assets/js/quotes.js"></script>
   <script type="module" src="./assets/js/conversion.js"></script>
-  <script type="module" src="./assets/js/customer360.js"></script>
+  <script type="module" src="./assets/js/customer360.js?v=20261214d"></script>
 </body>
 </html>
