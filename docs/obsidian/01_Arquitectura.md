@@ -1,5 +1,9 @@
 # Arquitectura
 
+## Operación por rubro
+
+`industries.js` define las plantillas y dependencias. `industry-settings.js` gestiona el borrador del propietario. `app.js` carga el perfil junto con la membresía y limpia el área operativa al cambiar de sesión o empresa. `operations.js` genera accesos de Inicio y formularios de Operación. `operation-data.js` separa la demo local de las lecturas por empresa y escrituras en Supabase. Los módulos del ERP anterior conservan sus permisos. Ver [[17_SaaS_por_rubros]] y [[08_Base_de_Datos]].
+
 ## Capas
 
 1. `index.html` y `assets/`: aplicación estática autenticada.
@@ -17,6 +21,7 @@
 13. Conversión comercial: `assets/js/conversion.js` conduce la revisión y `convert_accepted_proposal` ejecuta atómicamente la creación o vinculación de cliente, proyecto y tareas.
 14. Relación con clientes: `assets/js/customer360.js` compone la ficha transversal, administra vistas personales y solicita a `merge_clients` la consolidación transaccional de duplicados.
 15. Catálogo comercial: `pipeline_stages` define por empresa las etiquetas visibles, el orden, probabilidad, color y tipo de cada etapa; `prospects.status` conserva la clave técnica estable.
+16. Seguridad de cuenta: Supabase Auth administra contraseña, sesiones y TOTP; la Edge Function pública `account-recovery` genera el enlace con privilegios de servidor y lo entrega al correo profesional mediante Resend.
 
 ## Módulos
 
@@ -39,3 +44,7 @@ Las vistas del pipeline se aíslan por `organization_id` y `user_id` mediante RL
 La configuración de etapas usa `save_pipeline_stages` con `security invoker`, permisos de propietario y RLS. Las claves técnicas no se renombran: solo cambia la etiqueta visible. Las etapas requeridas por altas, presupuestos, negociación, conversión y cierre no pueden desactivarse; tampoco se permite desactivar una etapa que todavía contiene oportunidades. El trigger de `prospects` valida que cada transición apunte a una etapa activa de la misma empresa y `audit_pipeline_stages` registra cambios en la bitácora existente.
 
 El callback OAuth es público porque el proveedor debe abrirlo sin JWT de Supabase. Su confianza se basa en `state` hasheado y de un solo uso, PKCE, `nonce`, firma OIDC, emisor y audiencia. Las acciones iniciadas desde el portal sí exigen sesión y `agents.manage`.
+
+`account-recovery` también es pública porque se invoca antes de iniciar sesión. La recuperación por usuario responde de forma genérica y limita solicitudes por hashes. En la revisión de diciembre la función exige coincidencia del correo actual con el verificado para la misma identidad. El enrolamiento usa acciones autenticadas y un código temporal; editar el correo de contacto por sí solo no autoriza el envío de enlaces.
+
+Una sesión con un factor TOTP verificado no accede a la aplicación hasta subir de `aal1` a `aal2`. El navegador muestra el desafío antes de cargar datos operativos. El Centro de seguridad permite enrolar o retirar el factor, cambiar la contraseña confirmando la actual y revocar las demás sesiones.

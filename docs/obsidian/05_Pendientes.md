@@ -2,9 +2,20 @@
 
 ## Pendientes activos
 
+- [ ] [[17_SaaS_por_rubros]] Probar el piloto con dos empresas en staging, sesiones reales y roles delegados. Comprobar la publicación de Realtime, el respaldo y la restauración.
+- [ ] Preparar registro por invitación, aislamiento de perfiles, planes y límites, facturación SaaS y diagnóstico guiado. Validar acceso por plan para los módulos previos del ERP.
+- [ ] Agregar reprogramación, ausencias, disponibilidad combinada de sala y profesional y gestión de recursos con identificadores estables. Evaluar privacidad y requisitos locales para el sector salud antes de incluir datos reales.
+- [ ] Agregar compras, caja y devoluciones, lotes con alertas de vencimiento, ajustes y ventas multilínea. Paginar la interfaz y filtrar en servidor antes de usar historiales grandes.
+
+- [ ] Completar la salida de acceso y cobros de [[16_Plan_Operativo_SC]] y ejecutar una recuperación real con la cuenta de prueba.
+- [ ] Validar en staging la conversión con una sesión real, el respaldo y un proyecto histórico. La implementación local de hitos y horas pasó la regresión en Edge y PostgreSQL.
+- [ ] Definir quién aprueba los partes y cómo se corrigen antes de calcular costos por hora y margen. Luego abordar abonos y mesa de ayuda.
+
 - [ ] Confirmar que `areyes` reemplazó su contraseña temporal por una clave fuerte y única.
 - [ ] Probar RLS con dos empresas y al menos un usuario por empresa.
-- [ ] Configurar recuperación de contraseña y segundo factor para propietarios.
+- [ ] Cargar `RECOVERY_HASH_SECRET`, `RESEND_API_KEY`, `RESEND_FROM` y `RESEND_REPLY_TO` para habilitar la recuperación desplegada.
+- [ ] Reemplazar los correos `@crm.sc.local` de los perfiles por correos profesionales válidos para recuperación.
+- [ ] Enrolar y verificar MFA TOTP en las cuentas propietarias.
 - [ ] Activar la protección de Supabase Auth contra contraseñas filtradas antes del uso productivo.
 - [ ] Configurar backup y restauración probada.
 - [ ] Completar identidad legal, CUIT y domicilio solo cuando estén formalmente disponibles.
@@ -20,7 +31,7 @@
 
 ## Configuración propuesta
 
-- [ ] Seguridad: MFA, sesiones activas, cierre remoto, historial de accesos y políticas de contraseña.
+- [ ] Seguridad: inventario de sesiones activas, historial de accesos y política de MFA obligatoria por rol.
 - [ ] Administración: numeración interna, condiciones de pago, vencimientos, impuestos informativos y plantillas PDF.
 - [ ] Comunicaciones: remitentes, firmas, plantillas, horarios silenciosos y reglas de notificación por evento.
 - [ ] Datos: retención, exportación, importación, backups y restauración verificada.
@@ -30,6 +41,10 @@
 
 ## Resueltos
 
+- [x] Piloto local de perfiles y módulos con agenda, órdenes, inventario y ventas internas. Ver [[17_SaaS_por_rubros]] - 2026-12-13.
+
+- [x] Centro de seguridad con contraseña reforzada, MFA TOTP, desafío de acceso y cierre de otras sesiones - 2026-10-01.
+- [x] Primera versión del servicio de recuperación con respuesta genérica y registro privado - 2026-10-01. El flujo con correo verificado requiere publicar la revisión de diciembre antes de habilitar los envíos.
 - [x] Etapas configurables por empresa con claves estables, RLS, validación de transiciones, auditoría y editor responsive - 2026-10-01.
 - [x] Cliente 360° con actividad, operación, administración y comunicaciones relacionadas - 2026-10-01.
 - [x] Vistas personales y predeterminadas del pipeline aisladas por usuario y empresa - 2026-10-01.

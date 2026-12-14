@@ -6,6 +6,14 @@ SC Gestión es el portal interno multiempresa de Soluciones Conectadas. Centrali
 
 ## Estado actual
 
+Soluciones Conectadas utiliza SC Gestión para su operación comercial y de servicios. Reservar empresas diferentes para demostraciones. El 13 de diciembre se actualizaron las migraciones de cobros, recuperación, ejecución y rubros en Supabase. Ver [[13_Deploy_Infraestructura]] para el estado de la publicación y los servicios pendientes.
+
+El piloto local incorpora [[17_SaaS_por_rubros]] con 42 perfiles combinables, agenda, órdenes, inventario y ventas internas. Configuración → Rubros y módulos permite al propietario revisar cambios antes de activarlos por empresa. Los 4 módulos empiezan apagados. Se mantiene la distinción entre piloto local, ERP publicado y apertura futura de SaaS a terceros.
+
+La versión local lleva las horas presupuestadas a la ficha del proyecto al convertir una propuesta aceptada. Desde esa ficha se planifican y aceptan hitos y se registran partes de trabajo. La validación de esta entrega en el entorno publicado continúa pendiente. Ver [[16_Plan_Operativo_SC]].
+
+El plan de entregas desde el 1 de diciembre está en [[16_Plan_Operativo_SC]]. La copia local incorpora saldos netos por moneda, verificación del correo de recuperación y ficha de proyecto. La publicación y la prueba de correo real siguen pendientes.
+
 - Esquema multiempresa aplicado al proyecto Supabase `sc-crm-comercial`.
 - Frontend y demo local implementados.
 - RLS, roles, permisos granulares por empresa, Storage privado y auditoría implementados.
@@ -25,6 +33,7 @@ SC Gestión es el portal interno multiempresa de Soluciones Conectadas. Centrali
 - Cliente 360° implementado con actividad relacionada, proyectos, tareas, documentos, comprobantes, cobros y comunicaciones en una ficha responsive.
 - Pipeline con vistas personales por usuario y empresa, incluida una vista predeterminada opcional.
 - Etapas del pipeline configurables por empresa: el propietario puede renombrar, ordenar, colorear, ajustar probabilidades y sumar etapas abiertas sin romper historial ni automatizaciones.
+- Centro de seguridad de cuenta con contraseña reforzada, enrolamiento y desafío MFA TOTP, cierre de otras sesiones y recuperación preparada mediante una Edge Function pública con respuesta no enumerable y límite de frecuencia.
 - Unificación asistida de clientes disponible para propietarios: conserva el registro origen inactivo, traslada relaciones operativas y deja trazabilidad.
 - El propietario configura por empresa la densidad del pipeline y los valores iniciales de presupuestos: prefijo, vigencia, impuestos, margen, plazo y condición de pago.
 - Frontend publicado en GitHub Pages con dominio `https://erp.scsolucionesconectadas.com.ar/`, HTTPS obligatorio y frontend público protegido por Auth y RLS.
@@ -49,10 +58,10 @@ npm run serve
 
 - [ ] Confirmar que `areyes` reemplazó su contraseña temporal.
 - [ ] Validar separación con dos empresas y usuarios reales.
-- [ ] Configurar recuperación de contraseña para las identidades internas.
+- [ ] Cargar `RECOVERY_HASH_SECRET`, configurar Resend y reemplazar los correos internos de los perfiles para habilitar la recuperación productiva.
 - [ ] Configurar y verificar Resend con un dominio remitente validado.
 - [ ] Esperar la respuesta de OpenAI a la solicitud de Sign in with ChatGPT prevista para el cuarto trimestre; luego cargar el `client_id`, los secretos y ejecutar una prueba controlada.
-- [ ] Activar protección contra contraseñas filtradas y MFA para propietarios.
+- [ ] Activar protección contra contraseñas filtradas y enrolar MFA en las cuentas propietarias.
 - [ ] Completar datos identificatorios de SC cuando existan formalmente.
 - [ ] Validar el primer presupuesto o propuesta conceptual real y ejecutar una conversión controlada con un usuario autenticado.
 

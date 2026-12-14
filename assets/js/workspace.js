@@ -1,4 +1,6 @@
 import { jsPDF } from 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm';
+import { mountIndustrySettings } from './industry-settings.js';
+import { modules as industryModules, moduleIds } from './industries.js';
 
 const app=window.SC_APP;
 const $=id=>document.getElementById(id);
@@ -12,7 +14,7 @@ const fallbackPermissions=[
   ['reports.view','Reportes','Ver reportes'],['team.manage','Configuración','Administrar equipo'],['organization.manage','Configuración','Administrar empresa'],['audit.view','Configuración','Ver auditoría']
 ].map(([code,module,label],position)=>({code,module,label,position}));
 const requestedSettingsTab=new URLSearchParams(location.search).get('tab');
-let settingsTab=['company','commercial','permissions','notifications','integrations'].includes(requestedSettingsTab)?requestedSettingsTab:'company';
+let settingsTab=['company','industry','commercial','permissions','notifications','integrations'].includes(requestedSettingsTab)?requestedSettingsTab:'company';
 let integrationState={chatgpt:null,email:null};
 let chatGptCallbackHandled=false;
 const COMMERCIAL_DEFAULTS={
@@ -28,7 +30,9 @@ const client=id=>app.data.clients.find(item=>item.id===id);
 const invoice=id=>app.data.invoices.find(item=>item.id===id);
 const task=id=>app.data.tasks.find(item=>item.id===id);
 const isAppVisible=()=>!$('appShell')?.hidden;
-const permissionCatalog=()=>app.data.permissionCatalog.length?app.data.permissionCatalog:fallbackPermissions;
+const permissionCatalog=()=>app.data.permissionCatalog?.length?app.data.permissionCatalog:fallbackPermissions.concat(
+  moduleIds.flatMap(key=>['view','write'].map(action=>({code:key+'.'+action,module:industryModules[key].title,
+    label:(action==='view'?'Consultar ':'Gestionar ')+industryModules[key].title.toLowerCase()}))));
 
 function showAction(title,eyebrow,html,{wide=false}={}){
   $('actionTitle').textContent=title;
@@ -73,7 +77,7 @@ function renderUserMenu(){
   $('userMenu').innerHTML='<div class="user-menu-head"><span class="avatar">'+esc(app.format.initials(current.full_name||'SC'))+'</span><div><b>'+esc(current.full_name||'Usuario')+'</b><small>'+esc(current.email||'@'+(current.username||'usuario'))+'</small></div></div>'+
     '<span class="popover-label">'+esc(org.name||'Empresa activa')+'</span>'+
     '<button type="button" role="menuitem" data-user-action="profile"><i data-lucide="user-round-cog"></i><span><b>Mi perfil</b><small>Foto y datos personales</small></span></button>'+
-    '<button type="button" role="menuitem" data-user-action="password"><i data-lucide="key-round"></i><span><b>Seguridad</b><small>Cambiar contraseña</small></span></button>'+
+    '<button type="button" role="menuitem" data-user-action="security"><i data-lucide="shield-check"></i><span><b>Seguridad</b><small>Contraseña, MFA y sesiones</small></span></button>'+
     '<button type="button" role="menuitem" data-user-action="notifications"><i data-lucide="bell-ring"></i><span><b>Preferencias</b><small>Avisos y resumen</small></span></button>'+
     ((app.hasPermission('team.manage')||app.hasPermission('organization.manage'))?'<button type="button" role="menuitem" data-user-action="settings"><i data-lucide="settings-2"></i><span><b>Configuración</b><small>Empresa y accesos</small></span></button>':'')+
     '<button type="button" role="menuitem" class="menu-danger" data-user-action="logout"><i data-lucide="log-out"></i><span><b>Cerrar sesión</b></span></button>';
@@ -103,15 +107,20 @@ const emailStatusClass=status=>({sent:'status-green',queued:'status-amber',faile
 
 function renderSettings(){
   if(!$('settingsSurface')||app.activeView!=='settings')return;
-  const ownerSettings=document.querySelector('[data-settings-tab="commercial"]');
-  if(ownerSettings)ownerSettings.hidden=app.currentMembership?.role!=='owner';
-  if(settingsTab==='commercial'&&app.currentMembership?.role!=='owner')settingsTab='company';
+  for(const tab of ['industry','commercial']){
+    const owner=app.currentMembership?.role==='owner';
+    document.querySelector('[data-settings-tab="'+tab+'"]').hidden=!owner;
+    if(settingsTab===tab&&!owner)settingsTab='company';
+  }
   document.querySelectorAll('[data-settings-tab]').forEach(button=>{
     const active=button.dataset.settingsTab===settingsTab;
+    button.setAttribute('role','tab');
+    button.setAttribute('aria-controls','settingsSurface');
     button.classList.toggle('active',active);
     button.setAttribute('aria-selected',String(active));
     button.setAttribute('tabindex',active?'0':'-1');
   });
+  if(settingsTab==='industry')return mountIndustrySettings(app,$('settingsSurface'));
   const render={company:companySettings,commercial:commercialSettings,permissions:permissionsSettings,notifications:notificationSettings,integrations:integrationSettings}[settingsTab];
   $('settingsSurface').innerHTML=render();
   bindSettingsForm();
@@ -572,6 +581,14 @@ function renderAll(){
 }
 
 function bind(){
+  document.querySelector('.settings-tabs').addEventListener('keydown',event=>{
+    const tabs=[...event.currentTarget.querySelectorAll('button:not([hidden])')],index=tabs.indexOf(event.target);
+    const next={ArrowRight:index+1,ArrowLeft:index-1,Home:0,End:tabs.length-1}[event.key];
+    if(index<0||next===undefined)return;
+    event.preventDefault();
+    const button=tabs[(next+tabs.length)%tabs.length];
+    button.click();button.focus();
+  });
   $('quickCreateBtn')?.addEventListener('click',event=>{event.stopPropagation();togglePopover('quickCreateMenu','quickCreateBtn')});
   $('notificationBtn')?.addEventListener('click',event=>{event.stopPropagation();togglePopover('notificationPanel','notificationBtn')});
   $('userPill')?.addEventListener('click',event=>{event.stopPropagation();togglePopover('userMenu','userPill')});
@@ -582,7 +599,7 @@ function bind(){
   document.addEventListener('click',event=>{
     if(!event.target.closest('.popover-wrap'))closePopovers();
     const quick=event.target.closest('[data-quick-create]');if(quick){closePopovers();const type=quick.dataset.quickCreate;if(type==='prospect')$('newProspectBtn').click();else if(type==='budget')window.dispatchEvent(new CustomEvent('sc:quote:new'));else if(type==='email')openEmailComposer();else app.openAction(type);return}
-    const userAction=event.target.closest('[data-user-action]')?.dataset.userAction;if(userAction){closePopovers();if(userAction==='profile')app.openAction('profile');if(userAction==='password')app.openAction('changePassword');if(userAction==='notifications'){settingsTab='notifications';app.setView('settings')}if(userAction==='settings')app.setView('settings');if(userAction==='logout')$('logoutBtn').click();return}
+    const userAction=event.target.closest('[data-user-action]')?.dataset.userAction;if(userAction){closePopovers();if(userAction==='profile')app.openAction('profile');if(userAction==='security')app.openSecurityCenter();if(userAction==='notifications'){settingsTab='notifications';app.setView('settings')}if(userAction==='settings')app.setView('settings');if(userAction==='logout')$('logoutBtn').click();return}
     const notification=event.target.closest('[data-notification]');if(notification){markNotification(notification.dataset.notification,notification.dataset.entity);return}
     const taskButton=event.target.closest('[data-task-open]');if(taskButton){openTaskDetail(taskButton.dataset.taskOpen);return}
     const watch=event.target.closest('[data-task-watch]');if(watch){toggleTaskWatch(watch.dataset.taskWatch);return}

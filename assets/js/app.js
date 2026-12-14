@@ -2,8 +2,13 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import Chart from 'https://cdn.jsdelivr.net/npm/chart.js@4.5.1/auto/+esm';
 import Sortable from 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/+esm';
 import dayjs from 'https://cdn.jsdelivr.net/npm/dayjs@1.11.23/+esm';
+import { mountExecution, readExecution, seedDemoStages } from './project-execution.js';
+import { pilotProfile } from './industries.js';
+import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js';
+import { backupOperations } from './operation-data.js';
 
 const cfg = window.SC_CONFIG || {};
+const initialAuthHash = new URLSearchParams(location.hash.replace(/^#/,''));
 const configured = Boolean(cfg.SUPABASE_URL && cfg.SUPABASE_PUBLISHABLE_KEY);
 const supabase = configured
   ? createClient(cfg.SUPABASE_URL, cfg.SUPABASE_PUBLISHABLE_KEY, {
@@ -25,6 +30,7 @@ const DEFAULT_PIPELINE_STAGES = [
 const INTERACTION_TYPES = ['WhatsApp','Llamada','Visita','Email','Reunión','Videollamada','Nota'];
 const VIEW_META = {
   dashboard:['Inicio','OPERACIÓN CONECTADA'],
+  operations:['Operación','ACTIVIDAD DE LA EMPRESA'],
   prospects:['Oportunidades','BASE COMERCIAL'],
   pipeline:['Pipeline','OPORTUNIDADES'],
   budgets:['Presupuestos','PROPUESTAS COMERCIALES'],
@@ -65,6 +71,9 @@ let realtimeChannel = null;
 let reloadTimer = null;
 let charts = [];
 let rolePermissionDefaults = [];
+let passwordRecoveryMode = initialAuthHash.get('type') === 'recovery';
+let pendingMfaUser = null;
+let pendingMfaFactor = null;
 const avatarUrls = new Map();
 let data = {
   profiles: [],
@@ -206,7 +215,7 @@ function setSync(label,sub,ok=true){
 }
 function openModal(id){ $(id).hidden=false; lucideRefresh(); }
 function requiresPasswordChange(){
-  return mode==='supabase' && Boolean(currentProfile?.must_change_password);
+  return mode==='supabase' && (Boolean(currentProfile?.must_change_password)||passwordRecoveryMode);
 }
 function closeModal(id){
   if(id==='actionModal' && requiresPasswordChange()){
@@ -253,25 +262,108 @@ async function init(){
     return;
   }
 
+  supabase.auth.onAuthStateChange((event,session)=>{
+    setTimeout(async()=>{
+      if(event==='SIGNED_OUT'){
+        currentUser=null; currentProfile=null; pendingMfaUser=null; pendingMfaFactor=null; teardownRealtime(); showAuth();
+        return;
+      }
+      if(event==='PASSWORD_RECOVERY'&&session?.user){
+        passwordRecoveryMode=true;
+        if(currentUser?.id===session.user.id){
+          openAction('changePassword');
+          notify('Definí una contraseña nueva para recuperar tu cuenta.');
+        }else await continueAuthentication(session.user);
+      }
+    },0);
+  });
+
   const { data: sessionData } = await supabase.auth.getSession();
   if(sessionData.session){
-    await enterAuthenticated(sessionData.session.user);
+    await continueAuthentication(sessionData.session.user);
   } else {
     showAuth();
   }
-
-  supabase.auth.onAuthStateChange(async (event,session)=>{
-    if(event==='SIGNED_OUT'){
-      currentUser=null; currentProfile=null; teardownRealtime(); showAuth();
-    }
-  });
   lucideRefresh();
 }
 
 function showAuth(){
+  clearOperations();
   $('authShell').hidden=false;
   $('appShell').hidden=true;
   $('loginPassword').value='';
+  $('authMessage').classList.remove('is-success');
+  $('loginForm').hidden=false;
+  $('mfaChallengePanel').hidden=true;
+  $('authEyebrow').textContent='ACCESO INTERNO · SC GESTIÓN';
+  $('authTitle').textContent='Una operación clara para cada empresa.';
+  $('authCopy').textContent='Oportunidades, proyectos, tareas, documentos y administración en un entorno protegido.';
+  $('mfaChallengeMessage').textContent='';
+  pendingMfaUser=null;
+  pendingMfaFactor=null;
+}
+async function authenticationAssurance(){
+  if(mode!=='supabase'||!supabase)return {currentLevel:'aal1',nextLevel:'aal1'};
+  const {data:assurance,error}=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if(error)throw error;
+  return assurance;
+}
+async function continueAuthentication(user){
+  try{
+    const assurance=await authenticationAssurance();
+    if(assurance.currentLevel==='aal1'&&assurance.nextLevel==='aal2'){
+      await showMfaChallenge(user);
+      return;
+    }
+    await enterAuthenticated(user);
+  }catch(error){
+    showAuth();
+    $('authMessage').textContent='No pudimos validar la seguridad de la sesión. Intentá nuevamente.';
+  }
+}
+async function showMfaChallenge(user){
+  const {data:factors,error}=await supabase.auth.mfa.listFactors();
+  if(error)throw error;
+  const factor=(factors?.totp||[]).find(item=>item.status==='verified');
+  if(!factor){
+    throw new Error('No hay un segundo factor disponible para completar la validación.');
+  }
+  pendingMfaUser=user;
+  pendingMfaFactor=factor;
+  $('authShell').hidden=false;
+  $('appShell').hidden=true;
+  $('loginForm').hidden=true;
+  $('mfaChallengePanel').hidden=false;
+  $('authEyebrow').textContent='SEGUNDO FACTOR · SC GESTIÓN';
+  $('authTitle').textContent='Confirmemos que sos vos.';
+  $('authCopy').textContent='Esta cuenta protege el acceso con un código temporal además de la contraseña.';
+  $('mfaChallengeCode').value='';
+  $('mfaChallengeMessage').textContent='';
+  lucideRefresh();
+  requestAnimationFrame(()=>$('mfaChallengeCode').focus());
+}
+async function verifyMfaChallenge(event){
+  event.preventDefault();
+  const code=$('mfaChallengeCode').value.trim();
+  if(!pendingMfaFactor||!/^[0-9]{6}$/.test(code)){
+    $('mfaChallengeMessage').textContent='Ingresá el código de seis dígitos.';
+    return;
+  }
+  const button=$('mfaChallengeButton');
+  button.disabled=true;button.querySelector('span').textContent='Verificando...';
+  const challenge=await supabase.auth.mfa.challenge({factorId:pendingMfaFactor.id});
+  if(challenge.error){
+    $('mfaChallengeMessage').textContent='No pudimos iniciar la verificación. Intentá nuevamente.';
+  }else{
+    const verification=await supabase.auth.mfa.verify({factorId:pendingMfaFactor.id,challengeId:challenge.data.id,code});
+    if(verification.error)$('mfaChallengeMessage').textContent='El código no es válido o ya venció.';
+    else{
+      const user=pendingMfaUser;
+      pendingMfaUser=null;pendingMfaFactor=null;
+      await enterAuthenticated(user);
+    }
+  }
+  button.disabled=false;button.querySelector('span').textContent='Verificar acceso';
 }
 async function enterAuthenticated(user){
   currentUser=user;
@@ -362,6 +454,8 @@ async function switchOrganization(organizationId){
   const membership=memberships.find(item=>item.organization_id===organizationId);
   if(!membership||membership.active===false)return;
   currentMembership=membership;
+  clearOperations();
+  data.industry=null;
   activeOrganization=membership.organizations;
   localStorage.setItem(ORG_KEY,organizationId);
   applyUserIdentity();
@@ -380,6 +474,7 @@ async function login(event){
   const password=$('loginPassword').value;
   const email=username+'@'+(cfg.AUTH_DOMAIN||'crm.sc.local');
   $('authMessage').textContent='';
+  $('authMessage').classList.remove('is-success');
   $('loginButton').disabled=true;
   $('loginButton').querySelector('span').textContent='Ingresando...';
 
@@ -391,21 +486,57 @@ async function login(event){
     $('authMessage').textContent='Usuario o contraseña incorrectos.';
     return;
   }
-  await enterAuthenticated(auth.user);
+  await continueAuthentication(auth.user);
 }
 async function logout(){
-  if(mode==='supabase' && supabase) await supabase.auth.signOut();
+  if(mode==='supabase' && supabase) await supabase.auth.signOut({scope:'local'});
   else showAuth();
+}
+
+async function requestPasswordRecovery(){
+  if(!configured||!supabase)return notify('La recuperación requiere Supabase conectado.');
+  const username=$('loginUser').value.trim().toLowerCase();
+  if(!/^[a-z0-9._-]{2,80}$/.test(username)){
+    $('authMessage').textContent='Ingresá primero tu nombre de usuario.';
+    $('loginUser').focus();
+    return;
+  }
+  const button=$('forgotPasswordBtn');
+  button.disabled=true;button.textContent='Solicitando enlace...';
+  const {data,error}=await supabase.functions.invoke('account-recovery',{body:{username}});
+  button.disabled=false;button.textContent='¿Olvidaste tu contraseña?';
+  $('authMessage').classList.toggle('is-success',!error);
+  $('authMessage').textContent=error?'La recuperación todavía no está disponible. Contactá a un administrador.':data?.message||'Si el usuario existe, recibirá un enlace para definir una contraseña nueva.';
+}
+
+async function loadBillingRows(table, organizationId){
+  const rows=[];
+  let cursor=null;
+  for(;;){
+    let query=supabase.from(table).select('*').eq('organization_id',organizationId).order('id').limit(500);
+    if(cursor)query=query.gt('id',cursor);
+    const result=await query;
+    if(result.error)return result;
+    if(!result.data.length)return {data:rows,error:null};
+    rows.push(...result.data);
+    cursor=result.data[result.data.length-1].id;
+    if(result.data.length<500)return {data:rows,error:null};
+  }
 }
 
 async function loadRemoteData(){
   const organizationId=activeOrganizationId();
+  const viewer=currentUser?.id;
   if(!organizationId)return;
   setSync('Sincronizando','PostgreSQL');
-  const membersQuery=await supabase.from('memberships')
+  const [profileQuery,membersQuery]=await Promise.all([
+    supabase.from('industry_profiles').select('*').eq('organization_id',organizationId).maybeSingle(),
+    supabase.from('memberships')
     .select('user_id,role,active,permission_overrides,notification_preferences')
-    .eq('organization_id',organizationId);
+    .eq('organization_id',organizationId)
+  ]);
   const permissionDefaultsQuery=await supabase.from('role_permission_defaults').select('role,permission_code,allowed');
+  if(viewer!==currentUser?.id||organizationId!==activeOrganizationId()||mode!=='supabase')return;
   if(!permissionDefaultsQuery.error)rolePermissionDefaults=permissionDefaultsQuery.data||[];
   const profileIds=(membersQuery.data||[]).map(item=>item.user_id);
   const queries = await Promise.all([
@@ -425,9 +556,9 @@ async function loadRemoteData(){
     supabase.from('clients').select('*').eq('organization_id',organizationId).order('business_name'),
     supabase.from('projects').select('*').eq('organization_id',organizationId).order('updated_at',{ascending:false}),
     supabase.from('documents').select('*').eq('organization_id',organizationId).order('updated_at',{ascending:false}),
-    canViewFinance()?supabase.from('invoices').select('*').eq('organization_id',organizationId).order('created_at',{ascending:false}):Promise.resolve({data:[],error:null}),
+    canViewFinance()?loadBillingRows('invoices',organizationId):Promise.resolve({data:[],error:null}),
     canViewFinance()?supabase.from('invoice_items').select('*').eq('organization_id',organizationId).order('position'):Promise.resolve({data:[],error:null}),
-    canViewFinance()?supabase.from('payments').select('*').eq('organization_id',organizationId).order('paid_at',{ascending:false}):Promise.resolve({data:[],error:null}),
+    canViewFinance()?loadBillingRows('payments',organizationId):Promise.resolve({data:[],error:null}),
     hasPermission('tasks.view')?supabase.from('task_comments').select('*').eq('organization_id',organizationId).order('created_at'):Promise.resolve({data:[],error:null}),
     hasPermission('tasks.view')?supabase.from('task_watchers').select('*').eq('organization_id',organizationId):Promise.resolve({data:[],error:null}),
     supabase.from('notifications').select('*').eq('organization_id',organizationId).eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(100),
@@ -438,8 +569,12 @@ async function loadRemoteData(){
   ]);
   const names=['permissionCatalog','profiles','pipelineStages','prospects','prospectStageHistory','pipelineSavedViews','interactions','tasks','meetings','proposals','proposalSections','proposalItems','proposalVersions','clients','projects','documents','invoices','invoiceItems','payments','taskComments','taskWatchers','notifications','emailMessages','emailTemplates','generatedDocuments','agentDefinitions'];
   let failed=Boolean(membersQuery.error||permissionDefaultsQuery.error);
+  if(viewer!==currentUser?.id||organizationId!==activeOrganizationId()||mode!=='supabase')return;
+  data.industry=membersQuery.data?.some(member=>member.user_id===viewer && member.active)
+    ? profileQuery.data : null;
+  failed=failed||Boolean(profileQuery.error);
   queries.forEach((q,i)=>{
-    if(q.error){console.error(names[i],q.error);failed=true;return}
+    if(q.error){data[names[i]]=[];console.error(names[i],q.error);failed=true;return}
     data[names[i]]=q.data||[];
   });
   data.organizationMemberships=membersQuery.data||[];
@@ -458,6 +593,7 @@ function setupRealtime(){
   const organizationId=activeOrganizationId();
   if(!organizationId)return;
   realtimeChannel=supabase.channel('sc-gestion-'+organizationId);
+  realtimeChannel.on('postgres_changes',{event:'UPDATE',schema:'public',table:'industry_profiles',filter:'organization_id=eq.'+organizationId},scheduleReload);
   ['pipeline_stages','prospects','prospect_stage_history','pipeline_saved_views','interactions','tasks','task_comments','notifications','meetings','proposals','proposal_sections','proposal_items','proposal_versions','clients','projects','documents','invoices','invoice_items','payments','email_messages','generated_documents','agent_definitions'].forEach(table=>{
     realtimeChannel.on('postgres_changes',{event:'*',schema:'public',table,filter:'organization_id=eq.'+organizationId},scheduleReload);
   });
@@ -504,7 +640,10 @@ function loadDemoData(){
     {id:uuid(),proposal_id:demoProposalId,section_id:demoSectionId,category:'Implementación',description:'Configuración, pruebas y capacitación',quantity:14,unit:'hora',unit_cost:10000,margin_percent:50,unit_price:15000,subtotal_cost:140000,subtotal_sale:210000,position:1}
   ];
   const proposalVersions=[{id:uuid(),proposal_id:demoProposalId,version:1,snapshot:{},created_by:p1,created_at:new Date().toISOString()}];
-  const clients=[{id:'demo-client',organization_id:'demo-sc',business_name:'Distribuidora Norte · Demo',contact_name:'Marina',email:'marina@demo.local',phone:'3442000001',city:'Cdelu',status:'active',updated_at:new Date().toISOString()}];
+  const clients=[
+    {id:'demo-client',organization_id:'demo-sc',business_name:'Distribuidora Norte · Demo',contact_name:'Marina',email:'marina@demo.local',phone:'3442000001',city:'Cdelu',status:'active',updated_at:new Date().toISOString()},
+    {id:'demo-person',organization_id:'demo-sc',business_name:'Lucía Peralta · Demo',contact_name:'Lucía',status:'active',updated_at:new Date().toISOString()}
+  ];
   const projects=[{id:'demo-project',organization_id:'demo-sc',client_id:'demo-client',name:'Portal de pedidos conectado',description:'Centralización de pedidos, stock y entregas.',status:'in_progress',priority:'high',owner_id:p1,start_date:isoDate(),due_date:dayjs().add(30,'day').format('YYYY-MM-DD'),budget:850000,currency:'ARS',progress:42,updated_at:new Date().toISOString()}];
   tasks[0].project_id='demo-project';
   const documents=[{id:'demo-document',organization_id:'demo-sc',project_id:'demo-project',title:'Alcance funcional v1.pdf',category:'proposal',status:'approved',storage_path:null,expires_at:null,updated_at:new Date().toISOString()}];
@@ -516,6 +655,7 @@ function loadDemoData(){
   return demo;
 }
 function normalizeDemoData(demo){
+  demo.industry ||= pilotProfile('demo-sc');
   demo.profiles=(demo.profiles||[]).map(profile=>({email:'',phone:'',job_title:'',bio:'',avatar_url:null,...profile}));
   ['pipelineStages','prospects','prospectStageHistory','pipelineSavedViews','interactions','tasks','meetings','proposals','proposalSections','proposalItems','proposalVersions','clients','projects','documents','invoices','invoiceItems','payments','taskComments','taskWatchers','notifications','emailMessages','emailTemplates','generatedDocuments','agentDefinitions'].forEach(key=>{
     demo[key]=(demo[key]||[]).map(item=>({...item,organization_id:item.organization_id||'demo-sc'}));
@@ -523,6 +663,9 @@ function normalizeDemoData(demo){
   if(!demo.pipelineStages.length){
     demo.pipelineStages=DEFAULT_PIPELINE_STAGES.map(stage=>({...stage}));
   }
+  demo.projectMilestones ||= [];
+  demo.projectTimeEntries ||= [];
+  for (const quote of demo.proposals) seedDemoStages(demo,quote);
   demo.prospects=demo.prospects.map(prospect=>{
     const proposal=demo.proposals.find(item=>item.prospect_id===prospect.id&&Number(item.amount)>0);
     return {
@@ -565,6 +708,7 @@ function setSidebar(open,{restoreFocus=false}={}){
 }
 
 function setView(view){
+  if(view==='operations'&&(!availableModules(window.SC_APP).length||requiresPasswordChange()))view='dashboard';
   if(view==='billing'&&!canViewFinance()){
     notify('Tu rol no tiene acceso a administración.');
     return;
@@ -575,16 +719,20 @@ function setView(view){
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
   document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
   $(view+'View').classList.add('active');
+  if(view==='operations')window.scrollTo({top:0,behavior:'instant'});
   $('viewTitle').textContent=VIEW_META[view][0];
   $('contextLabel').textContent=VIEW_META[view][1];
   setSidebar(false);
   if(view==='reports') renderReports();
+  if(view==='operations')renderOperations(window.SC_APP,true);
   if(view==='pipeline') setTimeout(enableKanban,0);
   emitWorkspace('view');
   lucideRefresh();
 }
 
 function renderAll(){
+  renderIndustryHome(window.SC_APP);
+  if(activeView==='operations')renderOperations(window.SC_APP);
   renderOwnerControls();
   renderFilters();
   renderDashboard();
@@ -849,13 +997,55 @@ function renderClients(){
     '<article class="mobile-card"><div class="mobile-card-top"><b>'+esc(client.business_name)+'</b>'+businessPill(client.status,{active:'Activo',inactive:'Inactivo'})+'</div><p>'+esc(client.contact_name||'Sin contacto')+' · '+esc(client.city||'Sin localidad')+'</p><small>'+esc(client.email||client.phone||'Sin datos de contacto')+'</small><button class="mini-btn" data-client-open="'+client.id+'"><i data-lucide="contact-round"></i>Ficha 360°</button></article>'
   ).join(''):emptyState('No hay clientes para estos filtros.','building-2');
 }
+function openProjectFile(id){
+  if(!hasPermission('projects.view') || requiresPasswordChange())return;
+  const project=projectById(id);
+  if(!project || project.organization_id!==activeOrganizationId())return;
+  const sections=[];
+  const list=(title,items,empty)=>{
+    const content=items.length ? '<ul>'+items.map(item=>'<li>'+item+'</li>').join('')+'</ul>' : '<p>'+empty+'</p>';
+    sections.push('<section><h3>'+title+'</h3>'+content+'</section>');
+  };
+  if(hasPermission('tasks.view')){
+    const tasks=data.tasks.filter(item=>item.project_id===id).sort((a,b)=>(a.due_at||'9999').localeCompare(b.due_at||'9999'));
+    list('Tareas pendientes',tasks.filter(item=>!['completada','cancelada'].includes(item.status)).map(item=>
+      '<button type="button" class="project-file-link" data-task-open="'+esc(item.id)+'">'+esc(item.title)+'</button> '+
+      '<small>'+esc(item.due_at?fmtDate(item.due_at):'Sin vencimiento')+'</small>'),'Sin tareas pendientes.');
+  }
+  if(hasPermission('quotes.view')){
+    list('Presupuesto de origen',data.proposals.filter(item=>item.converted_project_id===id).map(item=>
+      '<b>'+esc(item.document_code||item.title)+'</b> · '+money(item.amount,item.currency)),'Sin propuesta vinculada.');
+  }
+  if(hasPermission('documents.view')){
+    list('Documentos',data.documents.filter(item=>item.project_id===id).map(item=>item.storage_path
+      ? '<button type="button" class="project-file-link" data-document-open="'+esc(item.id)+'">'+esc(item.title)+'</button>'
+      : esc(item.title)),'Sin documentos vinculados.');
+  }
+  if(hasPermission('billing.view')){
+    const invoices=invoiceBalances(data.invoices.filter(item=>item.project_id===id),data.payments);
+    list('Comprobantes y cobros',invoices.map(item=>'<b>'+esc(item.internal_number)+'</b> · '+invoiceAmounts(item)),'Sin comprobantes vinculados.');
+  }
+  $('actionTitle').textContent=project.name;
+  $('actionEyebrow').textContent='FICHA DE PROYECTO';
+  $('actionBody').innerHTML='<div class="project-file"><p>'+esc(project.description||'')+'</p><dl>'+
+    '<div><dt>Responsable</dt><dd>'+esc(ownerName(project.owner_id))+'</dd></div>'+
+    '<div><dt>Entrega</dt><dd>'+esc(project.due_date?fmtDate(project.due_date):'Sin fecha')+'</dd></div></dl>'+
+    '<section id="projectExecution"></section>'+sections.join('')+'</div>';
+  mountExecution($('projectExecution'),window.SC_APP,project,ownerOptions,isoDate);
+  $('actionModal').querySelector('.modal').classList.remove('modal-workspace-wide');
+  const close=$('actionModal').querySelector('[data-close="actionModal"]');
+  close.hidden=false;
+  openModal('actionModal');
+  close.focus();
+}
+
 function renderProjects(){
   const rows=data.projects.slice().sort((a,b)=>(a.due_date||'9999').localeCompare(b.due_date||'9999'));
   $('projectGrid').innerHTML=rows.length?rows.map(project=>{
     const client=clientById(project.client_id);
     const progress=Math.max(0,Math.min(100,Number(project.progress)||0));
     return '<article class="project-card"><div class="project-card-head"><span class="mini-icon"><i data-lucide="briefcase-business"></i></span>'+businessPill(project.status,PROJECT_STATUS_LABELS)+'</div>'+
-      '<h3>'+esc(project.name)+'</h3><p>'+esc(project.description||'Sin descripción')+'</p>'+
+      '<h3><button type="button" class="project-file-link" data-project-open="'+esc(project.id)+'">'+esc(project.name)+'</button></h3><p>'+esc(project.description||'Sin descripción')+'</p>'+
       '<div class="project-meta"><span><i data-lucide="building-2"></i>'+esc(client?.business_name||'Proyecto interno')+'</span><span><i data-lucide="user-round"></i>'+esc(ownerName(project.owner_id))+'</span><span><i data-lucide="calendar"></i>'+fmtDate(project.due_date)+'</span></div>'+
       '<div class="progress-copy"><span>Avance</span><b>'+progress+'%</b></div><div class="progress-track"><i style="width:'+progress+'%"></i></div>'+
       (hasPermission('projects.write')?'<button class="mini-btn project-progress-btn" data-project-progress="'+project.id+'"><i data-lucide="gauge"></i>Actualizar avance</button>':'')+'</article>';
@@ -885,27 +1075,53 @@ function formatCurrencyTotals(totals){
   const entries=Object.entries(totals);
   return entries.length?entries.map(([currency,total])=>money(total,currency)).join(' + '):money(0,activeOrganization?.default_currency||'ARS');
 }
+function invoiceBalances(invoices, payments){
+  const centsByInvoice = new Map();
+  for(const payment of payments){
+    const key = payment.invoice_id + ':' + payment.currency;
+    centsByInvoice.set(key, (centsByInvoice.get(key) || 0) + Math.round(Number(payment.amount) * 100));
+  }
+  return invoices.map(invoice => {
+    const cents = centsByInvoice.get(invoice.id + ':' + invoice.currency) || 0;
+    const collectible = ['issued', 'partially_paid', 'overdue'].includes(invoice.status);
+    const balance = collectible ? Math.max(0, Math.round(Number(invoice.total) * 100) - cents) / 100 : 0;
+    return {...invoice, collected: cents / 100, collectible, balance};
+  });
+}
+
+function invoiceAmounts(invoice){
+  return '<span class="row-main invoice-amounts"><b>Total ' + money(invoice.total, invoice.currency) + '</b>' +
+    '<small>Cobrado ' + money(invoice.collected, invoice.currency) + '</small>' +
+    '<small>Saldo ' + money(invoice.balance, invoice.currency) + '</small></span>';
+}
+
+function invoiceActions(invoice){
+  const actions = [];
+  if(canManageFinance()) actions.push('<button class="mini-btn" data-invoice-pdf="'+invoice.id+'"><i data-lucide="file-down"></i>PDF</button>');
+  if(hasPermission('communications.send')) actions.push('<button class="mini-btn" data-invoice-email="'+invoice.id+'"><i data-lucide="send"></i>Enviar</button>');
+  if(canManageFinance() && invoice.balance > 0) actions.push('<button class="mini-btn" data-payment="'+invoice.id+'">Registrar pago</button>');
+  return '<div class="row-actions">' + actions.join('') + '</div>';
+}
+
 function renderBilling(){
   if(!canViewFinance())return;
-  const issued=data.invoices.filter(invoice=>!['draft','cancelled'].includes(invoice.status));
-  const pending=data.invoices.filter(invoice=>['issued','partially_paid','overdue'].includes(invoice.status));
+  const rows=invoiceBalances(data.invoices, data.payments).sort((a,b)=>(b.created_at||'').localeCompare(a.created_at||''));
+  const issued=rows.filter(invoice=>invoice.collectible || invoice.status === 'paid');
   const paid=data.payments;
   const metrics=[
     ['Emitido',formatCurrencyTotals(totalsByCurrency(issued)),'receipt-text','Documentos internos'],
-    ['Pendiente',formatCurrencyTotals(totalsByCurrency(pending)),'clock-3','Por cobrar'],
+    ['Pendiente',formatCurrencyTotals(totalsByCurrency(issued,'balance')),'clock-3','Por cobrar'],
     ['Cobrado',formatCurrencyTotals(totalsByCurrency(paid,'amount')),'circle-dollar-sign','Pagos registrados']
   ];
   $('billingKpis').innerHTML=metrics.map(metric=>'<article class="kpi"><div class="kpi-top"><span class="kpi-label">'+metric[0]+'</span><span class="kpi-icon"><i data-lucide="'+metric[2]+'"></i></span></div><strong class="money-kpi">'+esc(metric[1])+'</strong><small>'+metric[3]+'</small></article>').join('');
-  const rows=data.invoices.slice().sort((a,b)=>(b.created_at||'').localeCompare(a.created_at||''));
   $('invoiceRows').innerHTML=rows.length?rows.map(invoice=>{
-    const balance=Math.max(0,Number(invoice.total||0)-data.payments.filter(payment=>payment.invoice_id===invoice.id).reduce((sum,payment)=>sum+Number(payment.amount||0),0));
     return '<tr><td><span class="row-main"><b>'+esc(invoice.internal_number)+'</b><small>'+esc(invoice.is_fiscal?'Fiscal':'Interno no fiscal')+'</small></span></td>'+
-      '<td>'+esc(clientById(invoice.client_id)?.business_name||'—')+'</td><td>'+esc(labelFrom(invoice.document_type))+'</td><td>'+money(invoice.total,invoice.currency)+'</td>'+
+      '<td>'+esc(clientById(invoice.client_id)?.business_name||'—')+'</td><td>'+esc(labelFrom(invoice.document_type))+'</td><td>'+invoiceAmounts(invoice)+'</td>'+
       '<td>'+businessPill(invoice.status,INVOICE_STATUS_LABELS)+'</td><td>'+fmtDate(invoice.due_date)+'</td><td>'+
-      '<div class="row-actions">'+(canManageFinance()?'<button class="mini-btn" data-invoice-pdf="'+invoice.id+'"><i data-lucide="file-down"></i>PDF</button>':'')+(hasPermission('communications.send')?'<button class="mini-btn" data-invoice-email="'+invoice.id+'"><i data-lucide="send"></i>Enviar</button>':'')+(canManageFinance()&&balance>0&&!['draft','cancelled'].includes(invoice.status)?'<button class="mini-btn" data-payment="'+invoice.id+'">Registrar pago</button>':'')+'</div></td></tr>';
+      invoiceActions(invoice)+'</td></tr>';
   }).join(''):'<tr><td colspan="7">'+emptyState('Todavía no hay comprobantes internos.','receipt-text')+'</td></tr>';
   $('mobileInvoices').innerHTML=rows.length?rows.map(invoice=>
-    '<article class="mobile-card"><div class="mobile-card-top"><b>'+esc(invoice.internal_number)+'</b>'+businessPill(invoice.status,INVOICE_STATUS_LABELS)+'</div><p>'+esc(clientById(invoice.client_id)?.business_name||'Sin cliente')+' · '+money(invoice.total,invoice.currency)+'</p><div class="row-actions">'+(canManageFinance()?'<button class="mini-btn" data-invoice-pdf="'+invoice.id+'">PDF</button>':'')+(hasPermission('communications.send')?'<button class="mini-btn" data-invoice-email="'+invoice.id+'">Enviar</button>':'')+(canManageFinance()&&!['draft','cancelled','paid'].includes(invoice.status)?'<button class="mini-btn" data-payment="'+invoice.id+'">Registrar pago</button>':'')+'</div></article>'
+    '<article class="mobile-card"><div class="mobile-card-top"><b>'+esc(invoice.internal_number)+'</b>'+businessPill(invoice.status,INVOICE_STATUS_LABELS)+'</div><p>'+esc(clientById(invoice.client_id)?.business_name||'Sin cliente')+'</p>'+invoiceAmounts(invoice)+invoiceActions(invoice)+'</article>'
   ).join(''):emptyState('Todavía no hay comprobantes internos.','receipt-text');
 }
 function renderTeam(){
@@ -1064,7 +1280,7 @@ function profileFormMarkup(profile,membership=null,teamMode=false){
   return '<form class="action-form profile-form" id="actionForm">'+
     '<div class="profile-form-lead"><span class="profile-photo-preview" id="profilePhotoPreview">'+(avatarUrl?'<img src="'+esc(avatarUrl)+'" alt="">':esc(initials(name)))+'</span><div><strong>'+esc(name||'Perfil de usuario')+'</strong><small>'+esc(profile?.username?'@'+profile.username:'Identidad del equipo')+'</small><label class="avatar-upload"><i data-lucide="camera"></i><span>Cambiar foto</span><input name="avatar" type="file" accept="image/jpeg,image/png,image/webp"></label><small>JPG, PNG o WebP. Máximo 2 MB.</small></div></div>'+
     '<label>Nombre completo<input name="full_name" value="'+esc(name)+'" maxlength="120" autocomplete="name" required></label>'+
-    '<label>Correo electrónico<input name="email" type="email" value="'+esc(profile?.email||'')+'" maxlength="180" autocomplete="email"></label>'+
+    '<label>Correo electrónico<input name="email" type="email" value="'+esc(profile?.email||'')+'" maxlength="180" autocomplete="email"><small>Para usarlo en la recuperación, verificá el correo desde Seguridad.</small></label>'+
     '<label>Teléfono<input name="phone" type="tel" value="'+esc(profile?.phone||'')+'" maxlength="40" autocomplete="tel"></label>'+
     '<label>Cargo o función<input name="job_title" value="'+esc(profile?.job_title||'')+'" maxlength="100"></label>'+
     '<label class="full-field">Presentación breve<textarea name="bio" rows="3" maxlength="600" placeholder="Responsabilidades, especialidad o foco dentro del equipo.">'+esc(profile?.bio||'')+'</textarea></label>'+
@@ -1150,11 +1366,12 @@ function openAction(type,prospectId=null){
   if(type==='payment'){
     const invoice=invoiceById(prospectId);
     if(!invoice)return;
-    const paid=data.payments.filter(payment=>payment.invoice_id===invoice.id).reduce((sum,payment)=>sum+Number(payment.amount||0),0);
-    const balance=Math.max(0,Number(invoice.total||0)-paid);
+    const [{balance}] = invoiceBalances([invoice], data.payments);
+    if(!balance) return notify('El comprobante no tiene saldo por cobrar.');
     $('actionEyebrow').textContent=invoice.internal_number;
     $('actionBody').innerHTML='<form class="action-form" id="actionForm"><div class="payment-summary"><span>Saldo pendiente</span><strong>'+money(balance,invoice.currency)+'</strong></div><label>Importe<input name="amount" type="number" min="0.01" max="'+balance+'" step="0.01" value="'+balance+'" required></label><label>Medio<select name="method"><option value="transfer">Transferencia</option><option value="cash">Efectivo</option><option value="card">Tarjeta</option><option value="other">Otro</option></select></label><label>Referencia<input name="reference" maxlength="120"></label><label>Fecha y hora<input name="paid_at" type="datetime-local" value="'+dayjs().format('YYYY-MM-DDTHH:mm')+'" required></label><label>Notas<textarea name="notes" rows="2" maxlength="1000"></textarea></label><div class="form-actions"><button type="button" class="btn btn-secondary" data-close="actionModal">Cancelar</button><button class="btn btn-primary">Registrar pago</button></div></form>';
-    $('actionForm').onsubmit=e=>submitPayment(e,invoice.id);
+    const paymentId=uuid();
+    $('actionForm').onsubmit=e=>submitPayment(e,invoice.id,paymentId);
   }
   if(type==='profile'){
     const profile=profileById(currentProfile?.id)||currentProfile;
@@ -1176,7 +1393,7 @@ function openAction(type,prospectId=null){
     const closeButton=$('actionModal').querySelector('[data-close="actionModal"]');
     closeButton.hidden=required;
     $('actionTitle').textContent=required?'Protegé tu cuenta':'Cambiar contraseña';
-    $('actionBody').innerHTML='<form class="action-form" id="actionForm"><label>Nueva contraseña<input name="password" type="password" minlength="8" autocomplete="new-password" required></label><label>Repetir contraseña<input name="password2" type="password" minlength="8" autocomplete="new-password" required></label><p style="font-size:10px;color:var(--muted);line-height:1.55">Usá al menos 8 caracteres y una contraseña distinta al nombre de usuario.</p><div class="form-actions">'+(required?'':'<button type="button" class="btn btn-secondary" data-close="actionModal">Cancelar</button>')+'<button class="btn btn-primary">Cambiar contraseña</button></div></form>';
+    $('actionBody').innerHTML='<form class="action-form" id="actionForm">'+(required?'':'<label>Contraseña actual<input name="currentPassword" type="password" autocomplete="current-password" required></label>')+'<label>Nueva contraseña<input name="password" type="password" minlength="12" autocomplete="new-password" required></label><label>Repetir contraseña<input name="password2" type="password" minlength="12" autocomplete="new-password" required></label><p class="form-hint">Usá 12 caracteres o más, con mayúscula, minúscula y número. No reutilices el nombre de usuario.</p><div class="form-actions">'+(required?'':'<button type="button" class="btn btn-secondary" data-close="actionModal">Cancelar</button>')+'<button class="btn btn-primary">Cambiar contraseña</button></div></form>';
     $('actionForm').onsubmit=submitPassword;
   }
   $('actionBody').querySelectorAll('form button:not([type])').forEach(button=>button.type='submit');
@@ -1307,28 +1524,43 @@ async function submitInvoice(e){
   }
   closeModal('actionModal');notify('Comprobante interno guardado');
 }
-async function submitPayment(e,invoiceId){
+async function submitPayment(e,invoiceId,paymentId){
   e.preventDefault();
   if(!ensureWriteAccess('billing.write'))return;
   const invoice=invoiceById(invoiceId),f=new FormData(e.target),amount=Number(f.get('amount')||0);
+  const button=e.target.querySelector('.btn-primary');
+  if(button.disabled || !invoice)return;
+  const [{balance}] = invoiceBalances([invoice], data.payments);
+  if(!Number.isFinite(amount) || amount<=0 || amount>balance)return notify('Revisá el importe y el saldo actual.');
   const payload={
-    organization_id:activeOrganizationId(),invoice_id:invoiceId,amount,currency:invoice.currency,
+    id:paymentId,organization_id:activeOrganizationId(),invoice_id:invoiceId,amount,currency:invoice.currency,
     paid_at:new Date(f.get('paid_at')).toISOString(),method:f.get('method'),reference:f.get('reference').trim()||null,
     notes:f.get('notes').trim()||null,created_by:currentProfile.id
   };
-  if(mode==='supabase'){
-    const {error}=await supabase.from('payments').insert(payload);
-    if(error){notify('No se pudo registrar: '+error.message);return}
-    const result=await supabase.from('payments').select('amount').eq('organization_id',activeOrganizationId()).eq('invoice_id',invoiceId);
-    const paid=(result.data||[]).reduce((sum,payment)=>sum+Number(payment.amount||0),0);
-    await supabase.from('invoices').update({status:paid>=Number(invoice.total)?'paid':'partially_paid'}).eq('id',invoiceId).eq('organization_id',activeOrganizationId());
-    await loadRemoteData();
-  }else{
-    data.payments.unshift({id:uuid(),...payload,created_at:new Date().toISOString()});
-    const paid=data.payments.filter(payment=>payment.invoice_id===invoiceId).reduce((sum,payment)=>sum+Number(payment.amount||0),0);
-    invoice.status=paid>=Number(invoice.total)?'paid':'partially_paid';saveDemo();
+  button.disabled=true;
+  try{
+    if(mode==='supabase'){
+      const {error}=await supabase.rpc('register_invoice_payment',{
+        p_id:paymentId,p_organization_id:payload.organization_id,p_invoice_id:invoiceId,p_amount:amount,
+        p_paid_at:payload.paid_at,p_method:payload.method,p_reference:payload.reference,p_notes:payload.notes
+      });
+      if(error){
+        if(error.code==='PGRST202')return notify('El servidor todavía no tiene habilitado el registro actualizado de cobros.');
+        if(error.code==='23514') await loadRemoteData();
+        return notify(error.code==='23514'?'Revisá el saldo actualizado del comprobante.':'No se pudo confirmar el pago. Podés reintentar.');
+      }
+      await loadRemoteData();
+    }else{
+      data.payments.unshift({...payload,created_at:new Date().toISOString()});
+      invoice.status=amount===balance?'paid':'partially_paid';
+      saveDemo();
+    }
+    closeModal('actionModal');notify('Pago registrado');
+  }catch{
+    notify('No se pudo confirmar el pago. Podés reintentar.');
+  }finally{
+    button.disabled=false;
   }
-  closeModal('actionModal');notify('Pago registrado');
 }
 async function submitInteraction(e,fixedId){
   e.preventDefault();if(!ensureWriteAccess('crm.write'))return;const f=new FormData(e.target);const prospectId=fixedId||f.get('prospect_id');
@@ -1452,16 +1684,175 @@ async function submitTeamMember(event,existing,membership){
     notify(error?.message||'No se pudo actualizar el equipo.');
   }
 }
+async function getSecurityState(){
+  if(mode!=='supabase'||!supabase)return {demo:true,factor:null,assurance:{currentLevel:'aal1',nextLevel:'aal1'}};
+  const [factorResult,assuranceResult]=await Promise.all([
+    supabase.auth.mfa.listFactors(),
+    supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+  ]);
+  if(factorResult.error)throw factorResult.error;
+  if(assuranceResult.error)throw assuranceResult.error;
+  const factor=(factorResult.data?.totp||[]).find(item=>item.status==='verified')||null;
+  return {demo:false,factor,assurance:assuranceResult.data};
+}
+async function mountRecoveryVerification(section){
+  const status=section.querySelector('[role="status"]');
+  const form=section.querySelector('form');
+  if(mode!=='supabase'){
+    status.textContent='Disponible con una cuenta conectada.';
+    return;
+  }
+  const invoke=async body=>{
+    const {data,error}=await supabase.functions.invoke('account-recovery',{body});
+    if(!error)return data;
+    const details=await error.context?.json?.().catch(()=>null);
+    const messages={
+      LOGIN_REQUIRED:'Volvé a iniciar sesión para verificar tu correo.',
+      WAIT:'Esperá cinco minutos antes de pedir otro código.',
+      CONTACT_REQUIRED:'Agregá un correo profesional en Mi perfil.',
+      INVALID_CODE:'El código es incorrecto o ya venció.',
+      MAIL_UNAVAILABLE:'El envío falló. Podés pedir otro código en cinco minutos.'
+    };
+    throw new Error(messages[details?.code]||'La verificación de correo no está disponible.');
+  };
+  try{
+    const state=await invoke({action:'verification-status'});
+    if(typeof state?.verified!=='boolean')throw new Error('El servidor aún no tiene habilitada la verificación de correo.');
+    if(!state.email){ status.textContent='Agregá un correo profesional en Mi perfil.'; return; }
+    status.textContent=(state.verified?'Verificado: ':'Pendiente de verificar: ')+state.email;
+    if(state.verified)return;
+    form.hidden=false;
+    const send=form.querySelector('[type="button"]');
+    const confirm=form.querySelector('[type="submit"]');
+    const code=form.elements.code;
+    const act=async action=>{
+      send.disabled=confirm.disabled=true;
+      try{
+        await invoke({action,code:code.value.trim()});
+        if(action==='confirm-code'){
+          status.textContent='Verificado: '+state.email;
+          form.hidden=true;
+        }else{
+          status.textContent='Código enviado a '+state.email+'. Vence en 15 minutos.';
+          code.focus();
+        }
+      }catch(error){status.textContent=error.message}
+      finally{send.disabled=confirm.disabled=false}
+    };
+    send.onclick=()=>act('request-code');
+    form.onsubmit=event=>{event.preventDefault();if(!confirm.disabled)act('confirm-code')};
+  }catch(error){status.textContent=error.message}
+}
+
+async function openSecurityCenter(){
+  if(requiresPasswordChange()){
+    openAction('changePassword');
+    notify('Primero definí una contraseña segura.');
+    return;
+  }
+  $('actionModal').querySelector('.modal').classList.remove('modal-workspace-wide');
+  $('actionModal').querySelector('[data-close="actionModal"]').hidden=false;
+  $('actionEyebrow').textContent='PROTECCIÓN DE LA CUENTA';
+  $('actionTitle').textContent='Seguridad de la cuenta';
+  $('actionBody').innerHTML='<div class="security-loading"><span class="conversion-spinner"></span><p>Revisando la protección de tu cuenta...</p></div>';
+  openModal('actionModal');
+  try{
+    const state=await getSecurityState();
+    const email=currentProfile?.email||currentUser?.email||'Sin correo disponible';
+    const factorLabel=state.factor?'Protegida con aplicación autenticadora':state.demo?'Disponible al conectar Supabase':'Solo contraseña';
+    const factorClass=state.factor?'status-green':state.demo?'status-gray':'status-amber';
+    const assuranceLabel=state.assurance.currentLevel==='aal2'?'Verificada en dos pasos':'Sesión con contraseña';
+    $('actionBody').innerHTML='<div class="security-center">'+
+      '<section class="security-account"><span class="security-account-icon"><i data-lucide="user-round-check"></i></span><div><span class="eyebrow">CUENTA ACTUAL</span><h3>'+esc(currentProfile?.full_name||'Usuario SC')+'</h3><p>'+esc(email)+'</p></div><span class="status-pill '+factorClass+'">'+factorLabel+'</span></section>'+
+      '<section class="security-section"><div class="security-section-head"><span><i data-lucide="key-round"></i></span><div><h3>Contraseña</h3><p>Usá una clave única de al menos 12 caracteres.</p></div></div><button class="btn btn-secondary" type="button" data-security-action="change-password" '+(state.demo?'disabled':'')+'><i data-lucide="refresh-cw"></i>Cambiar contraseña</button></section>'+
+      '<section class="recovery-section" id="recoveryVerification"><h3>Correo de recuperación</h3><p role="status">Consultando verificación…</p><form class="action-form" hidden><label>Código de verificación<input name="code" autocomplete="one-time-code" maxlength="12" pattern="[0-9A-Fa-f]{12}" required></label><div class="form-actions"><button class="btn btn-secondary" type="button">Enviar código</button><button class="btn btn-primary" type="submit">Verificar código</button></div></form></section>'+
+      '<section class="security-section"><div class="security-section-head"><span><i data-lucide="shield-check"></i></span><div><h3>Verificación en dos pasos</h3><p>'+(state.factor?'Tu aplicación autenticadora agrega un código temporal al inicio de sesión.':'Protegé la cuenta con Google Authenticator, Microsoft Authenticator u otra aplicación TOTP.')+'</p></div></div><div class="security-section-action"><span class="status-pill '+factorClass+'">'+factorLabel+'</span>'+(state.demo?'':'<button class="btn '+(state.factor?'btn-secondary':'btn-primary')+'" type="button" data-security-action="'+(state.factor?'remove-mfa':'enroll-mfa')+'"><i data-lucide="'+(state.factor?'shield-off':'scan-line')+'"></i>'+(state.factor?'Desactivar':'Configurar MFA')+'</button>')+'</div></section>'+
+      '<section class="security-section"><div class="security-section-head"><span><i data-lucide="monitor-smartphone"></i></span><div><h3>Sesiones</h3><p>'+assuranceLabel+'. Podés cerrar los accesos abiertos en otros navegadores o dispositivos.</p></div></div><button class="btn btn-secondary" type="button" data-security-action="signout-others" '+(state.demo?'disabled':'')+'><i data-lucide="log-out"></i>Cerrar otras sesiones</button></section>'+
+      '<p class="section-disclaimer"><i data-lucide="lock-keyhole"></i>SC Gestión nunca muestra contraseñas ni guarda códigos del autenticador.</p>'+
+    '</div>';
+    void mountRecoveryVerification($('recoveryVerification'));
+    lucideRefresh();
+  }catch(error){
+    $('actionBody').innerHTML='<div class="integration-setup-error"><i data-lucide="circle-alert"></i><div><b>No pudimos consultar la seguridad</b><p>Volvé a intentarlo. Si continúa, cerrá la sesión e ingresá nuevamente.</p></div></div>';
+    lucideRefresh();
+  }
+}
+async function startMfaEnrollment(){
+  if(mode!=='supabase')return;
+  const {data,error}=await supabase.auth.mfa.enroll({factorType:'totp',friendlyName:'SC Gestión'});
+  if(error){notify(error.message);return}
+  pendingMfaFactor={id:data.id,status:'unverified'};
+  $('actionEyebrow').textContent='VERIFICACIÓN EN DOS PASOS';
+  $('actionTitle').textContent='Vincular autenticador';
+  $('actionBody').innerHTML='<div class="mfa-enrollment">'+
+    '<div class="mfa-steps"><span><b>1</b>Escaneá el código</span><span><b>2</b>Ingresá el número</span><span><b>3</b>Confirmá el acceso</span></div>'+
+    '<div class="mfa-enrollment-grid"><div class="mfa-qr-wrap"><img id="mfaEnrollmentQr" alt="Código QR para configurar la aplicación autenticadora"></div><div class="mfa-enrollment-copy"><h3>Usá tu aplicación autenticadora</h3><p>Escaneá el QR. Si no podés hacerlo, cargá esta clave manualmente:</p><div class="mfa-secret"><code id="mfaEnrollmentSecret">'+esc(data.totp.secret)+'</code><button class="icon-btn" type="button" data-security-action="copy-mfa-secret" title="Copiar clave" aria-label="Copiar clave manual"><i data-lucide="copy"></i></button></div><p>Luego escribí el código de seis dígitos que muestra la aplicación.</p></div></div>'+
+    '<form class="action-form mfa-verification-form" id="mfaEnrollmentForm"><label>Código de verificación<input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required></label><div class="form-actions"><button type="button" class="btn btn-secondary" data-security-action="cancel-mfa-enrollment">Cancelar</button><button class="btn btn-primary" type="submit"><i data-lucide="shield-check"></i>Activar MFA</button></div></form></div>';
+  const qr=$('mfaEnrollmentQr');
+  if(String(data.totp.qr_code||'').startsWith('data:image/'))qr.src=data.totp.qr_code;
+  $('mfaEnrollmentForm').onsubmit=verifyMfaEnrollment;
+  lucideRefresh();
+}
+async function verifyMfaEnrollment(event){
+  event.preventDefault();
+  const code=new FormData(event.target).get('code').trim();
+  if(!pendingMfaFactor||!/^[0-9]{6}$/.test(code))return notify('Ingresá el código de seis dígitos.');
+  const button=event.submitter||event.target.querySelector('button[type="submit"]');
+  button.disabled=true;
+  const challenge=await supabase.auth.mfa.challenge({factorId:pendingMfaFactor.id});
+  if(challenge.error){button.disabled=false;notify('No se pudo iniciar la verificación.');return}
+  const verification=await supabase.auth.mfa.verify({factorId:pendingMfaFactor.id,challengeId:challenge.data.id,code});
+  button.disabled=false;
+  if(verification.error){notify('El código no es válido o ya venció.');return}
+  pendingMfaFactor=null;
+  notify('Verificación en dos pasos activada');
+  await openSecurityCenter();
+}
+async function cancelMfaEnrollment(){
+  if(pendingMfaFactor?.id)await supabase.auth.mfa.unenroll({factorId:pendingMfaFactor.id});
+  pendingMfaFactor=null;
+  await openSecurityCenter();
+}
+async function removeMfaFactor(){
+  const state=await getSecurityState();
+  if(!state.factor)return openSecurityCenter();
+  if(!confirm('¿Desactivar la verificación en dos pasos? La cuenta quedará protegida solo por contraseña.'))return;
+  const {error}=await supabase.auth.mfa.unenroll({factorId:state.factor.id});
+  if(error){notify(error.message);return}
+  notify('Verificación en dos pasos desactivada');
+  await openSecurityCenter();
+}
+async function closeOtherSessions(){
+  const {error}=await supabase.auth.signOut({scope:'others'});
+  if(error){notify('No pudimos cerrar las otras sesiones.');return}
+  notify('Las otras sesiones fueron cerradas');
+  await openSecurityCenter();
+}
+async function handleSecurityAction(action){
+  if(action==='change-password'){openAction('changePassword');return}
+  if(action==='enroll-mfa'){await startMfaEnrollment();return}
+  if(action==='remove-mfa'){await removeMfaFactor();return}
+  if(action==='cancel-mfa-enrollment'){await cancelMfaEnrollment();return}
+  if(action==='signout-others'){await closeOtherSessions();return}
+  if(action==='copy-mfa-secret'){
+    const secret=$('mfaEnrollmentSecret')?.textContent||'';
+    try{await navigator.clipboard.writeText(secret);notify('Clave copiada')}catch{notify('No pudimos copiar la clave')}
+  }
+}
 async function submitPassword(e){
   e.preventDefault();const f=new FormData(e.target),a=f.get('password'),b=f.get('password2');
   if(a!==b){notify('Las contraseñas no coinciden');return}
   if(a.toLowerCase()===currentProfile?.username?.toLowerCase()){notify('La nueva contraseña debe ser distinta al usuario');return}
+  if(a.length<12||!/[a-z]/.test(a)||!/[A-Z]/.test(a)||!/[0-9]/.test(a)){notify('Usá 12 caracteres o más, con mayúscula, minúscula y número');return}
   if(mode!=='supabase'){notify('Disponible con Supabase conectado');return}
-  const {error}=await supabase.auth.updateUser({password:a});
+  const update={password:a};
+  if(!requiresPasswordChange())update.current_password=f.get('currentPassword');
+  const {error}=await supabase.auth.updateUser(update);
   if(error){notify(error.message);return}
   const {data:updatedProfile,error:profileError}=await supabase.from('profiles').update({must_change_password:false}).eq('id',currentProfile.id).select('*').single();
   if(profileError||!updatedProfile){notify('La contraseña cambió, pero no se pudo cerrar el control inicial. Contactá a un administrador.');return}
   currentProfile=updatedProfile;
+  passwordRecoveryMode=false;
   const closeButton=$('actionModal').querySelector('[data-close="actionModal"]');
   closeButton.hidden=false;
   closeModal('actionModal');notify('Contraseña actualizada');
@@ -1494,8 +1885,25 @@ async function toggleTask(id){
   notify(status==='completada'?'Tarea completada':'Tarea reabierta');
 }
 
-function exportBackup(){
+async function exportBackup(){
+  const org = activeOrganizationId();
+  const viewer = currentUser?.id;
   const clean={exported_at:new Date().toISOString(),organization:activeOrganization,profiles:data.profiles,memberships:data.organizationMemberships,pipelineStages:data.pipelineStages,prospects:data.prospects,prospectStageHistory:data.prospectStageHistory,interactions:data.interactions,tasks:data.tasks,meetings:data.meetings,proposals:data.proposals,proposalSections:data.proposalSections,proposalItems:data.proposalItems,proposalVersions:data.proposalVersions,clients:data.clients,projects:data.projects,documents:data.documents,invoices:data.invoices,payments:data.payments};
+  if(hasPermission('projects.view')){
+    try {
+      const {milestones,entries}=await readExecution(window.SC_APP,org);
+      clean.projectMilestones=milestones;
+      clean.projectTimeEntries=entries;
+    } catch {
+      notify('No se pudo completar el respaldo de proyectos. Volvé a intentarlo.');
+      return;
+    }
+  }
+  if(data.industry?.sectors.length){
+    try {clean.operations=await backupOperations(window.SC_APP,org)}
+    catch {notify('No se pudo completar el respaldo de operación. Volvé a intentarlo.');return}
+  }
+  if(org!==activeOrganizationId() || viewer!==currentUser?.id)return;
   const blob=new Blob([JSON.stringify(clean,null,2)],{type:'application/json'}),a=document.createElement('a');
   a.href=URL.createObjectURL(blob);a.download='sc-gestion-'+(activeOrganization?.slug||'empresa')+'-'+isoDate()+'.json';a.click();URL.revokeObjectURL(a.href);
 }
@@ -1506,6 +1914,9 @@ function globalSearch(){
 }
 function bindStaticEvents(){
   $('loginForm').addEventListener('submit',login);
+  $('forgotPasswordBtn').addEventListener('click',requestPasswordRecovery);
+  $('mfaChallengeForm').addEventListener('submit',verifyMfaChallenge);
+  $('mfaBackButton').addEventListener('click',async()=>{await supabase.auth.signOut({scope:'local'});showAuth();$('loginUser').focus()});
   $('demoLoginBtn').addEventListener('click',enterDemo);
   $('logoutBtn').addEventListener('click',logout);
   $('exportBtn').addEventListener('click',exportBackup);
@@ -1545,11 +1956,13 @@ function bindStaticEvents(){
   document.querySelectorAll('.modal-backdrop').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)closeModal(m.id)}));
   document.body.addEventListener('click',async e=>{
     const close=e.target.closest('[data-close]');if(close){closeModal(close.dataset.close);return}
+    const securityAction=e.target.closest('[data-security-action]');if(securityAction){await handleSecurityAction(securityAction.dataset.securityAction);return}
     const open=e.target.closest('[data-open]'); if(open?.dataset.open) openDetail(open.dataset.open);
     const edit=e.target.closest('[data-edit]'); if(edit){closeModal('detailModal');editProspect(edit.dataset.edit)}
     const action=e.target.closest('[data-action]'); if(action) openAction(action.dataset.action,action.dataset.prospect||null);
     const teamMember=e.target.closest('[data-team-edit]');if(teamMember)openAction('teamMember',teamMember.dataset.teamEdit);
     const task=e.target.closest('[data-task-toggle]'); if(task) toggleTask(task.dataset.taskToggle);
+    const projectFile=e.target.closest('[data-project-open]');if(projectFile)openProjectFile(projectFile.dataset.projectOpen);
     const project=e.target.closest('[data-project-progress]');if(project)openAction('projectProgress',project.dataset.projectProgress);
     const documentButton=e.target.closest('[data-document-open]');if(documentButton)await openDocument(documentButton.dataset.documentOpen);
     const payment=e.target.closest('[data-payment]');if(payment)openAction('payment',payment.dataset.payment);
@@ -1571,6 +1984,7 @@ window.SC_APP={
   hasPermission,
   notify,
   openAction,
+  openSecurityCenter,
   openModal,
   closeModal,
   setView,
@@ -1585,6 +1999,7 @@ window.SC_APP={
   stageType,
   stageProbability,
   renderClients,
+  invoiceBalances,
   format:{esc,money,fmtDate,fmtDateTime,labelFrom,roleLabel,initials}
 };
 

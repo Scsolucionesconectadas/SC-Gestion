@@ -139,9 +139,9 @@ function activityEvents(context){
 
 function balanceLabel(context){
   const totals={};
-  context.invoices.filter(item=>!['cancelled'].includes(item.status)).forEach(invoice=>{
-    const paid=context.payments.filter(item=>item.invoice_id===invoice.id).reduce((sum,item)=>sum+Number(item.amount||0),0);
-    const currency=invoice.currency||'ARS';totals[currency]=(totals[currency]||0)+Math.max(0,Number(invoice.total||0)-paid);
+  app.invoiceBalances(context.invoices,context.payments).filter(invoice=>invoice.collectible || invoice.status==='paid').forEach(invoice=>{
+    const currency=invoice.currency||'ARS';
+    totals[currency]=(totals[currency]||0)+invoice.balance;
   });
   return Object.entries(totals).map(([currency,total])=>money(total,currency)).join(' · ')||'Sin saldo';
 }

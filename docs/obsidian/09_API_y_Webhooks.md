@@ -1,5 +1,13 @@
 # API y Webhooks
 
+## Operación por rubro
+
+El cliente autenticado usa PostgREST con RLS. Consulta `industry_profiles` por `organization_id`. Para aplicar cambios actualiza solo `sectors` y `modules` filtrando también por `revision`. Si no retorna la fila, se recarga el perfil para revisar el conflicto. Las versiones quedan en `industry_history`.
+
+Los módulos cargan `service_jobs`, `stock_items` y `stock_movements` por empresa con cursor de ID. Un alta envía el mismo UUID mientras se reintenta desde el mismo formulario. Las transiciones filtran por empresa, ID y estado previo. Se muestran mensajes específicos ante conflicto de reserva, duplicado, transición inválida, falta de permiso o saldo insuficiente. Sin servicios externos ni webhooks nuevos.
+
+La firma de `convert_accepted_proposal(uuid,jsonb)` se conserva. La función autoriza la empresa y los módulos en el servidor, bloquea la propuesta y delega la conversión en una función privada. Un reintento devuelve los identificadores existentes. La lectura paginada de hitos y partes usa PostgREST con filtros de empresa y proyecto. Las altas llevan un identificador de solicitud y los cambios de planificación solo alcanzan filas abiertas.
+
 ## Edge Function `ai-agent`
 
 `POST /functions/v1/ai-agent`
@@ -31,6 +39,18 @@ La ejecución toma el token OAuth cifrado de la empresa, lo renueva si correspon
 Operaciones: `connection_status` y `send_email`. `send_email` recibe `organization_id` y `message_id`; el cuerpo, destinatarios y adjuntos se recuperan desde la base y Storage privados. Requiere JWT, permiso `communications.send`, límite de frecuencia e idempotencia por mensaje.
 
 No existen webhooks públicos en esta versión.
+
+## Edge Function `account-recovery`
+
+`POST /functions/v1/account-recovery`
+
+La revisión local acepta `{ "username": "usuario" }` para solicitar un enlace. Devuelve una respuesta genérica y usa el destino fijo del ERP. Mantiene el registro de intentos con hashes privados.
+
+El envío requiere que el correo actual coincida con el verificado para esa identidad. Las acciones `verification-status`, `request-code` y `confirm-code` requieren un JWT válido. Para solicitar o confirmar un código se requiere autenticación reciente por contraseña y AAL2 si hay MFA activo. El código expira a los 15 minutos y se consume una sola vez; se admite un envío cada cinco minutos por cuenta. Sin `RECOVERY_HASH_SECRET`, `RESEND_API_KEY` o `RESEND_FROM`, responde `503 RECOVERY_UNAVAILABLE`.
+
+## RPC `register_invoice_payment`
+
+La nueva operación de cobros es `POST /rest/v1/rpc/register_invoice_payment`. Recibe identificadores de solicitud, empresa y comprobante, importe, fecha, método, referencia y notas. El servidor obtiene la moneda del comprobante y el usuario del JWT. Un reintento conserva el ID. Se requieren los permisos de lectura y escritura de facturación de la empresa.
 
 ## RPC `save_commercial_proposal`
 
@@ -68,4 +88,4 @@ Recibe `p_organization_id` y `p_stages`, un arreglo de entre 3 y 20 etapas con c
 
 ## CORS productivo
 
-`ai-agent`, `communications` y las acciones POST de `chatgpt-oauth` permiten `https://erp.scsolucionesconectadas.com.ar` y los orígenes locales documentados. Una preflight desde otro origen recibe `403`; CORS complementa JWT, permisos y RLS, pero no los reemplaza.
+`ai-agent`, `communications`, `account-recovery` y las acciones POST de `chatgpt-oauth` permiten `https://erp.scsolucionesconectadas.com.ar` y los orígenes locales documentados. Una preflight desde otro origen recibe `403`; CORS complementa autenticación, permisos y RLS, pero no los reemplaza.

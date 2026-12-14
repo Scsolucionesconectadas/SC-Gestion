@@ -1,5 +1,57 @@
 # Bitácora de Desarrollo
 
+## 2026-12-13 - Piloto de rubros en SC Gestión
+
+- Se incorporaron el catálogo de 42 perfiles, configuración por propietario, accesos de Inicio y cuatro módulos compartidos. El detalle y los objetivos están en [[17_SaaS_por_rubros]].
+- Archivos principales en `assets/js/industries.js`, `industry-settings.js`, `operations.js`, `operation-data.js`, `app.js`, `workspace.js`, `assets/css/operations.css`, `index.html`, `package.json`, migración `20261214010811_industry_workspaces.sql` y pruebas de interfaz y SQL.
+- Verificados lint, 19 pruebas Playwright en Edge y pantallas de 320 a 1440 px. Se corrigió el contraste de cancelación en tema oscuro y la posición de entrada al módulo.
+- En PostgreSQL 17 desechable se reprodujeron las migraciones excepto el cron de vencimientos, con Auth y Storage de prueba. Pasaron las regresiones de operaciones y ejecución de proyectos. Dos ventas concurrentes de cuatro unidades sobre cinco disponibles dejaron una venta y una unidad.
+- Pendientes la validación en staging, la entrega de eventos Realtime en Supabase y el despliegue. Sin operaciones en la base de producción ni alta de clientes reales.
+
+## 2026-12-01 - Del presupuesto aceptado al registro de horas
+
+- El editor de presupuestos muestra horas por etapa. La ficha del proyecto permite planificar la entrega, aceptar hitos y registrar trabajo. El respaldo incluye los hitos y partes visibles para el usuario.
+- Se revisaron el recorrido en Edge, los permisos por empresa, la aceptación terminal, la conversión repetida y la copia de un proyecto histórico en PostgreSQL 17. La prueba usa Auth y Storage mínimos de laboratorio y omite el cron ajeno a esta entrega.
+- La regresión SQL quedó en `tests/sql/project-execution.sql`. El entorno publicado de recuperación sigue respondiendo HTTP 503 a una solicitud vacía. Quedan pendientes staging y despliegue.
+- Pasaron las 15 pruebas del ERP en Edge. Dos sesiones concurrentes con la misma propuesta devolvieron una conversión nueva y una existente. La base conservó un proyecto, dos hitos y una tarea.
+
+## 2026-12-01 - Cobros, acceso y ficha de proyecto
+
+- Administración y Cliente 360° calculan el saldo por moneda a partir de los pagos del comprobante. En PostgreSQL el registro del pago y la actualización del estado comparten transacción. Archivos principales: `app.js`, `customer360.js` y la migración `billing_payment_balances`.
+- El Centro de seguridad verifica el correo mediante código temporal. El backend consulta la prueba de titularidad antes de generar un enlace. Cambios en `account-recovery` y la migración `verified_recovery_email`. Si Auth exige MFA y no hay un autenticador compatible disponible, el portal mantiene el acceso bloqueado.
+- La ficha de proyecto enlaza tareas y documentos y reúne presupuesto de origen y cobros por permiso. Se documentaron alcance y dependencias en [[16_Plan_Operativo_SC]].
+- Validación local: regresión de 320.000 ARS con dos pagos de 160.000, registro concurrente y reintento en PostgreSQL 17 aislado. El recorrido de conversión abre el proyecto y una tarea asociada. Se comprobó el ancho de la ficha en 1440 y 390 px. Las pruebas de código de correo usan un transporte simulado.
+- Pasaron las 14 pruebas automatizadas, el lint y el chequeo de tipos de Deno. La función pública ejecutada en Deno con proveedor simulado devolvió el mismo mensaje en ambos casos y generó un envío únicamente para el correo verificado. La RPC de cobros conservó un único pago al repetir el identificador y cerró un comprobante en USD con centavos.
+- Pendiente de publicación, configuración del remitente y prueba de recuperación completa con una cuenta y buzón controlados. No se han cambiado cuentas reales.
+
+## 2026-10-01 - Centro de seguridad y recuperación protegida
+
+**Cambios realizados:**
+- Se incorporó un Centro de seguridad con estado de cuenta, cambio de contraseña, MFA TOTP y cierre de otras sesiones.
+- El login ahora interpone el desafío MFA antes de cargar la aplicación cuando Supabase indica `aal1 -> aal2`.
+- Se endureció la contraseña a 12 caracteres, mayúscula, minúscula y número; los cambios voluntarios exigen la clave actual.
+- Se creó y desplegó `account-recovery`, con CORS estricto, respuesta no enumerable, rate limiting por hashes y envío futuro mediante Resend al correo profesional.
+- Se aplicó `password_recovery_attempts` con RLS, sin privilegios de navegador y acceso exclusivo de `service_role`.
+
+**Archivos modificados:**
+- `index.html`, `assets/css/app.css`, `assets/js/app.js`, `assets/js/workspace.js`.
+- `supabase/config.toml`, `supabase/functions/account-recovery/index.ts`.
+- `supabase/migrations/20261001163024_password_recovery_rate_limit.sql`.
+- `tests/app-shell.spec.js`.
+
+**Validaciones realizadas:**
+- Sintaxis JavaScript y HTML Validate aprobados.
+- Suite Playwright completa aprobada: 11/11 recorridos.
+- Inspección visual del Centro de seguridad en 390x844: sin desborde horizontal, controles legibles y desplazamiento vertical correcto.
+- Prueba real con `areyes`: API MFA disponible, `aal1`, Centro de seguridad sin errores y cero desborde horizontal.
+- Alta reversible de TOTP: QR generado y cancelación confirmada con cero factores residuales.
+- Edge Function activa; mientras faltan secretos responde `503 RECOVERY_UNAVAILABLE` sin procesar usuarios.
+- RLS verificada: `anon` y `authenticated` sin acceso; `service_role` con acceso explícito.
+
+**Pendientes detectados:**
+- Configurar `RECOVERY_HASH_SECRET`, Resend y correos profesionales reales para habilitar el envío.
+- Enrolar TOTP en cuentas propietarias y activar protección contra contraseñas filtradas en Supabase Auth.
+
 ## 2026-09-28 - Portal multiempresa
 
 **Cambios realizados:**

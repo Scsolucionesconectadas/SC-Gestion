@@ -1,5 +1,41 @@
 # Errores y Soluciones
 
+## 2026-12-13 - Encabezado y controles de la agenda
+
+**Síntoma**
+En Operación el encabezado podía quedar fuera de la vista al entrar desde Configuración. Cancelar turno perdía contraste en tema oscuro y el control de fecha podía quedar corto en una notebook.
+
+**Causa**
+El cambio de sección conservaba la posición vertical, el botón usaba un fondo nativo y la fecha compartía el ancho disponible con los minutos.
+
+**Solución aplicada**
+La entrada a Operación restablece la posición superior. El botón usa un fondo del tema y los minutos pasan a la fila siguiente si falta ancho para la fecha.
+
+**Cómo evitarlo**
+Comprobar la navegación con el formulario ya desplazado y revisar 320, 1120 y 1280 px en claro y oscuro. Archivos relacionados en `assets/js/app.js`, `assets/js/operations.js` y `assets/css/operations.css`.
+
+## 2026-12-01 - Conversión de una propuesta con tareas
+
+La prueba con el rol `authenticated` encontró que la conversión no podía bloquear ni actualizar la propuesta después de restringir su edición al constructor. El punto de entrada ahora comprueba permisos y empresa y ejecuta la transacción existente con permisos acotados al procedimiento. La tabla sigue protegida frente a escrituras directas.
+
+La notificación de asignación también fallaba porque `ON CONFLICT (dedupe_key)` no reconocía el índice único parcial. La migración de hitos lo reemplaza por un índice único que admite múltiples valores nulos. La regresión convierte una propuesta, crea una tarea, verifica una notificación y vuelve a convertir sin duplicar el trabajo.
+
+## 2026-12-01 - Saldo pendiente con pagos parciales
+
+Un comprobante de 320.000 ARS seguía mostrando el importe completo en el indicador después de cobrar 160.000 ARS. El tablero y la vista SQL sumaban importes nominales; Cliente 360° también incluía borradores. La revisión local calcula el saldo exigible por comprobante y moneda, y cubre los pagos parciales y el cierre en la suite. Los registros simultáneos se serializan en el comprobante.
+
+## 2026-10-01 - Recuperación nativa apuntaba a correos internos
+
+**Síntoma:** `resetPasswordForEmail` aceptaba la solicitud, pero el enlace se enviaría a direcciones `usuario@crm.sc.local` sin una casilla real.
+
+**Causa:** el login por nombre de usuario se implementó derivando un email técnico para Supabase Auth, separado del correo profesional del perfil.
+
+**Solución aplicada:** reemplazar el envío desde el navegador por `account-recovery`. La Edge Function busca la identidad con privilegios de servidor, genera el enlace sin enviarlo y lo entrega mediante Resend al correo real de `profiles.email`, con respuesta genérica y rate limiting.
+
+**Cómo evitarlo:** distinguir siempre identidad técnica y canal de recuperación; no considerar terminado un flujo de email solo porque el proveedor acepta una dirección sintética.
+
+**Archivos relacionados:** `assets/js/app.js`, `supabase/functions/account-recovery/index.ts`, `supabase/migrations/20261001163024_password_recovery_rate_limit.sql`.
+
 ## 2026-09-28 - Migración de vistas
 
 **Síntoma:** PostgreSQL rechazó `create or replace view` por cambio de columnas.

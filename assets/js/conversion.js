@@ -1,4 +1,5 @@
 import dayjs from 'https://cdn.jsdelivr.net/npm/dayjs@1.11.23/+esm';
+import { seedDemoStages } from './project-execution.js';
 
 const app=window.SC_APP;
 const $=id=>document.getElementById(id);
@@ -108,6 +109,7 @@ async function convertDemo(conversion){
   }
   const previous=flow.lead.status;
   Object.assign(flow.quote,{converted_client_id:clientId,converted_project_id:projectId,converted_at:now,converted_by:app.currentProfile?.id});
+  seedDemoStages(app.data,flow.quote);
   Object.assign(flow.lead,{status:'Cliente',probability:100,next_action:projectId?'Iniciar proyecto':'Completar alta del cliente',next_followup:dayjs().format('YYYY-MM-DD'),stage_entered_at:now,updated_at:now});
   app.data.prospectStageHistory.unshift({id:uuid(),organization_id:app.activeOrganization?.id||'demo-sc',prospect_id:flow.lead.id,from_status:previous,to_status:'Cliente',reason:null,changed_by:app.currentProfile?.id,changed_at:now});
   app.saveDemo();

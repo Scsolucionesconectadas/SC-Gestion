@@ -9,11 +9,77 @@ async function enterDemo(page) {
     body: 'window.SC_CONFIG = {};'
   }));
   await page.goto('/');
+  await expect(page.locator('#forgotPasswordBtn')).toBeVisible();
+  await expect(page.locator('#mfaChallengePanel')).toBeHidden();
   await page.getByRole('button', { name: /Entrar a la demo/i }).click();
   await expect(page.locator('#appShell')).toBeVisible();
   await expect(page.locator('#authShell')).toBeHidden();
   return runtimeErrors;
 }
+
+test('planifica una entrega, registra un exceso de horas y conserva la aceptación', async ({ page }) => {
+  const errors = await enterDemo(page);
+  const openProject = async () => {
+    await page.locator('[data-view="projects"]').click();
+    await page.getByRole('button',{name:'Portal de pedidos conectado',exact:true}).click();
+  };
+  await openProject();
+  const panel = page.locator('#projectExecution');
+  await expect(panel).toContainText('Este proyecto todavía no tiene hitos.');
+  await panel.getByText('Nuevo hito',{exact:true}).click();
+  const add = panel.locator('[data-kind="add"]');
+  await add.getByLabel('Nombre del hito').fill('Entrega del tablero');
+  await add.getByLabel('Responsable').selectOption('demo-maikol');
+  await add.getByLabel('Fecha de entrega').fill('2026-12-18');
+  await add.getByRole('button',{name:'Crear hito'}).click();
+  await expect(panel.getByRole('status')).toHaveText('Hito creado.');
+  await panel.getByText('Planificar entrega',{exact:true}).click();
+  const plan = panel.locator('[data-kind="plan"]');
+  await plan.getByLabel('Responsable').selectOption('demo-alexis');
+  await plan.getByRole('button',{name:'Guardar entrega'}).click();
+  await expect(panel.locator('.execution-stage')).toContainText('Alexis Reyes');
+  await panel.getByText('Registrar horas',{exact:true}).click();
+  const part = panel.locator('[data-kind="time"]');
+  await part.getByLabel('Horas trabajadas').fill('1.75');
+  await part.getByLabel('Detalle del trabajo').fill('Validación del tablero');
+  await part.getByRole('button',{name:'Guardar horas'}).click();
+  await expect(panel.locator('.execution-totals')).toContainText('Restantes-1,75 h');
+  page.once('dialog',dialog=>dialog.accept());
+  await panel.getByRole('button',{name:'Aceptar hito'}).click();
+  await expect(panel.locator('.execution-stage')).toContainText('Aceptado el');
+  await expect(panel.getByRole('button',{name:'Aceptar hito'})).toHaveCount(0);
+  await page.reload();
+  await page.getByRole('button',{name:/Entrar a la demo/i}).click();
+  await openProject();
+  await panel.getByText('Partes de horas (1)',{exact:true}).click();
+  await expect(panel.locator('.execution-history')).toContainText('Maikol Betancourt');
+  await expect(panel.locator('.execution-history')).toContainText('Validación del tablero');
+  await page.setViewportSize({width:360,height:740});
+  expect(await panel.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  expect(errors).toEqual([]);
+});
+
+test('descuenta cobros parciales del saldo y cierra el comprobante al cobrar el resto', async ({ page }) => {
+  await enterDemo(page);
+  await page.locator('[data-view="billing"]').click();
+  const row = page.locator('#invoiceRows tr').first();
+  const pending = page.locator('#billingKpis .kpi').filter({ hasText: 'Pendiente' });
+  const paid = page.locator('#billingKpis .kpi').filter({ hasText: 'Cobrado' });
+  await expect(pending).toContainText('320.000');
+  for (const remaining of [160000, 0]) {
+    await row.getByRole('button', { name: 'Registrar pago' }).click();
+    await page.locator('#actionForm [name="amount"]').fill('160000');
+    await page.locator('#actionForm').getByRole('button', { name: 'Registrar pago' }).click();
+    await expect(page.locator('#actionModal')).toBeHidden();
+    await expect(pending.locator('strong')).toHaveText(remaining ? /160\.000,00/ : /^\$\s*0,00$/);
+    await expect(paid).toContainText(remaining ? '160.000' : '320.000');
+  }
+  await expect(row).toContainText('Pagado');
+  await expect(row.getByRole('button', { name: 'Registrar pago' })).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('#mobileInvoices')).toContainText(/Saldo\s*\$\s*0,00/);
+  await expect(page.locator('#mobileInvoices [data-payment]')).toHaveCount(0);
+});
 
 test('recorre y opera los módulos multiempresa en modo demo', async ({ page }) => {
   const runtimeErrors = await enterDemo(page);
@@ -24,6 +90,14 @@ test('recorre y opera los módulos multiempresa en modo demo', async ({ page }) 
   await page.locator('[data-user-action="profile"]').click();
   await expect(page.locator('#actionTitle')).toHaveText('Mi perfil');
   await page.locator('#actionForm [data-close="actionModal"]').click();
+  await expect(page.locator('#actionModal')).toBeHidden();
+
+  await page.locator('#userPill').click();
+  await page.locator('[data-user-action="security"]').click();
+  await expect(page.locator('#actionTitle')).toHaveText('Seguridad de la cuenta');
+  await expect(page.locator('#actionBody')).toContainText('Verificación en dos pasos');
+  await expect(page.locator('#actionBody')).toContainText('Cerrar otras sesiones');
+  await page.locator('#actionModal [data-close="actionModal"]').click();
   await expect(page.locator('#actionModal')).toBeHidden();
 
   await page.locator('[data-view="team"]').click();
@@ -200,6 +274,10 @@ test('crea, calcula, versiona y exporta presupuestos por etapas', async ({ page 
   await page.locator('[data-header="project_name"]').fill('Operación comercial conectada');
   await page.locator('[data-item-field="description"]').first().fill('Relevamiento e implementación');
   await page.locator('[data-item-field="quantity"]').first().fill('2');
+  await expect(page.locator('[data-stage-hours]').first()).toHaveText('2 h presupuestadas');
+  await page.locator('[data-item-field="unit"]').first().selectOption('licencia');
+  await expect(page.locator('[data-stage-hours]').first()).toHaveText('0 h presupuestadas');
+  await page.locator('[data-item-field="unit"]').first().selectOption('hora');
   await page.locator('[data-item-field="unit_cost"]').first().fill('1000');
   await page.locator('[data-item-field="margin_percent"]').first().fill('25');
   await page.locator('[data-header="tax_percent"]').fill('21');
@@ -430,6 +508,19 @@ test('convierte una propuesta aceptada en cliente, proyecto y tareas con trazabi
   await expect(page.locator('#clientRows')).toContainText('Taller Ruta · Demo');
   await page.locator('[data-view="projects"]').click();
   await expect(page.locator('#projectGrid')).toContainText('Digitalización del taller');
+  await page.getByRole('button',{name:'Digitalización del taller',exact:true}).click();
+  await expect(page.locator('#actionTitle')).toHaveText('Digitalización del taller');
+  await expect(page.locator('.project-file')).toContainText('PRE-2026-0001');
+  await expect(page.locator('.project-file [data-task-open]')).toHaveCount(3);
+  await expect(page.locator('#projectExecution .execution-stage')).toHaveCount(1);
+  await expect(page.locator('#projectExecution .execution-stage')).toContainText('Implementación inicial');
+  await expect(page.locator('#projectExecution .execution-totals')).toContainText('34 h');
+  await page.setViewportSize({width:390,height:844});
+  expect(await page.locator('.project-file').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  await page.locator('.project-file [data-task-open]').first().click();
+  await expect(page.locator('#actionEyebrow')).toHaveText('DETALLE DE TAREA');
+  await page.locator('#actionModal [data-close="actionModal"]').click();
+  await page.setViewportSize({width:1280,height:900});
   await page.locator('[data-view="tasks"]').click();
   await expect(page.locator('#taskBoard')).toContainText('Coordinar reunión de inicio');
   await page.locator('[data-view="pipeline"]').click();
@@ -467,6 +558,8 @@ test('guarda vistas personales y consolida clientes desde la ficha 360', async (
     app.data.projects.push({id:'demo-project-duplicate',organization_id:'demo-sc',client_id:'demo-client-duplicate',name:'Proyecto duplicado',status:'planned',progress:10,created_at:now,updated_at:now});
     app.data.documents.push({id:'demo-document-duplicate',organization_id:'demo-sc',client_id:'demo-client-duplicate',title:'Documento duplicado',category:'other',status:'draft',created_at:now,updated_at:now});
     app.data.invoices.push({id:'demo-invoice-duplicate',organization_id:'demo-sc',client_id:'demo-client-duplicate',internal_number:'INT-DUP',currency:'ARS',total:15000,status:'draft',created_at:now});
+    app.data.invoices.push({id:'demo-invoice-partial',organization_id:'demo-sc',client_id:'demo-client-duplicate',internal_number:'INT-PARCIAL',currency:'ARS',total:30000,status:'partially_paid',created_at:now});
+    app.data.payments.push({id:'demo-payment-partial',organization_id:'demo-sc',invoice_id:'demo-invoice-partial',currency:'ARS',amount:12000,paid_at:now});
     app.data.emailMessages.push({id:'demo-email-duplicate',organization_id:'demo-sc',related_type:'client',related_id:'demo-client-duplicate',subject:'Correo duplicado',status:'draft',created_at:now});
     app.saveDemo();
   });
@@ -478,7 +571,7 @@ test('guarda vistas personales y consolida clientes desde la ficha 360', async (
   await duplicateRow.locator('[data-client-open]').click();
   await expect(page.locator('#client360Title')).toHaveText('Distribuidora Norte Demo');
   await expect(page.locator('.client-timeline')).toContainText('Proyecto duplicado');
-  await expect(page.locator('.client360-kpis')).toContainText('15.000');
+  await expect(page.locator('.client360-kpis')).toContainText('18.000');
 
   await page.setViewportSize({width:390,height:844});
   const mobileModal=await page.locator('.client360-modal').boundingBox();

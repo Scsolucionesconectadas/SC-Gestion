@@ -1,5 +1,17 @@
 # Deploy e Infraestructura
 
+## 2026-12-13 · Salida de diciembre
+
+Se aplicaron en Supabase las migraciones de saldo, verificación de correo, hitos y horas, y rubros. El historial se contrasta por nombre porque los identificadores de versión remotos difieren de los archivos del repositorio. La función `account-recovery` v3 está activa, con envío pendiente de configurar. Las tablas nuevas tienen RLS, sin SELECT anónimo. Los complementos comienzan desactivados.
+
+Cloudflare gestiona los servidores DNS del dominio principal. El subdominio del ERP responde directamente desde GitHub Pages por HTTPS, con publicación desde `main` en la raíz. Se conserva esa ruta. El panel local de demostración no utiliza credenciales productivas.
+
+## Piloto de rubros
+
+Antes de distribuir el nuevo frontend, respaldar y ensayar `20261214010811_industry_workspaces.sql` con las migraciones anteriores en staging. Validar disponibilidad de `btree_gist`, publicación `supabase_realtime`, alta de empresas, RLS con usuarios de prueba y restauración. Confirmar que los módulos nuevos empiezan apagados. En caso de retroceso, restaurar el frontend anterior y mantener tablas e historial. No borrar las operaciones al desactivar módulos. La publicación del cambio sigue pendiente.
+
+Para desplegar hitos y horas, ensayar primero `20261202005604_project_execution_hours.sql` sobre una copia reciente. Verificar duración del nuevo índice de notificaciones y la migración de proyectos históricos. Aplicar la migración antes de servir el frontend que consulta las nuevas tablas. En staging, ingresar con un responsable, convertir una propuesta, cargar un parte y volver a abrir el proyecto.
+
 ## Repositorios
 
 - Portal operativo: `https://github.com/Scsolucionesconectadas/SC-Gestion`, repositorio público.
@@ -10,15 +22,17 @@
 
 - Proyecto: `sc-crm-comercial`.
 - Región: `sa-east-1`.
-- Edge Functions: `ai-agent` v6 y `communications` con JWT; `chatgpt-oauth` v2 con callback público y autenticación manual para acciones POST.
-- Migraciones aplicadas hasta `20260930005207_chatgpt_oauth_indexes.sql`.
+- Edge Functions: `ai-agent` v6 y `communications` con JWT; `chatgpt-oauth` v2 con callback público y autenticación manual para acciones POST; `account-recovery` v1 pública con CORS, respuesta no enumerable y rate limiting.
+- Migraciones aplicadas hasta `20261001163306 password_recovery_rate_limit`.
 - Bucket privado `profile-avatars`: máximo 2 MB, JPEG/PNG/WebP y acceso controlado por membresías.
 - Bucket privado `generated-pdfs`: documentos internos no fiscales accesibles por permisos de facturación y comunicaciones.
 
 ## Requisitos antes de producción
 
+Para la entrega de diciembre, comprobar el historial de migraciones (la bitácora de recuperación original tiene distinta marca de tiempo local y remota). Aplicar las dos migraciones nuevas, publicar `account-recovery` con su archivo `verification.ts` y después servir el frontend actualizado. Mantener los envíos desactivados hasta que esté desplegada la comprobación de dirección verificada. Configurar los secretos en Supabase y usar una cuenta controlada para verificar correo, recuperar acceso y comprobar el ingreso. Probar un cobro parcial, su saldo y su cancelación con un segundo cobro en datos de prueba de la empresa.
+
 1. Confirmar el reemplazo de todas las contraseñas temporales por claves fuertes y únicas.
-2. Activar recuperación de contraseña, MFA y protección contra contraseñas filtradas.
+2. Cargar `RECOVERY_HASH_SECRET`, configurar Resend, completar correos profesionales, enrolar MFA y activar protección contra contraseñas filtradas.
 3. Ejecutar prueba multi-tenant con usuarios reales.
 4. Definir backups, monitoreo y rollback.
 5. Configurar un dominio remitente de Resend y validar un envío controlado.

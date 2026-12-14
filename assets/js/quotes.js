@@ -1,5 +1,6 @@
 import { jsPDF } from 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm';
 import dayjs from 'https://cdn.jsdelivr.net/npm/dayjs@1.11.23/+esm';
+import { soldHours } from './project-execution.js';
 
 const app=window.SC_APP;
 const $=id=>document.getElementById(id);
@@ -190,7 +191,7 @@ function qualityChecks(){
 
 function sectionMarkup(section,sectionIndex,disabled){
   const conceptual=editor.proposal_type==='conceptual';
-  return '<section class="quote-stage '+(conceptual?'is-conceptual':'')+'" data-stage="'+sectionIndex+'"><div class="quote-stage-head"><span class="quote-stage-number">'+String(sectionIndex+1).padStart(2,'0')+'</span><label><span>'+(conceptual?'Nombre del módulo o solución':'Nombre de la etapa')+'</span><input data-section-field="title" value="'+esc(section.title)+'" maxlength="160" '+disabled+'></label><button type="button" class="icon-btn quote-remove" data-remove-section="'+sectionIndex+'" aria-label="Eliminar '+(conceptual?'módulo':'etapa')+'" '+disabled+'><i data-lucide="trash-2"></i></button></div><label class="quote-stage-description"><span>'+(conceptual?'Descripción conceptual y resultado esperado':'Descripción y entregable')+'</span><textarea data-section-field="description" rows="3" maxlength="1200" '+disabled+'>'+esc(section.description||'')+'</textarea></label><div class="quote-lines-head"><span>'+(conceptual?'Conceptos incluidos':'Conceptos')+'</span><button type="button" class="btn btn-secondary" data-add-item="'+sectionIndex+'" '+disabled+'><i data-lucide="plus"></i>Agregar concepto</button></div><div class="quote-lines">'+section.items.map((item,itemIndex)=>itemMarkup(item,sectionIndex,itemIndex,disabled)).join('')+'</div><div class="quote-stage-total"><span>'+(conceptual?'Inversión del módulo':'Total etapa')+'</span><strong data-section-total="'+sectionIndex+'">'+money(section.items.reduce((sum,item)=>sum+number(item.quantity)*number(item.unit_cost)*(1+number(item.margin_percent)/100),0),editor.currency)+'</strong></div></section>';
+  return '<section class="quote-stage '+(conceptual?'is-conceptual':'')+'" data-stage="'+sectionIndex+'"><div class="quote-stage-head"><span class="quote-stage-number">'+String(sectionIndex+1).padStart(2,'0')+'</span><label><span>'+(conceptual?'Nombre del módulo o solución':'Nombre de la etapa')+'</span><input data-section-field="title" value="'+esc(section.title)+'" maxlength="160" '+disabled+'></label><button type="button" class="icon-btn quote-remove" data-remove-section="'+sectionIndex+'" aria-label="Eliminar '+(conceptual?'módulo':'etapa')+'" '+disabled+'><i data-lucide="trash-2"></i></button></div><label class="quote-stage-description"><span>'+(conceptual?'Descripción conceptual y resultado esperado':'Descripción y entregable')+'</span><textarea data-section-field="description" rows="3" maxlength="1200" '+disabled+'>'+esc(section.description||'')+'</textarea></label><div class="quote-lines-head"><span>'+(conceptual?'Conceptos incluidos':'Conceptos')+'</span><button type="button" class="btn btn-secondary" data-add-item="'+sectionIndex+'" '+disabled+'><i data-lucide="plus"></i>Agregar concepto</button></div><div class="quote-lines">'+section.items.map((item,itemIndex)=>itemMarkup(item,sectionIndex,itemIndex,disabled)).join('')+'</div><div class="quote-stage-total"><span>'+(conceptual?'Inversión del módulo':'Total etapa')+'</span><small data-stage-hours></small><strong data-section-total="'+sectionIndex+'">'+money(section.items.reduce((sum,item)=>sum+number(item.quantity)*number(item.unit_cost)*(1+number(item.margin_percent)/100),0),editor.currency)+'</strong></div></section>';
 }
 
 function itemMarkup(item,sectionIndex,itemIndex,disabled){
@@ -293,6 +294,7 @@ function updateCalculations(){
     });
     const stageTotal=section.items.reduce((sum,item)=>sum+number(item.quantity)*number(item.unit_cost)*(1+number(item.margin_percent)/100),0);
     stage.querySelector('[data-section-total]').textContent=money(stageTotal,editor.currency);
+    stage.querySelector('[data-stage-hours]').textContent=soldHours(section.items).toLocaleString('es-AR')+' h presupuestadas';
   });
   const quality=$('quoteQuality');
   if(quality){quality.innerHTML=qualityChecks().map(([label,ok])=>'<div class="'+(ok?'ok':'pending')+'"><i data-lucide="'+(ok?'check-circle-2':'circle-dashed')+'"></i><span>'+label+'</span></div>').join('');icon()}

@@ -4,6 +4,22 @@
 
 PostgreSQL 17 en Supabase.
 
+## Rubros y operación
+
+Migración `supabase/migrations/20261214010811_industry_workspaces.sql`. El piloto usa `btree_gist` para excluir intervalos superpuestos. El único cambio de publicación de Realtime es la tabla de perfiles. No modifica registros del CRM existente.
+
+- `industry_profiles` tiene una fila por empresa. La migración crea las faltantes y el trigger de alta cubre empresas nuevas. Los campos `sectors` y `modules` son editables por el propietario. `included` lo define el servidor. `revision` evita pisar un guardado concurrente desde el formulario. `industry_history` registra cada versión y su autor.
+- `private.module_access` verifica empresa activa, perfil activo, membresía, inclusión y activación del módulo, lectura y, si corresponde, escritura. Se agregan permisos `view` y `write` para `agenda`, `orders`, `stock` y `sales`. Fuera del propietario deben delegarse explícitamente. Las políticas de los módulos existentes no cambian.
+- `service_jobs` relaciona la ficha del cliente y la empresa por clave compuesta. Registra una reserva o una orden. La reserva usa hora local de la empresa, un recurso textual normalizado, duración de 5 a 720 minutos y un intervalo que excluye el final. Cancelar libera el horario. La actualización del usuario se limita al estado, con validación de transiciones en servidor.
+- `stock_items` identifica una posición por empresa, SKU y lote. `stock_movements` guarda entradas, consumos y ventas inmutables. El trigger de alta aplica una variación condicional al saldo. Si faltan unidades falla la transacción. El precio de venta requiere acceso a Ventas y queda en la moneda de la empresa al registrar el movimiento.
+- Los índices cubren empresa y fecha, cliente, artículo y exclusión por recurso. El respaldo JSON descargable solo contiene registros operativos activos y autorizados. La restauración completa requiere un respaldo independiente de la base.
+
+## Hitos y partes de horas
+
+La migración `20261202005604_project_execution_hours.sql` crea `project_milestones` y `project_time_entries`. Las claves compuestas vinculan empresa, proyecto, hito y tarea. El autor del parte se toma de la sesión. La lectura requiere `projects.view`, la planificación requiere además `projects.write` y la carga de horas admite `projects.write` o `tasks.write`. Vincular una tarea también requiere `tasks.view`.
+
+Al convertir una propuesta se copian título, posición, versión y cantidad de las líneas con unidad «hora». La migración recorre proyectos ya vinculados y usa las líneas persistidas cuando falta el snapshot. La cuenta autenticada solo puede modificar entrega, responsable y aceptación de un hito abierto. Los hitos manuales arrancan con cero horas vendidas. Los partes guardan centésimas de hora y se pueden registrar después de la aceptación para reflejar trabajo ya realizado.
+
 ## Entidades principales
 
 - Acceso: `profiles`, `organizations`, `memberships`.
@@ -38,6 +54,9 @@ La RPC `convert_accepted_proposal` usa `security invoker`, exige una propuesta a
 
 ## Migraciones
 
+- `20261202003456_billing_payment_balances.sql` (local): `private.apply_invoice_payment` bloquea el comprobante al insertar, verifica moneda y saldo, admite la repetición idéntica del mismo ID y actualiza el estado dentro de la transacción. `billing_summary` suma los cobros por moneda y descuenta los parciales. Un borrador o un comprobante pendiente de aprobación no constituye deuda exigible.
+- `20261202003655_verified_recovery_email.sql` (local): `recovery_email_verifications` registra el correo verificado por identidad y un único desafío pendiente. Solo el servidor usa la tabla y la función `reserve_recovery_verification`; ninguna dirección preexistente se verifica automáticamente.
+
 - Migraciones heredadas: esquema CRM e IA.
 - `20260928215846_multi_company_core.sql`: tenant, módulos, seguridad e índices.
 - `20260928224400_cover_foreign_keys.sql`: índices de cobertura para las 27 claves foráneas señaladas por el Performance Advisor.
@@ -63,6 +82,7 @@ La RPC `convert_accepted_proposal` usa `security invoker`, exige una propuesta a
 - `20261001025917_pipeline_saved_views_user_index.sql`: cobertura de la clave foránea de usuario detectada por Performance Advisor.
 - `20261001125652_configurable_pipeline_stages.sql`: catálogo de etapas por empresa, sembrado automático, RLS, guardado transaccional y validación de movimientos. Aplicada en Supabase como versión `20261001131105`.
 - `20261001131727_pipeline_stage_audit.sql`: auditoría de altas y modificaciones del catálogo. Aplicada en Supabase como versión `20261001131743`.
+- `20261001163024_password_recovery_rate_limit.sql`: bitácora privada de solicitudes de recuperación con hashes, estados limitados, índices por ventana temporal, RLS sin políticas de navegador y privilegios exclusivos para `service_role`. Aplicada en Supabase como versión `20261001163306`.
 
 ## Perfiles y membresías
 

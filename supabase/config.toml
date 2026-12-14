@@ -8,3 +8,6 @@ verify_jwt = true
 
 [functions.chatgpt-oauth]
 verify_jwt = false
+
+[functions.account-recovery]
+verify_jwt = false

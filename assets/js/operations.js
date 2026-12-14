@@ -1,0 +1,276 @@
+import { industries, modules, allowed, healthSectors, templateFor, suggestions } from './industries.js';
+import { addOperation, operationError, readOperations, stepJob, transitions } from './operation-data.js';
+
+const $=id=>document.getElementById(id);
+const icon=name=>`<i data-lucide="${name}" aria-hidden="true"></i>`;
+const esc=value=>window.SC_APP.format.esc(value);
+const refreshIcons=()=>window.lucide?.createIcons();
+const shortcuts={clients:['Clientes','clients.view'],projects:['Proyectos','projects.view'],budgets:['Presupuestos','quotes.view'],
+  billing:['Administración','billing.view'],pipeline:['Pipeline','crm.view'],tasks:['Tareas','tasks.view'],documents:['Documentos','documents.view']};
+const labels={new:'Pendiente',confirmed:'Confirmado',arrived:'En espera',started:'En curso',ready:'Lista para entregar',done:'Finalizado',cancelled:'Cancelado'};
+const stepLabels={confirmed:'Confirmar turno',started:'Iniciar trabajo',ready:'Marcar lista',done:'Finalizar turno'};
+let selected,renderId=0;
+
+export function clearOperations(){
+  renderId++;
+  selected=null;
+  $('operationsView').replaceChildren();
+  $('industryHome').replaceChildren();
+  $('industryHome').hidden=true;
+  document.querySelector('[data-view="operations"]').hidden=true;
+  $('settingsSurface').replaceChildren();
+}
+
+export function availableModules(app){
+  const sectors=app.data.industry?.sectors||[];
+  return [...new Set([...suggestions(sectors),...Object.keys(modules)])].filter(key=>allowed(app,key));
+}
+
+export function renderIndustryHome(app){
+  const root=$('industryHome'),cfg=app.data.industry,keys=availableModules(app);
+  document.querySelector('[data-view="operations"]').hidden=!keys.length;
+  const primary=industries[cfg?.sectors?.[0]];
+  root.hidden=!primary;
+  root.replaceChildren();
+  if(!primary)return;
+  const shortcut=shortcuts[primary.shortcut];
+  root.innerHTML=`<strong>${primary.title}</strong><div>${keys.map(key=>
+    `<button type="button" class="btn btn-secondary" data-module="${key}">${icon(modules[key].icon)}${modules[key].title}</button>`).join('')}
+    ${app.hasPermission(shortcut[1])?`<button type="button" class="btn btn-secondary" data-shortcut>${shortcut[0]} ${icon('arrow-up-right')}</button>`:''}</div>`;
+  root.onclick=event=>{
+    const button=event.target.closest('button');
+    if(!button)return;
+    if(button.hasAttribute('data-shortcut'))return app.setView(primary.shortcut);
+    selected=button.dataset.module;
+    app.setView('operations');
+  };
+}
+
+function jobForm(app,key,template,jobs){
+  const agenda=key==='agenda',medical=agenda&&app.data.industry.sectors.some(id=>healthSectors.includes(id));
+  const resources=[...new Set(jobs.map(row=>row.resource))].sort();
+  const clients=app.data.clients.filter(row=>row.status==='active'&&row.organization_id===app.activeOrganization.id);
+  if(!clients.length)return '<p>Para empezar, necesitás un cliente activo.</p><button type="button" class="btn btn-secondary" data-clients>Ir a Clientes</button>';
+  return `<form data-form="job">
+    <h3>${agenda?'Nuevo turno':'Nueva orden'}</h3>
+    ${medical?'<p class="industry-note">Agenda administrativa. Usá datos de prueba y evitá indicar síntomas o diagnósticos.</p>':''}
+    <label>${medical?'Paciente':'Cliente'}<select name="client_id" required>
+      <option value="">Seleccioná una ficha</option>${clients.map(c=>`<option value="${esc(c.id)}">${esc(c.business_name)}</option>`).join('')}</select></label>
+    ${medical?`<label>Tipo de turno<select name="title"><option>Consulta</option><option>Control</option>
+      ${app.data.industry.sectors.includes('ophthalmology')?'<option>Estudio oftalmológico</option>':''}</select></label>`:
+      `<label>${agenda?'Servicio':'Trabajo'}<input name="title" required maxlength="100" placeholder="Ej. ${template.example}"></label>`}
+    <label>${agenda?template.resource:'Responsable o equipo'}<input list="knownResources" name="resource" required maxlength="64" placeholder="${agenda?'Ej. '+template.resource.split(' o ')[0]+' 1':'Ej. Equipo técnico'}"></label>
+    <datalist id="knownResources">${resources.map(text=>`<option value="${esc(text)}"></option>`).join('')}</datalist>
+    <div class="job-time"><label>${agenda?'Fecha y hora':'Inicio previsto'}<input type="datetime-local" name="starts_at" required></label>
+    <label>Minutos<input type="number" min="5" max="720" required value="${agenda?30:60}" name="minutes"></label></div>
+    <small>Hora local de la empresa · ${esc(app.activeOrganization.timezone||'Argentina')}</small>
+    <button class="btn btn-primary" type="submit">${agenda?'Reservar turno':'Crear orden'}</button>
+  </form>`;
+}
+function jobRows(app,key,jobs){
+  const medical=key==='agenda'&&app.data.industry.sectors.some(id=>healthSectors.includes(id));
+  const clients=new Map(app.data.clients.map(client=>[client.id,client.business_name]));
+  const active=row=>Boolean(transitions[key][row.status]);
+  const open=jobs.filter(active).length;
+  jobs.sort((a,b)=>Number(active(b))-Number(active(a))||(active(a)?1:-1)*a.starts_at.localeCompare(b.starts_at));
+  return `<h3>${key==='agenda'?'Agenda':'Órdenes'} · ${open} en curso</h3>
+    ${jobs.length?`<div class="job-filters">
+      <label>Buscar<input type="search" placeholder="${medical?'Paciente o sala':'Cliente o recurso'}" data-job-search></label>
+      <label>Fecha<input type="date" data-job-date></label>
+      <button type="button" class="btn btn-secondary" data-clear-filter>Limpiar</button>
+    </div><p data-job-empty hidden>Sin resultados para esos filtros.</p>`:''}
+    ${jobs.length?'':'<p class="ops-empty">Todavía no hay registros para esta empresa.</p>'}
+    <div class="ops-list">${jobs.map(row=>{
+      const next=transitions[key][row.status];
+      const reception=medical&&row.status==='confirmed';
+      const nextText=reception?'Registrar llegada':key==='orders'&&next==='done'?'Marcar entregada':stepLabels[next];
+      const status=key==='orders'?({new:'Recibida',done:'Entregada',cancelled:'Cancelada'}[row.status]||labels[row.status]):labels[row.status];
+      return `<article data-job="${esc(row.id)}" data-date="${esc(row.starts_at.slice(0,10))}">
+        <div class="industry-line"><strong>${esc(row.title)}</strong><span class="ops-status">${status}</span></div>
+        <p>${esc(clients.get(row.client_id)||'Ficha no disponible')} · ${esc(row.resource)}</p>
+        <b>${esc(app.format.fmtDateTime(row.starts_at))} · ${Number(row.minutes)} min</b>
+        ${next&&allowed(app,key,'write')?`<div class="ops-actions">
+          <button type="button" class="btn btn-secondary" data-step="${reception?'arrived':next}">${nextText}</button>
+          <button type="button" class="btn btn-secondary" data-step="cancelled">Cancelar ${key==='agenda'?'turno':'orden'}</button></div>`:''}
+      </article>`;
+    }).join('')}</div>`;
+}
+
+function variantFields(template){
+  const layout={
+    wine:[['Bodega','Ej. Los Andes'],['Cepa','Ej. Malbec'],['Añada','Ej. 2025']],
+    cosmetics:[['Marca','Ej. Aurora'],['Tono','Ej. Natural'],['Presentación','Ej. 50 ml']]
+  }[template.id];
+  if(!layout)return `<label>${template.variant}<input name="variant" maxlength="100"></label>`;
+  return `<fieldset class="variant-fields"><legend>${template.variant}</legend>
+    ${layout.map(([label,placeholder])=>`<label>${label}<input name="variant" maxlength="30" placeholder="${placeholder}"></label>`).join('')}
+  </fieldset>`;
+}
+function inventoryForm(app,key,template,items){
+  const sale=key==='sales';
+  const itemForm=`<details ${items.length?'':'open'}><summary>Registrar producto</summary>
+    <form data-form="item">
+      <label>Producto<input name="name" required maxlength="100"></label>
+      <label>Código SKU<input name="sku" maxlength="40" required></label>
+      ${variantFields(template)}
+      <div class="industry-fields"><label>Lote<input name="lot" maxlength="48"></label>
+        <label>Stock mínimo<input name="minimum" type="number" min="0" max="1000000" value="0" required></label></div>
+      <label>Vencimiento opcional<input name="expires_on" type="date"></label>
+      <button class="btn btn-primary" type="submit">Crear producto</button>
+    </form></details>`;
+  const available=items.filter(item=>!sale||item.units>0);
+  if(!available.length)return sale?`<p>Primero registrá existencias para vender.</p><button type="button" class="btn btn-secondary" data-module="stock">Ver inventario</button>`:itemForm;
+  return `${sale?'':itemForm}<form data-form="movement">
+    <h3>${sale?'Nueva venta':'Mover existencias'}</h3>
+    <label>Producto y lote<select name="item_id" required>${available.map(item=>
+      `<option value="${esc(item.id)}">${esc([item.name,item.sku,item.lot].filter(Boolean).join(' · '))} (${item.units})</option>`).join('')}</select></label>
+    ${sale?`<label>Precio unitario (${esc(app.activeOrganization.default_currency)})<input name="unit_price" type="number" min="0.01" max="9999999999.99" step="0.01" required></label>`:
+    '<label>Movimiento<select name="kind"><option value="in">Entrada</option><option value="out">Salida por consumo</option></select></label>'}
+    <label>Unidades<input name="units" type="number" min="1" max="1000000" value="1" required></label>
+    ${sale?'<output aria-live="polite"></output><small>Registro interno. Descuenta stock sin emitir factura ni registrar un cobro.</small>':''}
+    <button type="submit" class="btn btn-primary">${sale?'Registrar venta':'Guardar movimiento'}</button>
+  </form>`;
+}
+function inventoryRows(app,key,items,moves){
+  const byId=new Map(items.map(item=>[item.id,item])),sale=key==='sales';
+  const low=items.filter(item=>item.units<=item.minimum);
+  const amount=row=>Math.round(Number(row.unit_price)*100)*row.units;
+  const totals={};
+  moves.sort((a,b)=>b.created_at.localeCompare(a.created_at));
+  if(sale)for(const row of moves)totals[row.currency]=(totals[row.currency]||0)+amount(row);
+  return `${sale?`<h3>Ventas registradas · ${moves.length}</h3><p>${Object.entries(totals).map(([currency,total])=>
+    esc(currency+' '+app.format.money(total/100,currency))).join(' · ')}</p>`:`
+    <h3>Existencias · ${items.length} productos o lotes</h3>
+    <p>${low.length} en el mínimo o por debajo</p>
+    ${items.length?'<label>Buscar producto<input type="search" data-stock-search placeholder="Nombre, código, lote o variante"></label><p data-stock-empty hidden>Sin coincidencias en inventario.</p>':''}
+    <div class="ops-list">${items.map(row=>`<article data-product>
+      <div class="industry-line"><strong>${esc(row.name)}</strong><b>${row.units} u.</b></div>
+      <p>${esc([row.sku,row.variant,row.lot&&'Lote '+row.lot].filter(Boolean).join(' · '))}</p>
+      <small>Mínimo ${row.minimum}${row.expires_on?' · Vence '+esc(app.format.fmtDate(row.expires_on)):''}</small>
+      ${row.units<=row.minimum?'<span class="ops-status low">Reponer</span>':''}
+    </article>`).join('')||'<p class="ops-empty">Creá un producto y cargá su primera entrada.</p>'}</div>
+    <h3>Movimientos</h3>`}
+    <div class="ops-list">${moves.map(row=>{
+      const item=byId.get(row.item_id);
+      return `<article><div class="industry-line"><strong>${esc(item?.name)} · ${esc(item?.sku)} ${esc(item?.lot)}</strong>
+        <b>${row.kind==='in'?'+':'−'}${row.units} u.</b></div>
+        <p>${({in:'Entrada',out:'Consumo',sale:'Venta'})[row.kind]} · ${esc(app.format.fmtDateTime(row.created_at))}</p>
+        ${sale?`<b>${esc(row.currency)} ${esc(app.format.money(amount(row)/100,row.currency))}</b>`:''}</article>`;
+    }).join('')||'<p class="ops-empty">Todavía no hay registros.</p>'}</div>`;
+}
+
+function bindFilters(body,initial){
+  const search=body.querySelector('[data-job-search]'),date=body.querySelector('[data-job-date]');
+  if(!search)return;
+  const rows=[...body.querySelectorAll('[data-job]')];
+  function filter(){
+    const query=search.value.trim().toLocaleLowerCase('es');
+    for(const row of rows){
+      row.hidden=Boolean((date.value&&row.dataset.date!==date.value)||
+        !row.textContent.toLocaleLowerCase('es').includes(query));
+    }
+    body.querySelector('[data-job-empty]').hidden=rows.some(row=>!row.hidden);
+  }
+  search.value=initial?.search||'';
+  date.value=initial?.date||'';
+  search.oninput=date.oninput=filter;
+  body.querySelector('[data-clear-filter]').onclick=()=>{search.value='';date.value='';filter();search.focus()};
+  filter();
+}
+
+export async function renderOperations(app,force=false,feedback='',filters){
+  const root=$('operationsView'),org=app.activeOrganization.id,user=app.currentUser.id;
+  const keys=availableModules(app);
+  if(!keys.length){root.replaceChildren();app.setView('dashboard');return}
+  if(!keys.includes(selected))selected=keys[0];
+  const key=selected,cfg=app.data.industry,write=allowed(app,key,'write');
+  const stamp=[org,user,key,cfg.revision,keys.join(),write].join('/');
+  if(!force&&root.dataset.stamp===stamp&&root.firstChild)return;
+  root.dataset.stamp=stamp;
+  const token=++renderId;
+  const current=()=>token===renderId&&org===app.activeOrganization?.id&&user===app.currentUser?.id&&allowed(app,key);
+  const template=templateFor(cfg.sectors,key);
+  root.innerHTML=`<div class="industry">
+    <div class="industry-line ops-header"><h2>${industries[cfg.sectors[0]].title}</h2>
+      <button type="button" class="btn btn-secondary" data-refresh>${icon('refresh-cw')}Actualizar</button></div>
+    <div class="ops-nav" role="group" aria-label="Módulos activos">${keys.map(k=>
+      `<button class="btn btn-secondary" type="button" data-module="${k}" aria-pressed="${k===key}">${icon(modules[k].icon)}${modules[k].title}</button>`).join('')}</div>
+    <p role="status">Cargando registros…</p>
+    <div class="ops-body"></div></div>`;
+  refreshIcons();
+  const status=root.querySelector('[role=status]'),body=root.querySelector('.ops-body');
+  root.onclick=event=>{
+    const button=event.target.closest('button');
+    if(!button||!current())return;
+    if(button.hasAttribute('data-clients'))return app.setView('clients');
+    if(button.dataset.module||button.hasAttribute('data-refresh')){
+      selected=button.dataset.module||key;
+      renderOperations(app,true);
+      root.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+    }
+  };
+  try{
+    const data=await readOperations(app,org,key);
+    if(!current())return;
+    const jobs=Boolean(data.jobs);
+    data.items?.sort((a,b)=>a.name.localeCompare(b.name,'es'));
+    const form=write?(jobs?jobForm(app,key,template,data.jobs):inventoryForm(app,key,template,data.items)):'';
+    const history=jobs?jobRows(app,key,data.jobs):inventoryRows(app,key,data.items,data.moves);
+    body.innerHTML=`${form?`<section>${form}</section>`:''}<section>${history}</section>`;
+    status.textContent=feedback||(!write?'Solo lectura':'');
+    bindFilters(body,filters);
+    const search=body.querySelector('[data-stock-search]');
+    if(search)search.oninput=()=>{
+      const rows=[...body.querySelectorAll('[data-product]')];
+      const text=search.value.trim().toLocaleLowerCase('es');
+      for(const row of rows)row.hidden=!row.textContent.toLocaleLowerCase('es').includes(text);
+      body.querySelector('[data-stock-empty]').hidden=rows.some(row=>!row.hidden);
+    };
+    if(feedback){status.tabIndex=-1;status.focus();status.scrollIntoView({block:'nearest'})}
+    const sale=body.querySelector('output');
+    if(sale){
+      const form=sale.closest('form');
+      form.oninput=()=>{
+        const price=Number(form.elements.unit_price.value),units=Number(form.elements.units.value);
+        sale.textContent=`Total ${app.activeOrganization.default_currency} · ${app.format.money(price*units,app.activeOrganization.default_currency)}`;
+      };
+      form.oninput();
+    }
+    async function save(action,success,keepFilters=false){
+      if(!current()||body.inert)return;
+      body.inert=true;
+      status.textContent='Guardando…';
+      try{
+        await action();
+        if(current())await renderOperations(app,true,success,keepFilters?{
+          date:body.querySelector('[data-job-date]')?.value,search:body.querySelector('[data-job-search]')?.value
+        }:undefined);
+      }catch(error){
+        if(current()){
+          body.inert=false;
+          status.textContent=operationError(error);
+          status.scrollIntoView({block:'nearest'});
+        }
+      }
+    }
+    for(const form of body.querySelectorAll('form')){
+      const id=crypto.randomUUID();
+      form.onsubmit=event=>{
+        event.preventDefault();
+        const message={job:key==='agenda'?'Turno reservado.':'Orden creada.',item:'Producto creado. Registrá una entrada para sumar existencias.',
+          movement:key==='sales'?'Venta registrada y stock actualizado.':'Movimiento registrado.'}[form.dataset.form];
+        save(()=>addOperation(app,org,key,id,form),message);
+      };
+    }
+    body.onclick=event=>{
+      const button=event.target.closest('[data-step]');
+      if(!button)return;
+      const job=data.jobs.find(row=>row.id===button.closest('[data-job]').dataset.job);
+      const next=button.dataset.step;
+      if(next==='cancelled'&&!window.confirm('¿Cancelar este registro? La cancelación quedará en el historial.'))return;
+      save(()=>stepJob(app,org,job,next),'Estado actualizado.',true);
+    };
+  }catch(error){
+    if(current())status.textContent=operationError(error);
+  }
+}

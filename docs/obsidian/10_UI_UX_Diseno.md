@@ -1,6 +1,16 @@
 # UI UX y Diseño
 
+## Configuración y operación por rubro
+
+`assets/css/operations.css` utiliza la tipografía y colores del ERP, con contraste en tema oscuro y movimiento reducido. La navegación por pestañas acepta flechas, Inicio y Fin. En teléfono las pestañas se distribuyen en filas. El formulario de rubros muestra recomendaciones, dependencias y diferencias antes de confirmar.
+
+Inicio ofrece accesos por actividad. Operación muestra los módulos disponibles por rol. La agenda permite filtrar por fecha y texto y reutilizar nombres de recursos. En los perfiles médicos, la interfaz guía por reserva, confirmación, llegada, espera y finalización. Los estados terminales se muestran sin botones para avanzar. La pantalla de inventario adapta los campos de producto y busca por lote, código o variante.
+
 ## Sistema visual
+
+El editor muestra las horas presupuestadas junto al importe de cada etapa. En Proyectos, abrir el nombre del proyecto muestra horas vendidas, trabajadas y restantes. Cada hito indica responsable, fecha, estado y saldo. Los formularios se despliegan por acción. Aceptar requiere confirmación, el exceso se comunica con texto y el guardado devuelve el foco al mensaje de resultado.
+
+En Administración, escritorio y móvil muestran Total, Cobrado y Saldo con la misma regla para habilitar Registrar pago. Cliente 360° usa el mismo cálculo. En Proyectos se abre la ficha desde el nombre; las secciones dependen del permiso del módulo y las tareas enlazan al detalle existente. En Seguridad, el correo muestra estado pendiente, verificado o indisponible con texto accesible.
 
 - Colores SC: azul, cian y grafito con fondos neutros.
 - Tipografías: Sora para títulos e Inter para interfaz.
@@ -30,6 +40,9 @@
 - El diálogo no ofrece cancelar y no cierra con el botón superior, el fondo ni `Escape`.
 - La nueva contraseña requiere al menos ocho caracteres y no puede coincidir con el usuario.
 - Tras actualizar Auth y el perfil, la interfaz se libera sin recargar la página.
+- El acceso con MFA separa claramente contraseña y código TOTP; el desafío aparece antes de renderizar datos operativos.
+- El Centro de seguridad reúne contraseña, estado MFA y revocación de otras sesiones en secciones responsive, con estados textuales además del color.
+- La recuperación informa un resultado genérico para evitar enumeración de usuarios y muestra indisponibilidad real mientras falte la configuración de servidor.
 
 ## Navegación y formularios
 

@@ -1,5 +1,23 @@
 # Decisiones Técnicas
 
+## 2026-12-13 - Perfiles combinables y módulos de operación
+
+**Decisión**
+Usar plantillas de rubro para recomendar módulos y configurar campos. Cada propietario confirma su selección. La base controla los módulos incluidos, la activación por empresa y los permisos por usuario.
+
+**Motivo**
+Una empresa puede prestar servicios y vender productos a la vez. Los movimientos de stock y los turnos se comparten entre actividades de esa empresa.
+
+**Impacto**
+El límite inicial de cuatro perfiles y la inclusión de los cuatro módulos son parámetros del piloto, sin contratación automática. Las empresas existentes arrancan con los complementos apagados. Las bajas conservan registros. La gestión de salud se limita a probar recepción con datos ficticios.
+
+**Alternativas consideradas**
+- Una instalación por sector duplicaría reglas de negocio y mantenimiento.
+- Mezclar el catálogo con `organizations.settings` permitiría sobrescribir la selección al guardar ajustes comerciales.
+
+**Archivos relacionados**
+- `assets/js/industries.js`, `assets/js/operation-data.js` y `supabase/migrations/20261214010811_industry_workspaces.sql`.
+
 ## 2026-09-28 - Aislamiento multiempresa por fila
 
 **Decisión:** todas las entidades operativas usan `organization_id` y políticas RLS basadas en membresías.
@@ -207,3 +225,15 @@ La RPC es deliberadamente `security definer` porque actualiza perfil y membresí
 **Alternativas consideradas:** guardar solo etiquetas en `organizations.settings` o migrar `prospects.status` al renombrar. Se descartaron porque la primera no modela integridad y la segunda rompería trazabilidad y acoplaría cada edición visual a una migración de datos.
 
 **Archivos relacionados:** `assets/js/app.js`, `assets/js/workspace.js`, `assets/css/app.css`, `supabase/migrations/20261001125652_configurable_pipeline_stages.sql`, `supabase/migrations/20261001131727_pipeline_stage_audit.sql`.
+
+## 2026-10-01 - MFA TOTP y recuperación separada del email técnico
+
+**Decisión:** usar el MFA TOTP nativo de Supabase y una Edge Function propia para recuperación. La función genera el enlace para la identidad interna, pero lo envía al correo profesional del perfil mediante Resend.
+
+**Motivo:** las identidades usan `usuario@crm.sc.local` para conservar el acceso por nombre de usuario; el flujo nativo de email no puede entregar mensajes a ese dominio interno.
+
+**Impacto:** el portal exige el desafío TOTP antes de mostrar datos cuando la cuenta tiene un factor verificado. La recuperación no enumera usuarios, limita cinco solicitudes por hora mediante hashes privados y queda inactiva si faltan secretos o un correo real. Cambiar la contraseña desde una sesión normal exige la contraseña actual.
+
+**Alternativas consideradas:** enviar directamente a `@crm.sc.local`, exponer un buscador público de usuarios o migrar de inmediato todas las identidades Auth a emails reales. Se descartaron por imposibilidad de entrega, enumeración de cuentas y ruptura del acceso actual por usuario.
+
+**Archivos relacionados:** `assets/js/app.js`, `index.html`, `supabase/functions/account-recovery/index.ts`, `supabase/migrations/20261001163024_password_recovery_rate_limit.sql`.

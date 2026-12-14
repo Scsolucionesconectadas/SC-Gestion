@@ -15,7 +15,17 @@ Usuarios iniciales aprovisionados:
 - `areyes`: `commercial`.
 - `orojas`: `commercial`.
 
-Las contraseñas no se documentan. `mbetancourt` completó el cambio inicial; `areyes` y `orojas` lo mantienen pendiente.
+Las contraseñas no se documentan. `mbetancourt` y `orojas` completaron el cambio inicial; `areyes` lo mantiene pendiente.
+
+MFA TOTP usa las APIs nativas de Supabase Auth. Si una sesión pasa de `aal1` a `aal2`, el portal exige el código antes de cargar datos. El Centro de seguridad permite enrolar, verificar y retirar el factor, además de cerrar las demás sesiones.
+
+La recuperación usa `account-recovery` porque los emails Auth terminan en `@crm.sc.local`. En la revisión de diciembre, el envío por Resend requiere que el correo de contacto actual coincida con el correo verificado por el usuario. La clave del servidor genera el enlace para la identidad Auth interna. Consultar [[09_API_y_Webhooks]] antes de habilitar los envíos.
+
+```env
+RECOVERY_HASH_SECRET=
+```
+
+Este secreto debe ser aleatorio y permanecer únicamente en Supabase Secrets. También se requieren las variables de Resend documentadas más abajo.
 
 Las fotos admiten JPEG, PNG o WebP de hasta 2 MB, se guardan bajo `{user_id}/archivo` y se entregan con URLs firmadas. La membresía determina quién puede ver o administrar esos archivos.
 

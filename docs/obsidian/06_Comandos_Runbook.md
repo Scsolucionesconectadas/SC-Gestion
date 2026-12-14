@@ -1,5 +1,13 @@
 # Comandos y Runbook
 
+## Piloto por rubros
+
+- Ejecutar `npm run lint` y `npm run test:e2e -- --workers=2`. El archivo `tests/industries.spec.js` cubre combinaciones de perfiles, turnos, recepción, filtros, ventas, inventario, órdenes, permisos y reactivación.
+- En una base desechable con el esquema aplicado, ejecutar `psql -v ON_ERROR_STOP=1 -f tests/sql/industries.sql`. Crea tres usuarios y dos empresas ficticias dentro de una transacción que se revierte. El usuario de laboratorio debe poder adoptar el rol `authenticated`.
+- Para revisar manualmente en la PC, usar `python -m http.server 4173 --bind 127.0.0.1` y abrir `http://127.0.0.1:4173/?view=settings&tab=industry`. Entrar a la demo. Elegir oftalmología y probar recepción con datos ficticios o combinar estética y cosmética para probar una venta. Ver [[17_SaaS_por_rubros]].
+
+La regresión de hitos y horas usa una base de ensayo con las migraciones aplicadas. Ejecutar `psql -v ON_ERROR_STOP=1 -f tests/sql/project-execution.sql` con la conexión local de prueba. Los datos ficticios se crean dentro de una transacción que termina con rollback. Para la interfaz, ejecutar `npm run test:e2e` con Edge instalado.
+
 ## Desarrollo
 
 ```bash

@@ -14,6 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./assets/css/app.css">
+  <link rel="stylesheet" href="./assets/css/operations.css">
   <script src="https://unpkg.com/lucide@1.48.0/dist/umd/lucide.js" defer></script>
   <script src="./assets/js/config.js"></script>
 </head>
@@ -27,9 +28,9 @@
         <img src="./assets/img/sc-isotipo-color.webp" alt="SC Soluciones Conectadas" class="brand-logo brand-logo-auth">
       </div>
       <div class="auth-content">
-        <span class="eyebrow">ACCESO INTERNO · SC GESTIÓN</span>
-        <h1>Una operación clara para cada empresa.</h1>
-        <p class="auth-copy">Oportunidades, proyectos, tareas, documentos y administración en un entorno protegido.</p>
+        <span class="eyebrow" id="authEyebrow">ACCESO INTERNO · SC GESTIÓN</span>
+        <h1 id="authTitle">Una operación clara para cada empresa.</h1>
+        <p class="auth-copy" id="authCopy">Oportunidades, proyectos, tareas, documentos y administración en un entorno protegido.</p>
 
         <form class="auth-form" id="loginForm">
           <label>Usuario
@@ -47,8 +48,30 @@
           <button class="btn btn-primary btn-lg" id="loginButton" type="submit">
             <span>Ingresar</span><i data-lucide="arrow-right"></i>
           </button>
+          <button class="text-btn auth-recovery" type="button" id="forgotPasswordBtn">¿Olvidaste tu contraseña?</button>
           <p class="form-message" id="authMessage"></p>
         </form>
+
+        <section class="auth-mfa" id="mfaChallengePanel" aria-labelledby="mfaChallengeTitle" hidden>
+          <span class="auth-mfa-icon"><i data-lucide="shield-check"></i></span>
+          <div>
+            <h2 id="mfaChallengeTitle">Verificación en dos pasos</h2>
+            <p>Ingresá el código vigente de tu aplicación autenticadora.</p>
+          </div>
+          <form class="auth-form" id="mfaChallengeForm">
+            <label>Código de seguridad
+              <span class="input-shell">
+                <i data-lucide="binary"></i>
+                <input id="mfaChallengeCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000" required>
+              </span>
+            </label>
+            <button class="btn btn-primary btn-lg" id="mfaChallengeButton" type="submit">
+              <span>Verificar acceso</span><i data-lucide="arrow-right"></i>
+            </button>
+            <button class="text-btn auth-recovery" type="button" id="mfaBackButton">Volver al acceso</button>
+            <p class="form-message" id="mfaChallengeMessage" aria-live="polite"></p>
+          </form>
+        </section>
 
         <div class="setup-box" id="setupBox" hidden>
           <div><i data-lucide="database-zap"></i></div>
@@ -99,6 +122,7 @@
 
       <nav class="nav">
         <button type="button" class="active" data-view="dashboard"><i data-lucide="layout-dashboard"></i><span>Inicio</span></button>
+        <button type="button" data-view="operations" hidden><i data-lucide="panels-top-left"></i><span>Operación</span></button>
         <button type="button" data-view="prospects"><i data-lucide="users-round"></i><span>Oportunidades</span></button>
         <button type="button" data-view="pipeline"><i data-lucide="columns-3"></i><span>Pipeline</span></button>
         <button type="button" data-view="budgets"><i data-lucide="file-spreadsheet"></i><span>Presupuestos</span></button>
@@ -177,6 +201,7 @@
           <div class="hero-rings" aria-hidden="true"><i></i><i></i><i></i></div>
         </div>
 
+        <div id="industryHome" hidden></div>
         <div class="kpi-grid" id="kpiGrid"></div>
 
         <div class="dashboard-grid">
@@ -351,6 +376,7 @@
         <div class="team-grid" id="teamGrid"></div>
       </section>
 
+      <section class="content view" id="operationsView" aria-label="Operación por rubro"></section>
       <section class="content view" id="settingsView">
         <div class="page-toolbar">
           <div><span class="eyebrow">GOBIERNO DEL ESPACIO</span><h2 class="page-subtitle">Configuración de empresa</h2></div>
@@ -358,6 +384,7 @@
         </div>
         <div class="settings-tabs" role="tablist" aria-label="Configuración">
           <button type="button" class="active" data-settings-tab="company">Empresa</button>
+          <button type="button" data-settings-tab="industry" hidden>Rubros y módulos</button>
           <button type="button" data-settings-tab="commercial">Comercial y documentos</button>
           <button type="button" data-settings-tab="permissions">Roles y permisos</button>
           <button type="button" data-settings-tab="notifications">Notificaciones</button>
@@ -425,7 +452,7 @@
   </div>
 
   <div class="modal-backdrop" id="actionModal" hidden>
-    <div class="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="actionTitle">
       <div class="modal-head"><div><span class="eyebrow" id="actionEyebrow">ACCIÓN</span><h2 id="actionTitle">Acción</h2></div><button type="button" class="icon-btn" data-close="actionModal" aria-label="Cerrar"><i data-lucide="x"></i></button></div>
       <div id="actionBody"></div>
     </div>
