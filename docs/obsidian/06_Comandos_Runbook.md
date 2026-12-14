@@ -1,5 +1,11 @@
 # Comandos y Runbook
 
+## 2026-12-14 - Bloque 14.3
+
+- `npm run lint` y `npm test` desde el repositorio. Pruebas de interfaz enfocadas con `npx playwright test tests/work-records.spec.js tests/client-portal.spec.js tests/support.spec.js`.
+- En una base desechable ya preparada para las pruebas de Supabase, con las migraciones en orden, usar `psql -X -v ON_ERROR_STOP=1 -f tests/sql/work-records.sql`. Repetir para `support.sql`, `client-portal.sql`, `task-documents.sql`, `project-execution.sql` e `industries.sql` de la misma carpeta. No usar datos de clientes.
+- Para la revisión visual con el servidor de pruebas, abrir `/?sandbox=services&view=settings&tab=service` y seguir [[23_Servicio_y_entregas]].
+
 ## 2026-12-14 - Bloque 14.2
 
 - `npm run lint` y `npm test` desde la raíz. Para la revisión puntual, `npx playwright test tests/collaboration.spec.js tests/workbench.spec.js`.

@@ -1,5 +1,20 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Bloque 14.3
+
+**Cambios realizados**
+- Configuración de servicio por empresa. Vistas de carga semanal, archivos privados, notas, menciones, partes, descarga de PDF y respuesta con vista previa para el cliente. Recorrido en [[23_Servicio_y_entregas]].
+
+**Archivos modificados**
+- `index.html`, `portal.html`, módulos de servicio, soporte, proyectos y operación en `assets/js/` y estilos en `assets/css/`.
+- Migración `20261214235000_work_records.sql`, pruebas SQL y Playwright. Ver [[06_Comandos_Runbook]].
+
+**Validaciones realizadas**
+- Reproducción local de 63 migraciones en PostgreSQL 17 con servicios simulados y seis guiones SQL. Pasaron las 106 pruebas de navegador. Revisión visual del PDF y de vistas entre 320 y 1366 px. Lint del proyecto.
+
+**Pendientes detectados**
+- Storage real, sesiones de dos empresas, revocaciones en línea, conciliación de archivos y piloto antes de publicar. Ver [[05_Pendientes]].
+
 ## 2026-12-14 - Bloque 14.2
 
 **Cambios realizados**

@@ -1,4 +1,6 @@
-const sections={overview:'Resumen',tasks:'Tareas',tracking:'Seguimiento',history:'Historial'};
+import {mountWorkLog} from './work-records.js?v=20261214z';
+import {projectLoad} from './project-load.js?v=20261214z';
+const sections={overview:'Resumen',tasks:'Tareas',tracking:'Seguimiento',load:'Carga semanal',team:'Equipo y archivos',history:'Historial'};
 const boards=[['pendiente','Pendientes'],['en_progreso','En curso'],['completada','Completadas']];
 const icon=name=>`<i data-lucide="${name}" aria-hidden="true"></i>`;
 const closed=task=>['completada','cancelada'].includes(task.status);
@@ -53,7 +55,7 @@ export function setupProjectSpace(app,tools){
     const pending=tasks.filter(t=>!closed(t));
     const late=pending.filter(overdue);
     const section=url.searchParams.get('section');
-    const tabs=Object.keys(sections).filter(key=>key!=='tasks'||tasksVisible);
+    const tabs=Object.keys(sections).filter(key=>!['tasks','load'].includes(key)||tasksVisible);
     const page=tabs.includes(section)?section:'overview';
     const progress=Math.min(100,Math.max(0,Number(project.progress)||0));
     const add=tasksVisible&&project.status!=='cancelled'&&app.hasPermission('tasks.write')?
@@ -92,12 +94,18 @@ export function setupProjectSpace(app,tools){
         const search=body.querySelector('[type=search]').value.trim().toLowerCase();
         const filtered=tasks.filter(t=>(!body.querySelector('[type=checkbox]').checked||overdue(t))&&
           (t.title+' '+tools.ownerName(t.assigned_to)).toLowerCase().includes(search));
-        body.querySelector('.ps-board').innerHTML=boards.map(([key,label])=>{
+        const stages=filtered.some(t=>t.status==='cancelada')?[...boards,['cancelada','Canceladas']]:boards;
+        body.querySelector('.ps-board').innerHTML=stages.map(([key,label])=>{
           const rows=filtered.filter(t=>t.status===key);
           return `<section><h3>${label} <small>${rows.length}</small></h3>${rows.map(taskRow).join('')||'<p>Sin tareas en esta etapa.</p>'}</section>`;
         }).join('');
       };
       body.querySelector('.ps-filter').oninput=filter;filter();
+    }else if(page==='load'){
+      body.innerHTML=projectLoad(app,project,person);
+    }else if(page==='team'){
+      body.innerHTML='<section class="panel" data-team-log></section>';
+      mountWorkLog(app,body.querySelector('[data-team-log]'),'projects',project);
     }else if(page==='tracking'){
       body.innerHTML='<div class="project-file"><section></section></div>';
       tools.mountExecution(body.querySelector('section'),app,project,tools.ownerOptions,tools.isoDate);

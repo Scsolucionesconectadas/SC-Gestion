@@ -1,0 +1,89 @@
+/* The same private log is used inside a project, a ticket and a service order. */
+:where(.work-settings,.work-log,.work-load,.work-dialog,.work-share){--work-tint:color-mix(in srgb,var(--company) 7%,var(--panel));color:var(--ink);font-size:.92rem;line-height:1.5;min-width:0;overflow-wrap:anywhere}
+:is(.work-settings,.work-log,.work-load,.work-dialog,.work-share) :is(h2,h3,p,fieldset){margin:0;min-width:0}
+:is(.work-settings,.work-log,.work-load,.work-dialog,.work-share) h3{font-size:1.04rem;line-height:1.35}
+:is(.work-settings,.work-log,.work-load,.work-dialog,.work-share) :is(p,small){color:var(--muted);font-size:.855rem;line-height:1.5}
+:is(.work-settings,.work-log,.work-load,.work-dialog,.work-share) :is(button,label,textarea,input){font-family:inherit;font-size:.88rem;min-width:0;max-width:100%}
+:is(.work-settings,.work-log,.work-load,.work-dialog,.work-share) :is(button,summary){white-space:normal;cursor:pointer;overflow-wrap:anywhere}
+:is(.work-settings,.work-log,.work-load,.work-dialog,.work-share) [hidden]{display:none!important}
+:is(.work-settings,.work-log,.work-load,.work-dialog,.work-share) :focus-visible{outline:2px solid var(--company);outline-offset:2px}
+:is(.work-settings,.work-log,.work-share) :is(textarea,input:not([type=file],[type=radio])){border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:10px 12px;border-radius:9px;width:100%;line-height:1.45;resize:vertical}
+:is(.work-settings,.work-form,.work-share) label:not(.btn){display:grid;gap:5px;font-weight:600;line-height:1.4;min-width:0}
+.work-settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
+.work-settings section,.work-share form,.work-form{display:grid;gap:12px;align-content:start}
+.work-settings section{min-width:0;padding:clamp(14px,1.4vw,22px)}
+.work-settings header,.work-title,.work-load header,.work-dialog header,.work-settings footer,.work-data,.work-badges,.work-actions,.work-kind{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.work-settings header{padding-bottom:14px;border-bottom:1px solid var(--line)}
+.work-settings header>span,.work-load header>span,.work-badges span{font-weight:650;background:var(--work-tint,color-mix(in srgb,var(--company) 8%,var(--panel)));padding:5px 10px;border-radius:8px;font-size:.83rem;color:var(--company)}
+.work-settings footer{grid-column:1/-1;justify-content:flex-end}
+.work-settings fieldset,.work-log fieldset{padding:0;border:0;min-width:0}
+.work-settings legend,.work-log legend{font-size:.875rem;font-weight:650;margin-bottom:6px}
+#appShell .work-settings fieldset label,.work-kind label:not(.btn){display:flex;flex-direction:row;align-items:center;gap:9px;padding:9px 10px;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:var(--panel);margin-block:3px}
+#appShell .work-settings fieldset label:has(:checked),.work-kind label:has(:checked){background:var(--work-tint);border-color:var(--company);color:var(--company)}
+:is(.work-settings,.work-kind) input[type=radio]{accent-color:var(--company);height:16px;width:16px;min-height:0;margin:0;flex:none}
+#supportView .work-badges{margin-block:9px}
+#supportView .work-next{color:var(--company);font-weight:600;font-size:.82rem;display:block;margin-top:4px}
+#supportView .work-sla{font-size:.8rem;line-height:1.5}
+#supportView .contract-summary strong{font-size:.89rem;display:block;margin-block:7px}
+#supportView .work-share{border:1px solid color-mix(in srgb,var(--company) 38%,var(--line));padding:14px;border-radius:11px;background:var(--work-tint);margin-block:12px}
+.work-share h3{font-size:.98rem;color:var(--company)}
+.work-tabs{display:flex;flex-wrap:wrap;gap:4px;background:var(--panel-2);border-radius:10px;padding:4px;margin-block:12px}
+.work-tabs button{line-height:1.45;font-family:inherit;font-size:.85rem;font-weight:600;flex:1 1 125px;border:0;padding:9px 5px;color:var(--ink);border-radius:8px;cursor:pointer;background:transparent}
+.work-tabs [aria-pressed=true]{background:var(--company);color:white}
+#supportView [data-part][hidden]{display:none!important}
+#supportView .staff-head{position:sticky;top:0;z-index:2;background:var(--panel);padding-block:10px;overflow-wrap:anywhere}
+#supportView .staff-head button{flex:none}
+#supportView .staff-head h2{max-height:16dvh;overflow:auto}
+#supportView .work-form .work-actions{flex-wrap:wrap}
+.work-share form{margin-top:12px}
+.work-share [data-review]{padding:12px;background:var(--panel);border-radius:8px}
+.work-share [data-review] p{color:var(--ink);white-space:pre-wrap;margin-block:10px}
+#supportView .work-log{padding-top:15px;border-top:1px solid var(--line)}
+.work-dialog{width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 36px);border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:0;overflow:hidden;margin:auto;box-shadow:0 18px 70px #0c263b38}
+.work-dialog[open]{display:flex;flex-direction:column}
+.work-dialog::backdrop{background:#0d233885;backdrop-filter:blur(4px)}
+html:has(.work-dialog[open]){overflow:hidden}
+.work-dialog header{flex-wrap:nowrap;padding:16px 20px;border-bottom:1px solid var(--line)}
+.work-dialog header button{margin-left:auto;flex:none}
+.work-dialog header h2{font-size:1.17rem}
+.work-body{padding:18px 20px;overscroll-behavior:contain;overflow:auto;scrollbar-width:thin}
+.work-dialog .work-body>p{margin-bottom:16px}
+.work-load,.work-log{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.work-load,.work-log.panel{padding:clamp(12px,2vw,22px);background:var(--panel);border-radius:14px;border:1px solid var(--line)}
+.work-title,.work-load header,.work-rule{justify-content:space-between}
+.work-rule,.work-event>div:first-child{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.work-rule{background:var(--work-tint);border-radius:10px;padding:10px 12px;font-size:.875rem}
+.work-log [data-timeline]{max-height:min(40dvh,380px);overflow:auto;scrollbar-width:thin}
+.work-event{border-left:3px solid var(--company);padding:8px 14px;margin-bottom:10px}
+.work-event p,#projectSpace .work-event p{white-space:pre-wrap;margin:5px 0;color:var(--ink);font-size:.92rem}
+.work-data span,.work-data b{font-size:.81rem;border-radius:6px;padding:4px 8px;background:var(--work-tint)}
+.work-event button{margin-top:6px}
+.work-event img{display:block;max-width:100%;max-height:300px;margin:8px 0;border-radius:10px}
+.work-log .work-form{gap:9px;padding:15px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line);grid-template-columns:minmax(0,1fr)}
+.work-form>.mini-btn{justify-self:start}
+.work-form [data-report-fields]{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.work-form [data-report-fields] :is(label:last-of-type,small){grid-column:1/-1}
+.work-log .work-actions label.btn{display:inline-flex;position:relative;margin:0;overflow:hidden;cursor:pointer}
+.work-actions input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.work-actions label:focus-within{outline:2px solid var(--company);outline-offset:3px}
+.work-actions small{flex:1 1 135px}
+.work-actions button[type=submit]{margin-left:auto}
+.work-log [role=status]:empty{display:none}
+.work-load article{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:14px;border-top:1px solid var(--line);padding-block:12px}
+.work-load article div{display:grid;gap:5px;min-width:0}
+.work-load article>strong{text-align:right}
+.work-load progress{width:100%;height:9px;accent-color:var(--company)}
+.work-load button{justify-self:start}
+@media(prefers-reduced-motion:no-preference){
+  .work-dialog[open],.work-event,.work-share [data-review]:not([hidden]){animation:work-appear .19s ease-out}
+  .work-kind label,.work-settings fieldset label{transition:background-color .16s ease,border-color .16s ease}
+  @keyframes work-appear{from{opacity:.25;transform:translateY(4px)}to{opacity:1;transform:none}}
+}
+@media(max-width:1200px){.work-settings{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:690px){
+  .work-settings,.work-form [data-report-fields],.work-load article{grid-template-columns:minmax(0,1fr)}
+  .work-log .work-form,.work-body,.work-dialog header{padding:12px}
+  .work-load article>strong{text-align:left}
+  .work-actions button[type=submit],.work-settings footer button{width:100%}
+  .work-log input,.work-log textarea{font-size:1rem}
+}

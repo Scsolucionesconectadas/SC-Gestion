@@ -1,6 +1,10 @@
 :root{font:16px/1.5 "Segoe UI",system-ui,sans-serif;color:#142736;background:#f3f7fb;--muted:#51667b;--line:#dae3ee;--blue:#1056ba}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+#records details{flex:1 0 100%;min-width:0;border-left:3px solid var(--blue);padding-left:10px}
+#records details summary{cursor:pointer;font-weight:600;color:var(--blue)}
+#records details small{display:block;margin-top:10px}
+#records details p{white-space:pre-wrap;color:#142736;overflow-wrap:anywhere}
 body,h1,h2,p{margin:0}
 body{min-height:100dvh;overflow-wrap:anywhere}
 .wrap{width:min(calc(100% - 32px),1120px);margin:auto}

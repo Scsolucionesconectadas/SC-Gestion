@@ -25,7 +25,8 @@ async function openPortal(page){
           if(name!=='client_portal'||args.length)throw Error();
           window.reads++;
           return {data:window.revoked?[]:[
-            {client:'Contacto',company:'Estudio',expires_at:new Date(Date.now()+3600000).toISOString(),projects:[{title:'<b>Diseño</b>',progress:60,status:'in_progress'}],support:[],
+            {client:'Contacto',company:'Estudio',expires_at:new Date(Date.now()+3600000).toISOString(),projects:[{title:'<b>Diseño</b>',progress:60,status:'in_progress'}],quotes:[],
+              support:[{title:'Red',status:'working',replies:[{sent_at:'2026-12-10T18:00:00Z',body:'Revisión de <b>acceso</b>'}]}],
               orders:[{id:'a',revision:2,title:'Entrega',time:'14:30',minutes:45,status:window.decision?'approved':'pending'}]},
             {client:'Tienda',company:'Vinoteca',expires_at:new Date(Date.now()+3600000).toISOString(),billing:[{title:'DOC-35',amount:320,balance:120,currency:'ARS',status:'partially_paid'}]}
           ]};
@@ -57,6 +58,11 @@ test('portal con MFA, cambio de cuenta, aislamiento de sesión y revocación',as
   await expect(records).toContainText('60%');
   await expect(records).toContainText('Todavía no hay registros');
   await expect(records).not.toContainText('DOC-35');
+  await records.locator('details summary').click();
+  await expect(records.locator('details p')).toHaveText('Revisión de <b>acceso</b>');
+  await expect(records.locator('details p b')).toHaveCount(0);
+  await page.locator('#query').fill('revision');
+  await expect(records).toContainText('Red');
   await page.locator('#query').fill('diseno');
   await expect(records).toContainText('Diseño');
   await expect(records).not.toContainText('Entrega');

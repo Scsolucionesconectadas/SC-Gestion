@@ -4,6 +4,8 @@
 
 ## Qué se puede probar
 
+- Entrega 14.3. [[23_Servicio_y_entregas]] documenta la configuración por empresa, el recorrido de un parte hasta la entrega, archivos y notas privadas, respuesta en portal y carga de los próximos siete días. La guía de 30 páginas incluye la revisión local en las páginas 27 a 30. Siguiente bloque 14.4, ciclo comercial. Pendiente el ensayo con servicios remotos.
+
 - Entrega 14.2. [[22_Colaboracion_y_marca]] incluye el recorrido de tareas y archivos, tres controles elegidos, identidad por empresa y la secuencia propuesta hasta el bloque 15. El plan interactivo y el PDF de revisión tienen 26 páginas. El código y las pruebas son locales.
 
 - Revisión 14.1. [[21_Revision_de_experiencia]] cubre navegación, marca, PDF, Proyectos y la lista de pruebas de 26 destinos. La grilla inicial es opcional. Los escenarios locales no sustituyen los pilotos de aceptación.

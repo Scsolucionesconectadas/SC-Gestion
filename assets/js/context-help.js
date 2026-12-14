@@ -1,4 +1,4 @@
-import {workflow,showWorkflow} from './workflow-guide.js?v=20261214y';
+import {workflow,showWorkflow} from './workflow-guide.js?v=20261214z';
 import {catalog,available,matches} from './insight-data.js?v=20261214v';
 import {mountInsight} from './insights.js?v=20261214v';
 import {setupResults,guideAccess} from './help-results.js?v=20261214n';

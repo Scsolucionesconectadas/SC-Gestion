@@ -1,5 +1,6 @@
+import {mountServiceRules} from './service-rules.js?v=20261214z';
 import {setupIdentity,applyBrand,pdfLogo,placeLogo} from './brand.js?v=20261214y';
-import {setupCollaboration,mentionedUsers} from './task-collaboration.js?v=20261214y';
+import {setupCollaboration,mentionedUsers} from './task-collaboration.js?v=20261214z';
 import {viewAllowed} from './module-store.js?v=20261214k';
 import {layout,contains} from './commercial.js?v=20261214p';
 import {setupTeamAccess} from './team-access.js?v=20261214u';
@@ -8,7 +9,7 @@ import { mountIndustrySettings } from './industry-settings.js?v=20261214x';
 import {showCollections} from './receipt.js?v=20261214x';
 import {canConfigureStaff,mountStaffSettings} from './people.js?v=20261214u';
 import { onboarding,bindOnboarding,sampleLinks } from './platform.js?v=20261214w';
-import { modules as industryModules, moduleIds } from './industries.js';
+import { modules as industryModules, moduleIds, allowed as industryAllowed } from './industries.js';
 
 const app=window.SC_APP;
 const $=id=>document.getElementById(id);
@@ -24,7 +25,7 @@ const fallbackPermissions=[
   ['reports.view','Reportes','Ver reportes'],['team.manage','Configuración','Administrar equipo'],['organization.manage','Configuración','Administrar empresa'],['audit.view','Configuración','Ver auditoría']
 ].map(([code,module,label],position)=>({code,module,label,position}));
 const requestedSettingsTab=new URLSearchParams(location.search).get('tab');
-let settingsTab=['company','industry','commercial','staff','permissions','notifications','integrations'].includes(requestedSettingsTab)?requestedSettingsTab:'company';
+let settingsTab=['company','industry','commercial','service','staff','permissions','notifications','integrations'].includes(requestedSettingsTab)?requestedSettingsTab:'company';
 let integrationState={chatgpt:null,email:null};
 let chatGptCallbackHandled=false;
 const COMMERCIAL_DEFAULTS={
@@ -128,7 +129,7 @@ const emailStatusClass=status=>({sent:'status-green',queued:'status-amber',faile
 
 function renderSettings(){
   if(!$('settingsSurface')||app.activeView!=='settings')return;
-  for(const tab of ['industry','commercial','staff']){
+  for(const tab of ['industry','commercial','service','staff']){
     const allowed=tab==='staff'?canConfigureStaff(app):app.currentMembership?.role==='owner';
     document.querySelector('[data-settings-tab="'+tab+'"]').hidden=!allowed;
     if(settingsTab===tab&&!allowed)settingsTab='company';
@@ -143,6 +144,9 @@ function renderSettings(){
     button.classList.toggle('active',active);
     button.setAttribute('aria-selected',String(active));
     button.setAttribute('tabindex',active?'0':'-1');
+  });
+  if(settingsTab==='service')return mountServiceRules(app,$('settingsSurface'),{
+    support:viewAllowed(app,'support'),orders:industryAllowed(app,'orders'),projects:viewAllowed(app,'projects')
   });
   if(settingsTab==='industry')return mountIndustrySettings(app,$('settingsSurface'));
   if(settingsTab==='staff'){
@@ -605,7 +609,29 @@ async function generateInvoicePdf(invoiceId,{download=true}={}){
 async function markNotification(id,entity){
   const item=app.data.notifications.find(row=>row.id===id);if(!item)return;
   if(!item.read_at){item.read_at=new Date().toISOString();if(app.mode==='supabase')await app.supabase.from('notifications').update({read_at:item.read_at}).eq('id',id);renderNotifications()}
-  if(entity==='task')app.setView('tasks');closePopovers();
+  closePopovers();
+  if(item.organization_id!==app.activeOrganization?.id||item.user_id!==app.currentUser?.id||!item.entity_id)return;
+  const target=item.entity_id;
+  if(entity==='task'){
+    app.setView('tasks');
+    if(app.activeView==='tasks')openTaskDetail(target);
+  }
+  if(entity==='projects'&&viewAllowed(app,'projects')&&app.data.projects.some(p=>p.id===target&&p.organization_id===item.organization_id)){
+    const url=new URL(location.href);
+    url.searchParams.set('project',target);url.searchParams.set('section','team');
+    history.pushState(history.state,'',url);app.setView('projects');
+  }
+  if(entity==='support'&&viewAllowed(app,'support')){
+    app.setView('support');
+    const view=$('supportView'),filter=view.querySelector('[data-filter]');
+    if(!filter)return;
+    view.querySelector('[data-find]').value='';
+    filter.value='all';filter.dispatchEvent(new Event('change'));
+    const button=Array.from(view.querySelectorAll('[data-ticket]')).find(b=>b.dataset.ticket===target);
+    button?.click();
+    if(button)view.querySelector('[data-pane=team]')?.click();
+  }
+  if(entity==='operations')app.setView('operations',{order:target});
 }
 async function markAllNotifications(){
   const now=new Date().toISOString();app.data.notifications.forEach(item=>{if(!item.read_at)item.read_at=now});

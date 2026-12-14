@@ -1,5 +1,11 @@
 # API y Webhooks
 
+## 2026-12-14 - Bloque 14.3
+
+- `share_ticket_reply(company, ticket, expected_revision, body)` delega en el registro de respuesta con control de revisión y señala únicamente ese mensaje para el portal dentro de la misma transacción. Revisar el estado ante un conflicto antes de reintentar.
+- `client_portal()` incluye en cada ticket las últimas 20 respuestas compartidas como `replies`. Respeta cuenta, segundo factor y alcance. El portal recibe texto y fecha, sin nombres de integrantes, notas de equipo ni rutas de archivo.
+- El cliente autenticado consulta `work_entries` en páginas de 100 por empresa y registro. La carga privada precede al alta del registro. Un corte puede dejar un objeto sin vínculo. Los avisos internos de mención no incluyen el texto ni el archivo. No se envían correos por estas acciones.
+
 ## 2026-12-14 - Bloque 14.2
 
 `attach_task_file(p_org, p_task, p_file, p_title, p_mime, p_bytes)` es una RPC para una sesión autenticada. Opera con permisos del solicitante. Genera la ruta de empresa a partir del identificador del archivo y escribe el documento y el vínculo en una transacción. Devuelve el UUID del documento. La carga de Storage es independiente y anterior.

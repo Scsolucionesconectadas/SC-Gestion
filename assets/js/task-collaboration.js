@@ -1,30 +1,30 @@
 import {taskControls} from './task-controls.js?v=20261214y';
-import {mountTaskFiles} from './task-files.js?v=20261214y';
+import {mountTaskFiles} from './task-files.js?v=20261214z';
 import {viewAllowed} from './module-store.js?v=20261214k';
 
-function recipients(app){
+function recipients(app,area='tasks'){
+  const required={tasks:['tasks.view'],projects:['projects.view'],support:['clients.view','tasks.view'],orders:['orders.view','clients.view']}[area];
   const members=app.data.organizationMemberships.filter(m=>{
     if(m.active===false||m.organization_id&&m.organization_id!==app.activeOrganization.id)return false;
     if(m.role==='owner')return true;
-    const access=m.permission_overrides?.['tasks.view'];
-    return access??(app.mode==='demo'||app.rolePermissionDefaults.some(rule=>
-      rule.role===m.role&&rule.permission_code==='tasks.view'&&rule.allowed));
+    return required.every(code=>m.permission_overrides?.[code]??(app.mode==='demo'||app.rolePermissionDefaults.some(rule=>
+      rule.role===m.role&&rule.permission_code===code&&rule.allowed)));
   });
   const ids=new Set(members.map(m=>m.user_id));
   return app.data.profiles.filter(p=>ids.has(p.id)&&p.active!==false);
 }
-export function mentionedUsers(app,body){
+export function mentionedUsers(app,body,area){
   const names=new Set(Array.from(body.matchAll(/(?:^|[^\p{L}\d._@-])@([a-z0-9._-]+)/giu),m=>m[1].toLowerCase().replace(/[.]+$/,'')));
-  return recipients(app).filter(p=>p.username&&names.has(p.username.toLowerCase())).map(p=>p.id);
+  return recipients(app,area).filter(p=>p.username&&names.has(p.username.toLowerCase())).map(p=>p.id);
 }
 
-function mentionPicker(app,form){
+export function mentionPicker(app,form,area){
   const field=form.elements.body;
   const {esc}=app.format;
   const open=document.createElement('button');
   open.type='button';open.className='mini-btn';open.textContent='@ Mencionar';
   const list=document.createElement('div');
-  list.className='mention-results';list.hidden=true;list.id='taskMentionList';
+  list.className='mention-results';list.hidden=true;list.id=(area||'task')+'MentionList';
   list.setAttribute('role','listbox');list.setAttribute('aria-label','Integrantes');
   field.setAttribute('aria-label','Comentario');field.setAttribute('aria-controls',list.id);
   field.setAttribute('aria-autocomplete','list');
@@ -43,9 +43,9 @@ function mentionPicker(app,form){
     if(!part){close();return}
     start=before.length-part[1].length-1;index=0;
     const query=part[1].toLowerCase();
-    matches=recipients(app).filter(person=>person.id!==app.currentUser.id&&person.username&&
+    matches=recipients(app,area).filter(person=>person.id!==app.currentUser.id&&person.username&&
       (person.username+' '+person.full_name).toLowerCase().includes(query)).slice(0,12);
-    list.innerHTML=matches.map((person,i)=>`<button type="button" role="option" tabindex="-1" id="taskMatch${i}" data-index="${i}">
+    list.innerHTML=matches.map((person,i)=>`<button type="button" role="option" tabindex="-1" id="${list.id}Match${i}" data-index="${i}">
       <b>${esc(person.full_name)}</b> @${esc(person.username)}</button>`).join('')||'<small>No hay otros integrantes disponibles para esta búsqueda.</small>';
     list.hidden=false;open.setAttribute('aria-expanded','true');select();
   }

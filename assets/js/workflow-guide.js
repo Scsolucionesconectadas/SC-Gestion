@@ -50,7 +50,7 @@ export function workflow(key,profile={},stages=[]){
     ],
     projects:[
       ['Acordá el alcance','Abrí el proyecto y verificá cliente, responsable y fecha de entrega. El porcentaje de avance lo informa el equipo.'],
-      ['Definí hitos','En Tareas asigná responsables y plazos. En Seguimiento definí hitos. Historial reúne los movimientos con fecha.'],
+      ['Definí hitos','En Tareas asigná responsables y plazos. Revisá Carga semanal y registrá evidencias en Equipo y archivos. En Seguimiento definí hitos. Historial reúne los movimientos con fecha.'],
       ['Registrá horas','Asociá el parte al hito y, si corresponde, al ticket. Solo las horas aprobadas se valorizan.'],
       ['Cerrá la entrega','Revisá pendientes. El propietario puede comparar presupuesto, costos y cobros desde Ver rentabilidad.']
     ],
@@ -63,7 +63,7 @@ export function workflow(key,profile={},stages=[]){
     support:[
       ['Identificá el caso','Ubicá al cliente y describí el problema.'],
       ['Asigná','Fijá prioridad y responsable de atención.'],
-      ['Respondé','Separá los comentarios internos de la respuesta al cliente.'],
+      ['Respondé','Las notas y los movimientos quedan en el equipo. Usá Responder en el portal, revisá el destinatario y confirmá para compartir solo ese texto.'],
       ['Resolvé','Comprobá la solución. Revisá la bolsa de horas por período en Administración, dentro del abono.']
     ],
     docs:[
@@ -80,8 +80,8 @@ export function workflow(key,profile={},stages=[]){
     orders:[
       ['Recibí el pedido','Detallá el trabajo y el compromiso de entrega.'],
       ['Iniciá el trabajo','Si requiere aprobación, esperá la respuesta del cliente en su portal. Duración inicial de '+(profile.orders_minutes??60)+' min.'],
-      ['Marcá como lista','Confirmá que se completó el trabajo.'],
-      ['Entregá','Registrá la entrega para cerrar la orden.']
+      ['Marcá como lista','En Parte y archivos registrá el trabajo, los minutos reales, los materiales y, si corresponde, una foto o PDF. Usá @ para avisar al equipo.'],
+      ['Entregá','Verificá el requisito definido en Servicio y entregas. La conformidad se registra en el parte y es distinta de la aprobación previa.']
     ],
     stock:[
       ['Identificá el artículo',context.variant+'.'],

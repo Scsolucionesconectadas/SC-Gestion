@@ -7,7 +7,9 @@
 ## Pendientes activos
 
 - [ ] 14.2. Verificar en un entorno de ensayo autorizado la migración de [[22_Colaboracion_y_marca]], permisos, bucket privado, límites, revocación, errores de red, conciliación de archivos y avisos internos. Revisar dos empresas y dos sesiones antes de cualquier publicación.
-- [ ] 14.3 a 14.7. Extender las fichas colaborativas y los controles 1A, 2C y 3B según [[22_Colaboracion_y_marca]]. Priorizar tickets, órdenes, partes de servicio y capacidad del equipo. Revisar desplazamiento de los formularios restantes, marca pública y visibilidad por registro.
+- [x] 14.3 local. [[23_Servicio_y_entregas]] incorpora notas y menciones privadas, evidencia, parte en PDF, requisitos al entregar, respuesta compartida y carga semanal. 2026-12-14.
+- [ ] 14.3 en ensayo. Verificar permisos reales de Storage y portal con dos empresas, revocaciones y cargas interrumpidas. Pendientes feriados, ausencias y validación de contenido en servidor. Ver [[23_Servicio_y_entregas]].
+- [ ] 14.4 a 14.7. Extender las fichas colaborativas y los controles 1A, 2C y 3B según [[22_Colaboracion_y_marca]]. Seguir por oportunidades, clientes, presupuestos y comunicaciones. Revisar desplazamiento de los formularios restantes, marca pública y visibilidad por registro.
 
 - [ ] Bloque 14.1. Validar [[21_Revision_de_experiencia]] con cuatro perfiles. Comparar tiempo, clics y errores entre grilla, lateral e inicio directo. Probar logos de dos empresas, documentos reales de ensayo y navegación por teclado.
 - [ ] Proyectos. Planificar etapas y capacidad por empresa, historial completo de cambios y filtros persistentes. Revisar moneda, unidades y tamaño de letra en cada uno de los 26 destinos antes de declararlos completos.

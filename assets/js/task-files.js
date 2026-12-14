@@ -6,7 +6,7 @@ const bucket='organization-documents';
 const bytes=n=>n>=1048576?(n/1048576).toLocaleString('es-AR',{maximumFractionDigits:1})+' MB':Math.ceil(n/1024)+' KB';
 
 // Keep binary examples out of JSON exports and the localStorage quota.
-async function demoBlob(key,file){
+export async function demoBlob(key,file){
   const db=await new Promise((resolve,reject)=>{
     const req=indexedDB.open('sc-task-examples',1);
     req.onupgradeneeded=()=>req.result.createObjectStore('files');
@@ -30,12 +30,12 @@ export async function openDemoFile(org,row){
   download(file,row.title);
   return true;
 }
-function download(blob,name){
+export function download(blob,name){
   const link=document.createElement('a');
   link.href=URL.createObjectURL(blob);link.download=name.replace(/[\\/]/g,'_');link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),30000);
 }
-async function checkFile(file){
+export async function checkFile(file){
   if(!file?.size||file.size>15728640||!allowed.includes(file.type)||file.name.length>180)return false;
   const raw=Array.from(new Uint8Array(await file.slice(0,12).arrayBuffer()));
   if(file.type==='application/pdf')return String.fromCharCode(...raw).startsWith('%PDF-');

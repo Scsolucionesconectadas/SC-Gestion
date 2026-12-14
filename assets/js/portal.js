@@ -43,6 +43,15 @@ function card(key,rows){
       progress.setAttribute('aria-label','Avance de '+row.title);
       item.append(node('strong',progress.value+'%'),progress);
     }
+    if(key==='support'&&Array.isArray(row.replies)&&row.replies.length){
+      const thread=node('details');
+      thread.append(node('summary','Respuestas del equipo · '+row.replies.length));
+      for(const reply of row.replies){
+        const stamp=new Date(reply.sent_at).toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short'});
+        thread.append(node('small',stamp),node('p',reply.body));
+      }
+      item.append(thread);
+    }
     if(key==='orders'){
       item.append(node('span',row.time+' · '+row.minutes+' min'));
       if(row.status==='pending')for(const accept of [true,false]){
@@ -101,7 +110,7 @@ function filterRecords(){
   $('records').replaceChildren();
   for(const key of Object.keys(sections)){
     if(!Array.isArray(account[key])||(section&&key!==section))continue;
-    const matches=account[key].filter(row=>normalize([row.title,statuses[row.status],row.date].join(' ')).includes(query));
+    const matches=account[key].filter(row=>normalize([row.title,statuses[row.status],row.date,...(key==='support'?(row.replies||[]).map(reply=>reply.body):[])].join(' ')).includes(query));
     if(matches.length||!query)$('records').append(card(key,matches));
   }
   if(!$('records').children.length){

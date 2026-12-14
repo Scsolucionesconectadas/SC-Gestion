@@ -1,3 +1,4 @@
+import {serviceRules,reportReady} from './service-rules.js?v=20261214z';
 import { allowed } from './industries.js';
 import { conflict } from './schedule.js?v=20261214q';
 
@@ -8,6 +9,7 @@ export const transitions = {
 
 function failure(code) {throw Object.assign(new Error(code),{code})}
 export function operationError(error){
+  if(error.message==='report_required'||error.code==='report_required')return 'Abrí Parte y archivos y completá el requisito de entrega de la empresa.';
   if(error.code==='23P01')return 'Ese recurso ya está reservado o el profesional no está disponible. Revisá la hora, el profesional y la sala.';
   if(error.message==='outside_schedule')return 'El horario queda fuera de los días u horas de atención de la empresa.';
   if(error.message==='unknown_schedule')return 'Elegí un profesional y recurso habilitados en Configuración.';
@@ -204,6 +206,8 @@ export async function stepJob(app,org,job,status){
   const reception=job.kind==='agenda'&&job.status==='confirmed'&&status==='arrived';
   if(!next||(!reception&&![next,'cancelled'].includes(status))||job.organization_id!==org)failure('stale');
   if(app.mode==='demo'){
+    if(job.kind==='orders'&&status==='done'&&!reportReady(serviceRules(app.activeOrganization).delivery,
+      (app.data.workEntries||[]).filter(r=>r.organization_id===org&&r.job_id===job.id)))failure('report_required');
     job.status=status;job.missed=missed;job.revision=(job.revision||0)+1;
     app.saveDemo();
     return;

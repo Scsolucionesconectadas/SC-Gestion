@@ -1,5 +1,11 @@
 # Base de Datos
 
+## 2026-12-14 - Bloque 14.3
+
+- `supabase/migrations/20261214235000_work_records.sql` añade categoría y canal a tickets, `portal_visible` a respuestas y `work_entries` para notas y partes. Cada entrada tiene una sola referencia compuesta con la empresa. Índices por registro y fecha. RLS de lectura e inserción y disparadores de permisos, destinatarios, estado, archivo, notificación y entrega.
+- `organizations.settings.work` conserva categorías, objetivo de primera respuesta, guía, requisito de entrega y referencia semanal. Sin configuración, el parte es opcional. El requisito se verifica al entregar. El modo más estricto exige archivo y nombre en el mismo parte.
+- El bucket privado `work-evidence` utiliza la ruta empresa / área / registro / entrada. Se valida la pertenencia al registro, propietario del objeto, tipo y tamaño. El control de píxeles es del formulario. El acceso de lectura requiere una entrada asociada y visible. Probar Storage administrado y conciliar objetos sin entrada en ensayo. Ver [políticas de Storage](https://supabase.com/docs/guides/storage/security/access-control).
+
 ## 2026-12-14 - Bloque 14.2
 
 `20261214233000_task_documents.sql` vincula una tarea con documentos de la misma empresa. Clave primaria por organización, tarea y documento. Claves foráneas compuestas y borrado en cascada del vínculo. Se indexan documento y autor. RLS exige lectura de Tareas y Documentos, y escritura de ambos al vincular o desvincular. El original permanece al retirar la relación.

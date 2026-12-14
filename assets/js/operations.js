@@ -1,7 +1,8 @@
+import {showOrderLog} from './work-records.js?v=20261214z';
 import { industries, modules, allowed, healthSectors, templateFor, suggestions } from './industries.js';
 import {assignment,blockEditor,mountSchedule} from './schedule.js?v=20261214q';
 import {mountDepots} from './depots.js?v=20261214q';
-import { addOperation, operationError, readOperations, stepJob, transitions, depotOf, expiry } from './operation-data.js?v=20261214q';
+import { addOperation, operationError, readOperations, stepJob, transitions, depotOf, expiry } from './operation-data.js?v=20261214z';
 import {canPos} from './pos-data.js?v=20261214q';
 import {renderPos} from './pos.js?v=20261214x';
 
@@ -106,6 +107,7 @@ function jobRows(app,key,jobs){
         <p>${esc([row.blocked?'':clients.get(row.client_id)||'Ficha no disponible',row.professional,row.resource].filter(Boolean).join(' · '))}</p>
         ${approval?`<p class="job-review">${approval}${row.decided_at?' · '+esc(app.format.fmtDateTime(row.decided_at)):''}</p>`:''}
         <b>${esc(app.format.fmtDateTime(row.starts_at))} · ${Number(row.minutes)} min</b>
+        ${key==='orders'?'<div class="ops-actions"><button type="button" class="btn btn-secondary" data-order-log>Parte y archivos</button></div>':''}
         ${row.status==='done'&&!blocked&&!row.missed&&app.canPrepareInvoice(row.client_id)?
           '<div class="ops-actions"><button type="button" class="btn btn-secondary" data-job-invoice>Preparar comprobante</button></div>':''}
         ${next&&allowed(app,key,'write')?`<div class="ops-actions">
@@ -230,12 +232,13 @@ function bindFilters(body,initial){
   filter();
 }
 
-export async function renderOperations(app,force=false,feedback='',filters){
+export async function renderOperations(app,force=false,feedback='',filters,openOrder){
   const root=$('operationsView'),org=app.activeOrganization.id,user=app.currentUser.id;
   const keys=tabs(app);
   if(!keys.length){root.replaceChildren();app.setView('dashboard');return}
   const url=new URL(location.href);
   const question=url.searchParams.get('consulta');
+  if(openOrder&&keys.includes('orders'))selected='orders';
   if(!selected&&['stock','agenda','orders'].includes(question)&&keys.includes(question))selected=question;
   if(!selected&&url.searchParams.get('module')==='pos')selected='pos';
   if(!keys.includes(selected))selected=keys[0];
@@ -359,8 +362,19 @@ export async function renderOperations(app,force=false,feedback='',filters){
         save(()=>addOperation(app,org,key,id,form,data.jobs),form.dataset.edit?'Turno reprogramado.':form.dataset.form==='block'?'Bloqueo guardado.':message);
       };
     }
+    if(openOrder&&key==='orders'&&app.activeView==='operations'){
+      const job=data.jobs.find(j=>j.id===openOrder);
+      const source=Array.from(body.querySelectorAll('[data-job]')).find(el=>el.dataset.job===openOrder);
+      if(job&&source)showOrderLog(app,job,root,source.querySelector('[data-order-log]'));
+    }
     if(key==='stock'&&data.items.length)mountDepots(app,body,data,save,write);
     body.onclick=event=>{
+      const log=event.target.closest('[data-order-log]');
+      if(log&&key==='orders'&&current()){
+        const job=data.jobs.find(row=>row.id===log.closest('[data-job]').dataset.job);
+        if(job)showOrderLog(app,job,root,log);
+        return;
+      }
       const invoice=event.target.closest('[data-job-invoice]');
       if(invoice&&current()){
         const job=data.jobs.find(row=>row.id===invoice.closest('[data-job]').dataset.job);

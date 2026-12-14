@@ -1,5 +1,11 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Bloque 14.3
+
+- Configuración → Servicio y entregas reúne tres paneles con ejemplos, unidades, alcance y avisos para módulos inactivos. En el ticket se separan Movimientos, Equipo y archivos y Responder al cliente. El destinatario y el texto aparecen antes de confirmar.
+- La ficha comparte controles de archivo, menciones por teclado, historial con carga progresiva, estados de lectura y avisos de error. Los partes indican minutos y requisito pendiente con texto. La carga semanal muestra intervalo, referencia y diferencia además de la barra.
+- `assets/css/work-records.css` conserva las variables de marca, el foco y la reducción de movimiento. Prueba de anchos 320, 390, 768 y 1366 px. El parte en A4 usa el logo de la empresa, fecha local, minutos y numeración de hojas. Ver [[23_Servicio_y_entregas]].
+
 ## 2026-12-14 - Bloque 14.2
 
 - Perfil con empresa debajo. El modo de prueba libera la tarjeta lateral de estado. La grilla sigue siendo opcional. El estado conectado se conserva en servidor.

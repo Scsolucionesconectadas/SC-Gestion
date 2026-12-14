@@ -1,5 +1,24 @@
 # Decisiones Técnicas
 
+## 2026-12-14 - Bloque 14.3 y partes de servicio
+
+**Decisión**
+Mantener la conversación interna en `work_entries` y las respuestas para el cliente en `support_messages` con publicación explícita por función. Conservar cerrado por defecto el historial existente.
+
+**Motivo**
+Un archivo o una mención del equipo puede incluir datos internos. Quien atiende debe revisar el texto y el cliente antes de compartirlo.
+
+**Impacto**
+Un registro pertenece a una empresa y a una sola orden, proyecto o ticket. El parte en PDF contiene la descripción de la visita y los datos operativos. La evidencia queda aparte. La interfaz presenta los totales de orden como parciales mientras quedan páginas de historial.
+
+**Alternativas consideradas**
+- Abrir al portal todas las respuestas previas. No permite determinar con qué intención se registraron.
+- Reutilizar el directorio general de archivos. Los permisos del registro de origen pueden ser más restrictivos.
+
+**Archivos relacionados**
+- `supabase/migrations/20261214235000_work_records.sql`
+- `assets/js/work-records.js`, `assets/js/visit-pdf.js` y `assets/js/support.js`.
+
 ## 2026-12-14 - Bloque 14.2 y colaboración
 
 **Decisión**
