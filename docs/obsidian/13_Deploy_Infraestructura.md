@@ -1,5 +1,9 @@
 # Deploy e Infraestructura
 
+## 2026-12-14 - Preferencias personales
+
+Aplicar `navigation_preferences` antes de publicar `20261214m`. Revisar un mínimo de 53 migraciones, 72 tablas, 175 políticas y 68 disparadores. Para comprobar la entrega, revisar el resultado de Pages para el SHA publicado y probar el acceso protegido, la selección del inicio y la separación entre empresas de prueba. La versión `20261214l` puede seguir funcionando con esta tabla si hace falta revertir solo la interfaz.
+
 ## 2026-12-14 - Personas y dirección compartida
 
 Aplicar `shared_management` antes de servir `20261214l`. Verificar el manifiesto con al menos 52 migraciones, 71 tablas, 174 políticas y 68 disparadores. Verificar que la carga de fichas genera historial y conserva la cantidad de identidades y membresías. No incluir datos reales en el repositorio. Si hubiera incidencias, suspender la edición de Empleados y corregir hacia adelante para conservar las relaciones y las altas pendientes.

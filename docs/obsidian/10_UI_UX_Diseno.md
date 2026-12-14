@@ -1,5 +1,11 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Pantalla inicial por empresa
+
+Al pie de Aplicaciones, **Al entrar a esta empresa** permite elegir una sección habilitada o recuperar la opción predeterminada. El enlace directo prevalece sobre esa elección. El selector y los favoritos vuelven a consultar los destinos habilitados al mostrarse. Las empresas de prueba conservan la selección en el navegador.
+
+El estado de guardado se informa con texto y región de estado. Si otra sesión modifica las preferencias, se recupera la última versión y se explica cómo reintentar. Si la lectura remota falla, el alcance local se informa en el menú. Validado desde 320 px.
+
 ## 2026-12-14 - Equipos con dirección compartida
 
 El organigrama muestra una ficha por persona, con puesto, cargo, área, responsables y equipo desplegable. Si dos responsables comparten una persona, plegar uno mantiene visible el reporte a través del otro. Al plegar ambos se oculta. El recuento indirecto deduplica personas. La línea de unión para dos responsables y una ficha depende del espacio disponible. Los nombres se leen también en una columna. Los botones mantienen foco de teclado y estado de expansión.

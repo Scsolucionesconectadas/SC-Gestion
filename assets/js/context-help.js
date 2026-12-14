@@ -1,6 +1,6 @@
 import {workflow,showWorkflow} from './workflow-guide.js?v=20261214l';
 import {allowed} from './industries.js';
-import {setupLauncher} from './launcher.js?v=20261214k';
+import {setupLauncher} from './launcher.js?v=20261214m';
 import {viewAllowed} from './module-store.js?v=20261214k';
 
 const keys={prospects:'crm',followups:'follow',budgets:'quotes',communications:'mail',documents:'docs',
@@ -128,6 +128,7 @@ export function setupHelp(app,canOpen,today){
     render();
   });
   return {
+    loadPreferences:launcher.load,startingView:launcher.startingView,
     operation(key,rows={}){
       if(app.activeView!=='operations')return;
       operation={key,...rows};render();

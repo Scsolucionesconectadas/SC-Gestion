@@ -6,7 +6,7 @@ import { mountExecution, readExecution, seedDemoStages } from './project-executi
 import { pilotProfile } from './industries.js';
 import {baseApps,dataModules,moduleAvailable,viewAllowed,initialPauses} from './module-store.js?v=20261214k';
 import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js?v=20261214k';
-import {setupHelp} from './context-help.js?v=20261214l';
+import {setupHelp} from './context-help.js?v=20261214m';
 import { backupOperations } from './operation-data.js?v=20261214i';
 import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes } from './platform.js?v=20261214k';
 import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js?v=20261214l';
@@ -446,10 +446,10 @@ async function enterAuthenticated(user){
   renderOrganizationSwitcher();
   applyUserIdentity();
   setSync('Conectado','Supabase · tiempo real');
-  await Promise.all([loadRemoteData(),refreshPlatform()]);
+  await Promise.all([loadRemoteData(),refreshPlatform(),help.loadPreferences()]);
   if(currentUser!==user)return;
   setupRealtime();
-  setView(initialView);
+  setView((requestedView||requiresPasswordChange())?initialView:help.startingView(initialView));
   endBoot();
   if (currentProfile?.must_change_password) {
     setTimeout(() => {
@@ -482,9 +482,10 @@ function enterDemo(){
   $('appShell').hidden=false;
   renderOrganizationSwitcher();
   applyUserIdentity();
+  help.loadPreferences();
   setSync('Demo local','Sin conexión a Supabase');
   renderAll();
-  setView(initialView);
+  setView((requestedView||requiresPasswordChange())?initialView:help.startingView(initialView));
   endBoot();
 }
 function applyUserIdentity(){
@@ -857,7 +858,7 @@ function setView(view,options){
   if(required&&!hasPermission(required)&&!(view==='settings'&&hasPermission('organization.manage'))){notify('Tu rol no tiene acceso a este módulo.');view='dashboard'}
   activeView=view;
   const url=new URL(location.href);
-  if(view==='dashboard'&&!sandbox)url.searchParams.delete('view');
+  if(view==='dashboard'&&!sandbox&&help.startingView('dashboard')==='dashboard')url.searchParams.delete('view');
   else url.searchParams.set('view',view);
   if(view!=='settings')url.searchParams.delete('tab');
   if(view!=='operations'&&url.searchParams.get('module')==='pos')url.searchParams.delete('module');

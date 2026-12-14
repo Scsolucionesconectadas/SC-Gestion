@@ -4,7 +4,7 @@ Propuesta del 14 de diciembre de 2026 para el ERP multiempresa. La referencia de
 
 ## Qué hay hoy y qué se propone
 
-El corte vigente está en [[20_Plan_Maestro_SC]]. La tienda combina seis opciones de Operación y once de Gestión. La primera entrega incorpora un menú opcional con tres vistas, guías de trabajo y consultas predefinidas. El [prototipo interactivo](https://erp.scsolucionesconectadas.com.ar/prototipo.html) permite explorar las 26 fichas con ejemplos. La matriz de mejoras que sigue es una propuesta para cada destino. Algunas vistas comparten datos y licencia, por ejemplo Oportunidades y Pipeline.
+El corte vigente está en [[20_Plan_Maestro_SC]]. La tienda combina seis opciones de Operación y once de Gestión. El menú de Aplicaciones ofrece tres vistas, guías de trabajo y consultas predefinidas. El usuario puede elegir su pantalla de entrada y sincronizar los favoritos de su empresa. Se conservan localmente en el entorno de prueba. El [prototipo interactivo](https://erp.scsolucionesconectadas.com.ar/prototipo.html) permite explorar las 26 fichas con ejemplos. La matriz de mejoras que sigue es una propuesta para cada destino. Algunas vistas comparten datos y licencia, por ejemplo Oportunidades y Pipeline.
 
 ## Tres maneras de entrar
 

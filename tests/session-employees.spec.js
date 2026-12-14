@@ -20,6 +20,7 @@ async function mockSession(page,state='active'){
       const organizations={id:'company1',name:'Empresa ficticia',status:'active',slug:'soluciones-conectadas',default_currency:'ARS',settings:{}};
       const member={organization_id:'company1',user_id:'user1',active:true,role:state==='reader'?'viewer':'owner',organizations};
       const tables={profiles:[user],memberships:[member],industry_profiles:[{organization_id:'company1',sectors:[],modules:[],included:[],revision:0}]};
+      if(state==='personal')tables.navigation_preferences=[{organization_id:'company1',user_id:'user1',home_view:'employees',favorites:['employees','platform'],revision:2}];
       if(location.search.includes('view=clients'))tables.clients=[{organization_id:'company1',id:'fixture',business_name:'Cuenta piloto',email:'pilot@example.invalid',status:'active',updated_at:'2026-12-10'}];
       return {
         auth:{onAuthStateChange(){},getSession:async()=>{
@@ -58,6 +59,21 @@ async function mockSession(page,state='active'){
     }
     `}));
 }
+test('una preferencia remota abre Empleados sin habilitar SC Admin y respeta Inicio explícito',async({page})=>{
+  await mockSession(page,'personal');
+  await page.goto('/');
+  await expect(page.locator('#employeesView')).toBeVisible();
+  await page.click('#appOpen');
+  await expect(page.locator('#appHome')).toHaveValue('employees');
+  await page.click('[data-start=pins]');
+  await expect(page.locator('#appGrid [data-launch]')).toHaveCount(1);
+  await expect(page.locator('#appGrid [data-launch=employees]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.click('.nav [data-view=dashboard]');
+  await page.reload();
+  await expect(page.locator('#dashboardView')).toBeVisible();
+});
+
 test('al recargar conserva el módulo y la pestaña sin mostrar el ingreso ni Inicio',async({page})=>{
   await mockSession(page);
   await page.goto('/');

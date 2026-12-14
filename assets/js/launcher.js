@@ -1,3 +1,4 @@
+import {navigationPreferences} from './navigation-preferences.js?v=20261214m';
 // Links come from the current navigation, including authorized operational shortcuts.
 // Rebuild before following a link so a cached favorite cannot reopen a paused module.
 const byId=id=>document.getElementById(id);
@@ -16,21 +17,25 @@ function destinations(){
     name:(el.querySelector('span')||el).textContent.trim()}));
 }
 
-function loadStars(key){
-  try{
-    const ids=JSON.parse(localStorage.getItem(key)||'[]');
-    if(Array.isArray(ids))return new Set(ids.filter(id=>typeof id==='string'));
-  }catch{/* Storage may be unavailable in private browsing. */}
-  return new Set();
+function homeOptions(){
+  return Array.from(document.querySelectorAll('.nav button[data-view]')).filter(el=>!el.hidden&&!el.disabled);
 }
 
 export function setupLauncher(app,dayItems){
   const modal=byId('appLauncher'),grid=byId('appGrid'),search=byId('appFind'),status=byId('appCount');
   const tabs=modal.querySelectorAll('[data-start]');
-  let view='apps',key='',favorites=new Set();
-  const preference=()=>['sc.favorites.v1',app.mode,app.activeOrganization?.id,app.currentUser?.id].join('.');
+  const prefs=navigationPreferences(app);
+  const home=byId('appHome'),saveStatus=byId('appSaved');
+  let view='apps',current;
   function render(){
-    if(key!==preference()){clear();return}
+    if(!current||current!==prefs.current){clear();return}
+    const {favorites,busy}=current;
+    home.replaceChildren(new Option('Predeterminada',''),...homeOptions().map(el=>
+      new Option(el.querySelector('span').textContent.trim(),el.dataset.view)));
+    home.value=current.home;
+    if(home.selectedIndex<0)home.value='';
+    home.disabled=busy;
+    saveStatus.textContent=current.message;
     const day=view==='today',words=fold(search.value.trim()).split(/ +/);
     const items=day?dayItems().filter(q=>['tasks','follow','quotes','stock','agenda','orders'].includes(q.key)):[];
     const links=destinations().filter(link=>view!=='pins'||favorites.has(link.id));
@@ -54,7 +59,7 @@ export function setupLauncher(app,dayItems){
       cell.append(open);
       if(!day){
         const star=document.createElement('button');
-        star.type='button';star.dataset.favorite=link.id;
+        star.type='button';star.disabled=busy;star.dataset.favorite=link.id;
         star.setAttribute('aria-pressed',String(favorites.has(link.id)));
         star.setAttribute('aria-label','Favorito · '+link.name);
         star.textContent=favorites.has(link.id)?'★':'☆';
@@ -70,10 +75,13 @@ export function setupLauncher(app,dayItems){
   function clear(){
     modal.close();grid.replaceChildren();search.value='';status.textContent='';
     byId('appCompany').textContent='';
+    home.replaceChildren();saveStatus.textContent='';current=null;
   }
   byId('appOpen').onclick=()=>{
     if(byId('helpStrip').hidden)return;
-    key=preference();favorites=loadStars(key);view='apps';search.value='';
+    current=prefs.current;
+    if(!current)return;
+    view='apps';search.value='';
     byId('appCompany').textContent=app.activeOrganization.name;
     render();modal.showModal();search.focus();
   };
@@ -82,9 +90,31 @@ export function setupLauncher(app,dayItems){
   for(const tab of tabs)tab.onclick=()=>{view=tab.dataset.start;search.value='';render()};
   search.oninput=render;
   search.onkeydown=e=>{if(e.key==='Enter'&&grid.childElementCount===1)grid.querySelector('[data-launch]').click()};
+  async function persist(homeView,stars,id){
+    const original=current;
+    const saving=prefs.save(homeView,stars);
+    if(current.busy){
+      home.disabled=true;
+      for(const button of grid.querySelectorAll('[data-favorite]'))button.disabled=true;
+      saveStatus.textContent=current.message;
+    }
+    await saving;
+    if(!modal.open||!original||current!==original||current!==prefs.current)return;
+    const restoreFocus=document.activeElement===document.body||document.activeElement===modal||document.activeElement===home||
+      (id&&document.activeElement?.dataset.favorite===id);
+    render();
+    if(restoreFocus){
+      const next=id?grid.querySelector('[data-favorite="'+CSS.escape(id)+'"]')||grid.querySelector('[data-favorite]')||search:home;
+      next.focus();
+    }
+  }
+  home.onchange=()=>{
+    if(modal.open&&current&&current===prefs.current&&!current.busy)
+      persist(home.value,current.favorites);
+  };
   grid.onclick=event=>{
     const button=event.target.closest('button');
-    if(!button||!modal.open||key!==preference())return;
+    if(!button||!modal.open||!current||current!==prefs.current)return;
     const id=button.dataset.launch||button.dataset.favorite;
     const target=destinations().find(link=>link.id===id);
     if(!target){render();return}
@@ -94,12 +124,14 @@ export function setupLauncher(app,dayItems){
           !confirm('¿Descartar el carrito actual?'))return;
       target.el.click();return;
     }
-    if(favorites.has(id))favorites.delete(id);else favorites.add(id);
-    let saved=true;
-    try{localStorage.setItem(key,JSON.stringify([...favorites]))}catch{saved=false}
-    render();
-    if(!saved)status.textContent='El navegador no permite guardar los favoritos.';
-    (grid.querySelector('[data-favorite="'+id+'"]')||grid.querySelector('[data-favorite]')||search).focus();
+    if(current.busy)return;
+    const next=new Set(current.favorites);
+    if(next.has(id))next.delete(id);else next.add(id);
+    persist(current.home,next,id);
   };
-  return {clear,refresh(){if(modal.open)render()}};
+  return {clear,load:prefs.load,refresh(){if(modal.open)render()},
+    startingView(fallback){
+      const preferred=prefs.current?.home;
+      return preferred&&homeOptions().some(el=>el.dataset.view===preferred)?preferred:fallback;
+    }};
 }

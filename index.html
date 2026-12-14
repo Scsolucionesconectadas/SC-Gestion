@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="./assets/css/app.css">
   <link rel="stylesheet" href="./assets/css/operations.css?v=20261214k">
   <link rel="stylesheet" href="./assets/css/workflow.css?v=20261214k">
-  <link rel="stylesheet" href="./assets/css/context-help.css?v=20261214k">
+  <link rel="stylesheet" href="./assets/css/context-help.css?v=20261214m">
   <link rel="stylesheet" href="./assets/css/pos.css?v=20261214i">
   <link rel="stylesheet" href="./assets/css/platform.css?v=20261214f">
   <link rel="stylesheet" href="./assets/css/employees.css?v=20261214l">
@@ -504,6 +504,11 @@
     </div>
     <p id="appCount" role="status"></p>
     <div id="appGrid"></div>
+    <div class="launcher-personal">
+      <label for="appHome">Al entrar a esta empresa</label>
+      <select id="appHome" aria-describedby="appSaved"><option value="">Predeterminada</option></select>
+      <p id="appSaved" role="status"></p>
+    </div>
   </dialog>
   <dialog id="helpDialog" aria-labelledby="helpTitle">
     <div class="help-links">
@@ -526,7 +531,7 @@
 
   <div class="toast" id="toast" hidden></div>
 
-  <script type="module" src="./assets/js/app.js?v=20261214l"></script>
+  <script type="module" src="./assets/js/app.js?v=20261214m"></script>
   <script type="module" src="./assets/js/workspace.js?v=20261214k"></script>
   <script type="module" src="./assets/js/quotes.js?v=20261214k"></script>
   <script type="module" src="./assets/js/conversion.js?v=20261214k"></script>

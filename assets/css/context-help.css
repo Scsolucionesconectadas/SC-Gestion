@@ -24,6 +24,12 @@
 #appFind{background:white;color:inherit;border:1px solid #c5d4e2;border-radius:9px;min-width:0;max-width:100%;padding:11px}
 #appGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:12px 4px;margin-top:18px}
 #appGrid>div{position:relative;max-width:210px}
+.launcher-personal{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-top:20px;padding-top:16px;border-top:1px solid #d6e1ed}
+.launcher-personal label{color:#364e65;font-size:14px;font-weight:600}
+#appHome{font:inherit;max-width:100%;min-height:42px;padding:8px 12px;border-radius:9px;color:#16344f;background:#fff;border:1px solid #b8cade}
+#appSaved{flex:1 1 200px}
+#appLauncher :disabled{cursor:wait;opacity:.72}
+@media(max-width:510px){#appHome{font-size:16px;width:100%}}
 #appGrid [data-launch]{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;overflow-wrap:anywhere;line-height:1.25;font-weight:600}
 #appGrid svg{width:58px;height:58px;color:#1461ab;padding:14px;background:#fff;border:1px solid #dbe5ee;border-radius:15px;box-shadow:0 4px 8px #23456a0f}
 #appGrid>div:nth-child(3n+2) svg{color:#00716f}

@@ -1,5 +1,11 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Preferencias de inicio y validación de Personas
+
+- Verificada la publicación de `e0fbf29` y la carga inicial de tres fichas en la empresa de origen. Dos perfiles propietarios, un solo operador y una ficha bajo dirección compartida cuyo acceso sigue pendiente. Sin alta de usuario ni envío de invitación.
+- En Aplicaciones agregamos elección de inicio y favoritos sincronizados por membresía. Cambios en el lanzador, `navigation-preferences.js`, inicio de sesión, guía contextual, estilos, manifiesto de copia y migración `navigation_preferences`.
+- Pasaron 19 pruebas SQL en PostgreSQL local y 20 pruebas de navegación y sesión. Comprobamos el modo de prueba de 320 px a escritorio y el rechazo de accesos ajenos. Falta prueba entre dos dispositivos reales con sesiones independientes. Ver [[20_Plan_Maestro_SC]].
+
 ## 2026-12-14 - Jerarquía de dos responsables y acceso pendiente
 
 - Adelantamos la parte de organigrama de [[20_Plan_Maestro_SC]]. Se separan cargo, puesto, acceso a la empresa y operación de la plataforma. Cada integrante figura una sola vez y puede tener dos responsables.

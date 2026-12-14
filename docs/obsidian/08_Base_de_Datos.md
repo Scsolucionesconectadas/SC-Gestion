@@ -1,5 +1,11 @@
 # Base de Datos
 
+## 2026-12-14 - Preferencias de navegación
+
+`20261214173000_navigation_preferences.sql` agrega una fila opcional por membresía con `favorites`, `home_view` y `revision`. Clave primaria y foránea compuestas por empresa y usuario, con baja en cascada. La lista admite hasta 40 claves internas. La política de [seguridad por fila](https://supabase.com/docs/guides/database/postgres/row-level-security) exige identidad propia y membresía activa para lectura y escritura. No se autoriza borrado por aplicación ni edición de las claves. Las preferencias no otorgan permisos.
+
+`navigation-preferences.js` aplica inserción inicial y actualización condicionada a revisión para detectar escrituras simultáneas. La carga por sesión y el guardado tienen límites de tiempo. El manifiesto de copia incluye la tabla.
+
 ## 2026-12-14 - Dirección compartida y acceso previsto
 
 `20261214170000_shared_management.sql` agrega `co_manager_id` a `employees` con clave compuesta por empresa, índice parcial y restricciones de integridad. Se permite cero, uno o dos responsables activos distintos. El disparador recorre ambas ramas con deduplicación y serializa cambios por empresa. Para archivar un responsable hay que reasignar primero todo su equipo.
