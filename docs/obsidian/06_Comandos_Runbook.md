@@ -1,5 +1,13 @@
 # Comandos y Runbook
 
+## 2026-12-14 - Personas y portal
+
+- `npm run lint` y `node --test tests/sc-copy.test.mjs`.
+- `npx playwright test tests/people.spec.js tests/client-portal.spec.js tests/team-activation.spec.js tests/access-delivery.spec.js` para el flujo dirigido. El transporte usa un proveedor simulado.
+- `npm test` para la regresión completa.
+- En PostgreSQL desechable con las migraciones aplicadas, ejecutar con `psql -X -v ON_ERROR_STOP=1` cada archivo de `tests/sql/`. En particular, `people.sql` usa permisos del esquema de Storage simulado dentro de la transacción. Reservarlo para el entorno aislado.
+- Prueba simultánea en dos conexiones. En una sesión insertar licencia con reemplazo y mantener abierta la transacción. En la otra solicitar licencia para el reemplazo con un día coincidente. Al confirmar la primera, la segunda debe rechazar la cobertura. Ver [[08_Base_de_Datos]].
+
 ## 2026-12-14 - Pruebas del bloque 11
 
 - `npx playwright test tests/financials.spec.js tests/project-costs.spec.js tests/contracts.spec.js tests/support.spec.js`. El servidor de pruebas usa el puerto 4173.

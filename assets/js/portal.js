@@ -15,7 +15,8 @@ const statuses={
   issued:'Emitido',partially_paid:'Pago parcial',paid:'Pagado',overdue:'Vencido',
   open:'Abierto',working:'En atención',resolved:'Resuelto',pending:'Requiere tu decisión',approved:'Aprobada',declined:'Rechazada'
 };
-let accounts=[],factor,closed=false,refreshing=false,timer;
+let accounts=[],factor,closed=false,refreshing=false,timer,expiry;
+const normalize=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 function node(tag,content,css){
   const el=document.createElement(tag);
   if(content!=null)el.textContent=content;
@@ -32,7 +33,9 @@ function card(key,rows){
     article.append(node('b',row.title||title),node('span',statuses[row.status]||'En revisión','status'));
     if(row.date)item.append(node('span',dateLabel+' · '+row.date.split('-').reverse().join('/')));
     if(Number.isFinite(row.amount)&&/^[A-Z]{3}$/.test(row.currency)){
-      item.append(node('strong',new Intl.NumberFormat('es-AR',{style:'currency',currency:row.currency,currencyDisplay:'code'}).format(row.amount)));
+      const money=new Intl.NumberFormat('es-AR',{style:'currency',currency:row.currency,currencyDisplay:'code'});
+      item.append(node('strong',money.format(row.amount)));
+      if(key==='billing'&&Number.isFinite(row.balance))item.append(node('span',row.balance>0?'Saldo pendiente · '+money.format(row.balance):'Sin saldo pendiente','balance'));
     }
     if(key==='projects'){
       const progress=node('progress');
@@ -65,13 +68,17 @@ function card(key,rows){
   return section;
 }
 function clearRecords(){
+  clearTimeout(expiry);
   accounts=[];
+  $('filters').hidden=true;
+  $('section').replaceChildren();
+  $('query').value='';
   $('accounts').replaceChildren();
   $('records').replaceChildren();
   $('title').textContent='Mi cuenta';
   $('selector').hidden=true;
 }
-function render(){
+function render(section='',query=''){
   const account=accounts[$('accounts').selectedIndex];
   $('records').replaceChildren();
   if(!account){
@@ -80,29 +87,59 @@ function render(){
   }
   $('title').textContent=account.client+' · '+account.company;
   $('feedback').textContent=(account.orders?'Podés decidir órdenes pendientes':'Solo lectura')+' · Hasta 30 registros por sección · Acceso hasta el '+new Date(account.expires_at).toLocaleDateString('es-AR');
+  const keys=Object.keys(sections).filter(key=>Array.isArray(account[key]));
+  $('section').replaceChildren(new Option('Todas las secciones',''),...keys.map(key=>new Option(sections[key][0]+' · '+account[key].length,key)));
+  $('section').value=keys.includes(section)?section:'';
+  $('query').value=query;
+  $('filters').hidden=!keys.length;
+  filterRecords();
+}
+function filterRecords(){
+  const account=accounts[$('accounts').selectedIndex];
+  if(!account)return;
+  const query=normalize($('query').value),section=$('section').value;
+  $('records').replaceChildren();
   for(const key of Object.keys(sections)){
-    if(Array.isArray(account[key]))$('records').append(card(key,account[key]));
+    if(!Array.isArray(account[key])||(section&&key!==section))continue;
+    const matches=account[key].filter(row=>normalize([row.title,statuses[row.status],row.date].join(' ')).includes(query));
+    if(matches.length||!query)$('records').append(card(key,matches));
   }
+  if(!$('records').children.length){
+    const empty=node('p',query?'Sin coincidencias. Probá con otro nombre o estado.':'Tu proveedor no tiene secciones activas para compartir.','card');
+    empty.setAttribute('role','status');
+    $('records').append(empty);
+  }
+}
+function expire(){
+  clearTimeout(expiry);
+  if(!accounts.length||closed)return;
+  const remaining=Math.min(...accounts.map(a=>Date.parse(a.expires_at)))-Date.now();
+  if(remaining>0){expiry=setTimeout(expire,Math.min(remaining,2147483647));return}
+  clearRecords();
+  $('feedback').textContent='Venció un acceso. Actualizando cuentas…';
+  void refresh();
 }
 async function refresh(){
   if(closed||refreshing)return;
   clearTimeout(timer);
   refreshing=true;
   $('refresh').disabled=true;
-  const previous=$('accounts').selectedOptions[0]?.textContent;
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
   try{
     const {data,error}=await api.rpc('client_portal').abortSignal(controller.signal);
     if(closed)return;
     if(error||!Array.isArray(data))throw Error();
+    const previous=$('accounts').value,section=$('section').value,query=$('query').value;
     clearRecords();
-    accounts=data;
+    accounts=data.filter(a=>Date.parse(a.expires_at)>Date.now());
     $('selector').hidden=accounts.length<=1;
     for(const account of accounts){
       const label=account.client+' · '+account.company;
-      $('accounts').add(new Option(label,label,false,label===previous));
+      const id=account.access_id||label;
+      $('accounts').add(new Option(label,id,false,id===previous));
     }
-    render();
+    if(previous&&$('accounts').value===previous)render(section,query);else render();
+    expire();
   }catch{
     clearRecords();
     $('feedback').textContent='No pudimos actualizar tu acceso. Reintentá o volvé a iniciar sesión.';
@@ -177,6 +214,8 @@ document.addEventListener('visibilitychange',()=>{
   if(!document.hidden&&!$('workspace').hidden)refresh();
 });
 $('refresh').onclick=refresh;
-$('accounts').onchange=render;
+$('accounts').onchange=()=>render();
+$('section').onchange=$('query').oninput=filterRecords;
+$('reset').onclick=()=>{render();$('query').focus()};
 $('credentials').querySelector('button').disabled=!api;
 $('message').textContent=api?'':'El portal no está disponible. Consultá al administrador.';

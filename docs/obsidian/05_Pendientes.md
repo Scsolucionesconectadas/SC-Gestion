@@ -18,8 +18,8 @@
 - [ ] Ampliar las preguntas predefinidas con consultas de servidor paginadas, acotadas y auditables. Probar el acceso por rol antes de conectar un modelo conversacional.
 
 - [ ] [[17_SaaS_por_rubros]] Probar el piloto con dos empresas en staging, sesiones reales y roles delegados. Comprobar la publicación de Realtime, el respaldo y la restauración.
-- [ ] Habilitar invitaciones para cuentas externas y probar el ciclo de alta, segundo factor y revocación con una identidad externa autorizada. El portal actual requiere un usuario ya confirmado. Validar los módulos previos del ERP por plan y definir la facturación SaaS.
-- [ ] El propietario completará el correo en Equipo → Altas pendientes. Comprobar destinatario y rol antes de entregar el enlace en privado. Validar la activación con una identidad de prueba autorizada y comprobar que el alta aparece en Equipo y Empleados. El correo automático queda pendiente.
+- [ ] Bloque 12.2. Probar entrega y recepción reales con destinatarios de ensayo autorizados, segundo factor y revocación con dos sesiones. Confirmar el vencimiento y la sustitución del enlace de cliente. Comprobar que una cuenta externa nunca figura en Equipo. Validar roles y límites del plan.
+- [ ] El propietario completará el correo en Equipo → Altas pendientes cuando corresponda. Verificar nombre, empresa, rol y destinatario antes de enviar. Mantener el alta pendiente hasta entonces.
 - [ ] Probar fotos privadas, permisos y baja de cuentas con dos empresas en staging. Comprobar el historial laboral, las jornadas y el calendario con supervisores de prueba. Probar copia y restauración independiente de fotos y legajos.
 - [ ] Probar el alta de empresas, cambios de plan y suspensiones en el piloto con el operador designado. Acordar la transferencia de propiedad y el acceso posterior al alta de cada cliente.
 - [ ] Mantener el lector de fichas en pruebas con datos ficticios. Antes de incluir historias clínicas, evaluar accesos por profesional y paciente, auditoría, versiones, documentación y protección de originales.

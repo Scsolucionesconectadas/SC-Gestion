@@ -8,6 +8,11 @@
 #teamPending article div{display:grid;gap:2px;flex:1 1 190px}
 #teamPending article span{font-size:13px}
 #teamPending .invite-state{background:var(--panel-2);padding:7px 10px;border-radius:9px}
+.access-history{margin-block:12px;max-height:18rem;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.access-history summary{font-weight:650;font-size:.9rem;cursor:pointer;line-height:1.5;padding:6px 2px}
+.portal-access .access-history article{display:grid;gap:5px;font-size:.84rem;line-height:1.45;padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.portal-access [data-state]:not(:empty){padding:12px;border-radius:10px;background:var(--panel-2)}
+.portal-access label:has(input:disabled){color:var(--muted)}
 #teamAccess{margin:auto;width:min(570px,94vw);max-height:90dvh;padding:clamp(16px,3vw,26px);box-shadow:0 26px 80px #091f4038;overscroll-behavior:contain}
 #teamAccess::backdrop{background:#0b1e33a0;backdrop-filter:blur(4px)}
 #teamAccess header button{font-size:24px;width:38px}

@@ -1,5 +1,11 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Empleados, Equipo y portal
+
+El organigrama permite plegar ramas y filtrar por cuenta. La ficha lleva a Equipo para las altas pendientes. El calendario combina mes, área y cobertura. En el legajo, el selector de reemplazo solo aparece en licencias y vacaciones. Los estados usan texto y las acciones de aprobación piden confirmación.
+
+El portal mantiene el buscador y la sección al actualizar el mismo permiso. Al cambiar de cuenta limpia los filtros. La consulta de saldo usa cifras tabulares. Se respeta el movimiento reducido en las transiciones CSS. El historial tiene altura limitada y se abre a pedido. Sin bibliotecas nuevas.
+
 ## 2026-12-14 - Márgenes y cobros
 
 El propietario accede desde Ver rentabilidad o Costos y margen. El panel diferencia el margen presupuestado, el porcentaje sobre el emitido neto y el presupuesto restante. La versión comercial solo se muestra con acceso a Presupuestos. El desglose evita consolidar ARS y USD.

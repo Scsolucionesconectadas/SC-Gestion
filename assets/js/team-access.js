@@ -1,4 +1,5 @@
-import {pendingRoles,validPendingLogin} from './people.js?v=20261214n';
+import {pendingRoles,validPendingLogin} from './people.js?v=20261214u';
+import {sendAccess} from './access-delivery.js?v=20261214u';
 
 const $=id=>document.getElementById(id);
 const messages={
@@ -27,10 +28,10 @@ export function setupTeamAccess(app){
     sequence++;context='';employees=[];invites=[];host.hidden=true;host.replaceChildren();close();
   };
   const field=(name,label,type='text',extra='')=>`<label>${label}<input name="${name}" type="${type}" required ${extra}></label>`;
-  function draw(){
+  function draw(history=[]){
     const planned=employees.filter(e=>!invites.some(i=>i.employee===e.id));
     const rows=[...planned,...invites];
-    host.hidden=!rows.length;
+    host.hidden=!rows.length&&!history.length;
     host.innerHTML=rows.length?`<header><h3>Altas pendientes · ${rows.length}</h3><button type="button" data-refresh>Actualizar</button></header>
       ${rows.map(row=>{
         const issued=Boolean(row.expires),expired=issued&&Date.parse(row.expires)<=Date.now();
@@ -39,6 +40,14 @@ export function setupTeamAccess(app){
           <span class="invite-state">${esc(detail)}</span>
           <button type="button" class="btn btn-secondary" ${issued?'data-revoke':'data-prepare'}="${esc(row.id)}">${issued?(expired?'Descartar':'Revocar enlace'):'Completar alta'}</button></article>`;
       }).join('')}`:'';
+    if(history.length)host.insertAdjacentHTML('beforeend',`<details class="access-history"><summary>Historial de invitaciones · ${history.length} recientes</summary>
+      ${history.map(row=>{
+        const [label,date]=row.accepted?['Activada',row.accepted]:row.revoked?['Revocada',row.revoked]:
+          Date.parse(row.expires)<=Date.now()?['Vencida',row.expires]:['Vence',row.expires];
+        return `<article><div><strong>@${esc(row.username)} · ${esc(pendingRoles[row.role])}</strong>
+          <span>Creada el ${esc(app.format.fmtDateTime(row.created))}</span></div>
+          <span>${label} · ${esc(app.format.fmtDateTime(date))}</span></article>`;
+      }).join('')}</details>`);
   }
   async function refresh(){
     const next=scope();
@@ -56,7 +65,7 @@ export function setupTeamAccess(app){
       if(ticket!==sequence||next!==scope())return;
       if(error)throw error;
       employees=data?.employees||[];invites=data?.invites||[];
-      draw();
+      draw(data?.history);
     }catch{
       if(ticket!==sequence||next!==scope())return;
       employees=[];invites=[];host.hidden=false;
@@ -125,7 +134,7 @@ export function setupTeamAccess(app){
         if(error)throw error;
         if(creating){
           if(!data||!/^[0-9a-f]{64}$/.test(data.token))throw Error('invalid');
-          present(data,username);void refresh();
+          present(data,username,f.email.value.trim());void refresh();
         }else{
           close();await app.reload();app.notify('Usuario vinculado a la empresa');
         }
@@ -137,15 +146,29 @@ export function setupTeamAccess(app){
     if(!dialog.open)dialog.showModal();
     (employeeId?f.email:creating?f.employee:f.username).focus();
   }
-  function present(data,username){
+  function present(data,username,email){
+    const initial=scope(),org=app.activeOrganization.id;
     dialog.innerHTML=`<header><h2 id="accessTitle">Invitación para @${esc(username)}</h2></header>
-      <p>Copiá el enlace y entregalo por un canal privado. Vence el ${esc(app.format.fmtDateTime(data.expires))} y se usa una sola vez. Al cerrar esta ventana ya no se mostrará.</p>
+      <p>Enviá el enlace a ${esc(email)} o compartilo por un canal privado. Vence el ${esc(app.format.fmtDateTime(data.expires))} y se usa una sola vez. Al cerrar esta ventana ya no se mostrará.</p>
       <label>Enlace de activación<input readonly autocomplete="off" spellcheck="false"></label>
       <p role="status">La cuenta se activará cuando la persona defina su contraseña.</p>
       <footer><button class="btn btn-secondary" type="button" data-dismiss>Cerrar</button>
-      <button type="button" class="btn btn-primary" data-copy>Copiar enlace</button></footer>`;
+      <button type="button" class="btn btn-secondary" data-copy>Copiar enlace</button>
+      <button type="button" class="btn btn-primary" data-mail>Enviar por correo</button></footer>`;
     const input=dialog.querySelector('input');
     input.value=new URL('activar.html#'+data.token,location.href).href;
+    const mail=dialog.querySelector('[data-mail]');
+    mail.onclick=async()=>{
+      if(!initial||initial!==scope()||!confirm('¿Enviar el enlace de activación a '+email+'?'))return;
+      mail.disabled=true;
+      const status=dialog.querySelector('[role=status]');
+      status.textContent='Enviando invitación…';
+      const result=await sendAccess(app,{org,scope:'team',token:data.token});
+      if(initial===scope()&&mail.isConnected){
+        status.textContent=result.message;
+        mail.disabled=result.ok;
+      }
+    };
     dialog.querySelector('[data-copy]').onclick=async()=>{
       const status=dialog.querySelector('[role=status]');
       try{await navigator.clipboard.writeText(input.value);status.textContent='Enlace copiado.'}

@@ -41,6 +41,13 @@ select set_config('sc.hash',encode(sha256(convert_to(public.team_invitation(md5(
 reset role;
 select pg_temp.check_true(public.resolve_staff_invite(current_setting('sc.revoked'),'person@example.org') is null,'revoked');
 select pg_temp.check_true(public.resolve_staff_invite(current_setting('sc.hash'),'person@example.org')='test2','resolve');
+select pg_temp.check_true(public.reserve_access_delivery(md5('a')::uuid,md5('owner1')::uuid,null,current_setting('sc.hash'))='person@example.org','team delivery');
+select pg_temp.check_true(public.reserve_access_delivery(md5('a')::uuid,md5('owner1')::uuid,null,current_setting('sc.hash')) is null,'only once');
+select pg_temp.check_true(jsonb_array_length(public.team_invitation(md5('a')::uuid,'list')->'history')=2,'two invitations');
+savepoint expired_team;
+update private.team_invitations set expires_at=now()-interval '1 minute' where digest=current_setting('sc.hash');
+select pg_temp.check_true(public.resolve_staff_invite(current_setting('sc.hash'),'person@example.org') is null,'team expiry');
+rollback to expired_team;
 select pg_temp.check_true(public.resolve_staff_invite(current_setting('sc.hash'),'other@example.org') is null,'email mismatch');
 select set_config('request.jwt.claim.sub','',true);
 update private.team_invitations set expires_at=now()-interval '1 hour' where digest=current_setting('sc.hash');

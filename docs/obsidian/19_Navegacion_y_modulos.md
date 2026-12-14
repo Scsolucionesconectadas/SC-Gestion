@@ -1,5 +1,11 @@
 # SC Gestión · Navegación y mejoras por módulo
 
+## 2026-12-14 - Bloque 12.2
+
+1. En [Empleados de prueba](https://erp.scsolucionesconectadas.com.ar/?sandbox=wine&view=employees) usar el filtro de cuenta o desplegar un equipo. Abrir Legajo y asistencia, registrar una licencia con reemplazo y consultar el calendario por área. El propietario decide en Configuración → Empleados si el reemplazo es obligatorio al aprobar.
+2. En Equipo revisar las altas previstas y el historial. Comprobar el correo y rol antes de generar el enlace. Elegir entrega privada o envío por correo. La cuenta se crea cuando la persona activa su acceso.
+3. En Clientes abrir la ficha y Portal del cliente. Elegir secciones y vigencia. Habilitar una identidad externa confirmada o invitar a una nueva. Consultar el historial y revocar desde la misma ficha. [Portal](https://erp.scsolucionesconectadas.com.ar/portal.html) permite filtrar por cuenta, sección, título, número y estado. Solo Órdenes permite tomar decisiones.
+
 ## 2026-12-14 - Bloque 11
 
 1. En Configuración → Rubros y módulos → Gestión, configurar Proyectos, Administración y Mesa de ayuda. Los valores iniciales son 30 % de margen, 7 días de aviso y 80 % de consumo. Solo informan.

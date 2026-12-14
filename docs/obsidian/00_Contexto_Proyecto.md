@@ -6,6 +6,8 @@ SC Gestión es el portal interno multiempresa de Soluciones Conectadas. Centrali
 
 ## Estado actual
 
+- 2026-12-14 · Bloque 12.2. El propietario puede exigir reemplazo al aprobar ausencias y gestionar invitaciones desde Equipo o Clientes. El portal filtra registros y muestra el saldo interno por documento. La activación externa nunca crea una membresía. El piloto con correo y cuentas reales queda en [[05_Pendientes]].
+
 - 2026-12-14 · Bloque 11. Ver rentabilidad compara la versión aceptada, tarifas, horas y gastos con la facturación interna. Administración incorpora recibos por cobro, alertas de renovación y consumo por abono. Ejemplo aislado en `?sandbox=services&view=projects`. Ver [[19_Navegacion_y_modulos]] y [[20_Plan_Maestro_SC]].
 - 2026-12-14 · Bloque 10. Agenda y bloqueos por profesional o recurso, órdenes con aprobación opcional en el portal, responsables de depósito, devoluciones parciales y notas de crédito internas para compras. Revisar [[20_Plan_Maestro_SC]], [[08_Base_de_Datos]] y [[13_Deploy_Infraestructura]] antes del piloto con dos empresas.
 - 2026-12-14 · El bloque 9 integra las seis vistas comerciales. Pipeline guarda filtros y formato por persona y empresa, con pronóstico por moneda. Seguimientos guarda el resultado y la agenda juntos. Presupuestos compara versiones y prepara correo vinculado. Ver [[19_Navegacion_y_modulos]] y [[20_Plan_Maestro_SC]] para el piloto y el bloque 10.

@@ -1,4 +1,4 @@
-import {pendingRoles,validPendingLogin,canConfigureStaff,editCatalog,openRecords,staffRows,shiftLabel,trackDemoChange,openAbsences} from './people.js?v=20261214n';
+import {blocksArchive,pendingRoles,validPendingLogin,canConfigureStaff,editCatalog,openRecords,staffRows,shiftLabel,trackDemoChange,openAbsences} from './people.js?v=20261214u';
 import {bindPortrait,loadPortraits,removePortrait,savePortrait} from './employee-photos.js';
 const root=()=>document.getElementById('employeesView');
 let generation=0;
@@ -30,6 +30,7 @@ async function save(app,org,record,values){
   if(!canReadEmployees(app)||!app.hasPermission('employees.write')||org!==app.activeOrganization.id)throw Error('access');
   if(app.mode==='demo'){
     const list=app.data.employees??=[];
+    if(values.active===false&&blocksArchive(app,record.id))throw Error('open_coverage');
     const before=record&&{...record};
     if(record)Object.assign(record,values,{revision:record.revision+1});
     else list.push({id:crypto.randomUUID(),organization_id:org,active:true,revision:1,...values});
@@ -128,6 +129,7 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
   const team=app.data.profiles.filter(profile=>profile.active&&app.data.organizationMemberships.some(m=>
     m.active&&m.user_id===profile.id&&(!m.organization_id||m.organization_id===org)));
   const account=id=>team.find(profile=>profile.id===id);
+  const access=p=>p.profile_id?(account(p.profile_id)?'linked':'inactive'):write&&p.pending_username?'pending':'none';
   const username=profile=>profile.full_name+(profile.username?' · @'+profile.username:'');
   host.innerHTML=`<div class="staff">
     <div class="staff-head">
@@ -155,7 +157,11 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
             <select aria-label="Filtrar por centro de costos" data-cost><option value="">Todos los centros</option>${catalogOptions('cost_center')}</select>
             <select aria-label="Filtrar por puesto" data-position><option value="">Todos los puestos</option>${catalogOptions('position')}</select>
             <select aria-label="Filtrar por cargo" data-title><option value="">Todos los cargos</option>${catalogOptions('title')}</select>
+            <select aria-label="Filtrar por cuenta" data-access><option value="">Todas las cuentas</option><option value="linked">Cuenta activa</option>
+              <option value="inactive">Cuenta inactiva o no disponible</option>${write?'<option value="pending">Alta pendiente</option>':''}<option value="none">Sin vincular</option></select>
           </div>
+          <div class="staff-tools"><span data-total aria-live="polite"></span>
+            <button type="button" data-fold></button><button type="button" data-reset>Limpiar filtros</button></div>
         </div>
         <div class="staff-nodes"></div>
       </section>
@@ -165,6 +171,7 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
   </div>`;
   const find=selector=>host.querySelector(selector);
   const search=find('input'),area=find('select'),nodes=find('.staff-nodes'),detail=find('.staff-detail'),dialog=find('dialog');
+  const accountFilter=find('[data-access]'),fold=find('[data-fold]');
   const filters=[['branch','branch_id'],['cost','cost_center_id'],['position','position_id'],['title','title_id']]
     .map(([key,field])=>[find('[data-'+key+']'),field]);
   for(const [filter] of filters)filter.hidden=filter.options.length===1;
@@ -175,7 +182,11 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
   const go=p=>`<button type="button" class="staff-reference" data-go="${esc(p.id)}">${esc(p.full_name)}<small>${esc(p.job_title)}</small></button>`;
   function draw(){
     const query=normalized(search.value);
-    const chart=view==='chart'&&!query&&!area.value&&!filters.some(([filter])=>filter.value);
+    const filtered=Boolean(query||area.value||accountFilter.value||filters.some(([filter])=>filter.value));
+    const chart=view==='chart'&&!filtered;
+    find('[data-reset]').hidden=!filtered;
+    fold.hidden=!chart||!tree.some(item=>item.children.length);
+    fold.textContent=collapsed.size?'Expandir equipos':'Contraer equipos';
     for(const btn of host.querySelectorAll('[data-kind]'))btn.setAttribute('aria-pressed',String(btn.dataset.kind===view));
     area.hidden=view==='archive';
     const shown=[];
@@ -188,9 +199,10 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
       }
     }else{
       for(const p of rows)if(p.active===(view!=='archive')&&(!area.value||p.department===area.value)&&
-        filters.every(([filter,field])=>!filter.value||p[field]===filter.value)&&
+        (!accountFilter.value||access(p)===accountFilter.value)&&filters.every(([filter,field])=>!filter.value||p[field]===filter.value)&&
         normalized([p.full_name,p.job_title,labelFor(p.position_id),labelFor(p.title_id),account(p.profile_id)?.username,write?p.pending_username:''].join(' ')).includes(query))shown.push(p);
     }
+    find('[data-total]').textContent=shown.length+' de '+(view==='archive'?rows.length-active.length:active.length)+' fichas';
     if(!shown.includes(selected))selected=shown[0];
     const empty=!rows.length?'Todavía no hay empleados. '+(write?'Empezá por la dirección y asigná responsables al sumar personas.':''):
       view==='archive'&&!query?'Todavía no hay fichas archivadas.':'Sin coincidencias. Probá con otro filtro.';
@@ -245,6 +257,8 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
         <p>@${esc(p.pending_username)} · ${esc(pendingRoles[p.pending_role]||'Sin rol previsto')}</p>
         <small>Falta verificar el correo y gestionar el alta. Cuando la cuenta esté en Equipo, vinculala desde Editar ficha.</small></div>`:
         `<h4>Usuario vinculado</h4><p>${p.profile_id?(account(p.profile_id)?esc(username(account(p.profile_id))):'Cuenta inactiva o no disponible'):'Sin vincular'}</p>`}
+      ${write&&p.active&&app.hasPermission('team.manage')&&app.currentMembership?.role==='owner'&&p.pending_username?
+        '<button class="btn btn-secondary" type="button" data-team>Gestionar alta en Equipo</button>':''}
       ${write&&p.profile_id?'<button class="mini-btn" type="button" data-unlink>Desvincular usuario</button>':''}
       ${p.branch_id?`<h4>Sucursal</h4><p>${esc(labelFor(p.branch_id))}</p>`:''}
       ${p.cost_center_id?`<h4>Centro de costos</h4><p>${esc(labelFor(p.cost_center_id))}</p>`:''}
@@ -398,14 +412,21 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
     }catch(error){
       if(!saved&&uploaded)await removePortrait(app,org,uploaded);
       if(live())feedback.textContent=error.code==='23505'?'El usuario ya está vinculado o pendiente en otra ficha de esta empresa.':
+        error.message==='open_coverage'?'Resolvé las solicitudes pendientes o reasigná las coberturas antes de archivar.':
         error.code==='23514'?'Revisá la jerarquía, la cuenta y los valores del catálogo.':
         error.message==='portrait'?'No se pudo subir la foto. Volvé a intentarlo.':
         'No se pudo guardar. Actualizá las fichas y comprobá tus permisos.';
     }finally{host.inert=false;dialog.inert=false;busy=false}
   }
-  search.oninput=area.onchange=draw;
+  search.oninput=area.onchange=accountFilter.onchange=draw;
   for(const [filter] of filters)filter.onchange=draw;
-  const reset=()=>{area.value=search.value='';for(const [filter] of filters)filter.value='';collapsed.clear()};
+  const reset=()=>{accountFilter.value=area.value=search.value='';for(const [filter] of filters)filter.value='';collapsed.clear()};
+  find('[data-reset]').onclick=()=>{reset();draw();search.focus()};
+  fold.onclick=()=>{
+    if(collapsed.size)collapsed.clear();
+    else for(const {person,children} of tree)if(children.length)collapsed.add(person.id);
+    draw();
+  };
   if(canConfigureStaff(app))find('[data-catalog]').onclick=()=>editCatalog(app,dialog,catalog,()=>showEmployees(app,selected?.id,false,'Catálogo actualizado.'));
   find('[data-refresh]').onclick=()=>showEmployees(app,selected?.id,view==='archive');
   if(find('[data-absences]'))find('[data-absences]').onclick=()=>openAbsences(app,dialog,rows,catalog);
@@ -436,6 +457,7 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
       selected=byId.get(button.dataset.go);view='chart';reset();draw();
       find('[data-person="'+CSS.escape(selected.id)+'"]')?.focus();
     }else if(button.hasAttribute('data-records'))openRecords(app,dialog,selected,catalog,rows);
+    else if(button.hasAttribute('data-team')&&live()&&app.hasPermission('team.manage'))app.setView('team');
     else if(button.hasAttribute('data-edit'))edit(selected);
     else if(write&&button.hasAttribute('data-unlink')){
       if(confirm('¿Desvincular la cuenta de esta ficha? El usuario conservará su acceso al ERP.'))

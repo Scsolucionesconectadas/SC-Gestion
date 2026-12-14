@@ -50,6 +50,20 @@ select pg_temp.denied('select * from private.portal_access','42501');
 select pg_temp.check_true(jsonb_array_length(public.client_portal())=1 and public.client_portal()::text not like '%PRIVADO%','company and fields');
 select pg_temp.check_true(public.client_portal()#>>'{0,billing,0,title}'='DOC-1' and public.client_portal()#>>'{0,quotes,0,title}'='PRE-1','published documents');
 select pg_temp.check_true(public.client_portal()#>>'{0,support,0,title}'='Consulta','only subject');
+select pg_temp.check_true((public.client_portal()#>>'{0,billing,0,balance}')::numeric=125,'pending balance');
+savepoint partial;
+select set_config('request.jwt.claim.sub',md5('owner1')::uuid::text,true);
+select public.register_invoice_payment(md5('payment')::uuid,md5('a')::uuid,
+  (select id from public.invoices where internal_number='DOC-1'),25,now(),'transfer','PRIVADO',null);
+insert into public.invoices(organization_id,client_id,internal_number,document_type,status,total,subtotal)
+  values(md5('a')::uuid,md5('client')::uuid,'NC-1','credit_note','issued',20,20);
+select set_config('request.jwt.claim.sub',md5('buyer')::uuid::text,true);
+select pg_temp.check_true((select (item->>'balance')::numeric=100 from jsonb_array_elements(public.client_portal()#>'{0,billing}') item
+  where item->>'title'='DOC-1'),'partial payment');
+select pg_temp.check_true((select item->>'balance' is null from jsonb_array_elements(public.client_portal()#>'{0,billing}') item
+  where item->>'title'='NC-1'),'credit is not debt');
+select pg_temp.check_true(public.client_portal()::text not like '%PRIVADO%','payment details stay private');
+rollback to partial;
 savepoint approvals;
 select set_config('request.jwt.claim.sub',md5('owner1')::uuid::text,true);
 update public.industry_profiles set sectors='{beauty}',modules='{orders}',order_review='required' where organization_id=md5('a')::uuid;
@@ -70,6 +84,8 @@ select pg_temp.check_true((select status='started' and decided_by=md5('buyer')::
 rollback to approvals;
 select set_config('request.jwt.claim.sub',md5('owner1')::uuid::text,true);
 update public.industry_profiles set paused_modules='{billing,support,projects,quotes}' where organization_id=md5('a')::uuid;
+select pg_temp.denied($q$select public.manage_client_portal(md5('a')::uuid,md5('client')::uuid,'grant',
+  current_setting('sc.access')::uuid,'buyer@example.invalid','{projects}',7)$q$,'23514');
 select set_config('request.jwt.claim.sub',md5('buyer')::uuid::text,true);
 select pg_temp.check_true(public.client_portal()#>>'{0,projects}' is null and public.client_portal()#>>'{0,quotes}' is null
   and public.client_portal()#>>'{0,billing}' is null and public.client_portal()#>>'{0,support}' is null,'paused portal');
@@ -100,6 +116,41 @@ select public.manage_client_portal(md5('a')::uuid,md5('client')::uuid,'grant',nu
 reset role;
 update public.clients set email='changed@example.invalid' where id=md5('client')::uuid;
 select pg_temp.check_true(not exists(select from private.portal_access where revoked_at is null),'permanent closure on email change');
+set local role authenticated;
+select pg_temp.denied($q$select public.reserve_access_delivery(md5('a')::uuid,auth.uid(),null,repeat('d',64))$q$,'42501');
+select pg_temp.denied($q$select public.resolve_portal_invite('bad','bad')$q$,'42501');
+select set_config('sc.new',public.manage_client_portal(md5('a')::uuid,md5('client')::uuid,'invite',null,
+  'changed@example.invalid','{billing}',7)->>'id',true);
+select pg_temp.check_true((public.manage_client_portal(md5('a')::uuid,md5('client')::uuid,'status')->>'pending')::boolean,'pending');
+select pg_temp.check_true(jsonb_array_length(public.manage_client_portal(md5('a')::uuid,md5('client')::uuid,'history'))=4,'grant history');
+select pg_temp.check_true(public.manage_client_portal(md5('a')::uuid,md5('client')::uuid,'history')::text not like '%@%','no mail in history');
+reset role;
+select pg_temp.check_true(public.reserve_access_delivery(md5('b')::uuid,md5('owner2')::uuid,current_setting('sc.new')::uuid,repeat('c',64)) is null,'other company');
+select pg_temp.check_true(public.reserve_access_delivery(md5('a')::uuid,md5('owner1')::uuid,current_setting('sc.new')::uuid,repeat('d',64))='changed@example.invalid','delivery');
+select pg_temp.check_true(public.reserve_access_delivery(md5('a')::uuid,md5('owner1')::uuid,current_setting('sc.new')::uuid,repeat('e',64)) is null,'rate');
+select pg_temp.check_true(public.resolve_portal_invite(repeat('d',64),'buyer@example.invalid') is null,'wrong address');
+create function pg_temp.claim() returns void language plpgsql as $$
+begin
+  insert into auth.users(id,email,email_confirmed_at,raw_app_meta_data,raw_user_meta_data)
+    values(md5('new')::uuid,'changed@example.invalid',now(),'{}','{"sc_apply_portal":true,"username":"ext_tester"}');
+  update auth.users set raw_app_meta_data=jsonb_build_object('sc_portal_digest',repeat('d',64)) where id=md5('new')::uuid;
+  set constraints auth.sc_finish_portal_invite immediate;
+  set constraints auth.sc_finish_portal_invite deferred;
+end $$;
+savepoint pending;
+update private.portal_access set invited_until=now()-interval '1 minute' where viewer is null;
+select pg_temp.denied('select pg_temp.claim()','P0002');
+rollback to pending;
+select public.manage_client_portal(md5('a')::uuid,md5('client')::uuid,'revoke',current_setting('sc.new')::uuid);
+select pg_temp.denied('select pg_temp.claim()','P0002');
+rollback to pending;
+select pg_temp.claim();
+select pg_temp.check_true(public.resolve_portal_invite(repeat('d',64),'changed@example.invalid') is null,'single use');
+select pg_temp.check_true(not exists(select from public.memberships where user_id=md5('new')::uuid),'no ERP membership');
+set local role authenticated;
+select set_config('request.jwt.claim.sub',md5('new')::uuid::text,true);
+select pg_temp.check_true(public.client_portal()#>>'{0,billing,0,title}'='DOC-1' and public.client_portal()#>>'{0,projects}' is null,'claim scope');
+select pg_temp.denied($q$select public.manage_client_portal(md5('a')::uuid,md5('client')::uuid,'history')$q$,'42501');
 set local role anon;
 select pg_temp.denied('select public.client_portal()','42501');
 select pg_temp.denied($q$select public.manage_client_portal(md5('a')::uuid,md5('client')::uuid,'status')$q$,'42501');

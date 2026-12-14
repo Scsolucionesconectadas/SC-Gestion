@@ -1,5 +1,13 @@
 # API y Webhooks
 
+## 2026-12-14 - Accesos
+
+- `manage_client_portal` mantiene status, grant y revoke. Agrega history e invite. Requiere propietario, sesión apta y verificación adicional cuando corresponde. Secciones disponibles según plan y pausa. Permisos por 7, 30 o 90 días desde el otorgamiento, activación en 24 horas, hasta 20 invitaciones externas por empresa en una hora.
+- `team_invitation` devuelve history en list. `client_portal` agrega identificador del permiso y saldo pendiente por comprobante interno. Cada llamada vuelve a comprobar la autorización.
+- `POST /functions/v1/send-access` exige JWT, origen ERP, JSON de hasta 1024 bytes y confirmación en la interfaz. En equipo recibe scope team, org y token. Para clientes recibe scope portal, org, customer y access. Obtiene el destinatario de la reserva, jamás del cuerpo. Solo el propietario emisor puede enviar. Un intento de entrega por enlace interno. Para el portal se puede reenviar tras cinco minutos invalidando el anterior. Sin reintentos automáticos.
+- `reserve_access_delivery` y `resolve_portal_invite` se reservan al rol de servicio. `POST /functions/v1/activate-team` antes de iniciar sesión acepta scope portal para la cuenta externa y mantiene el flujo interno por defecto. El enlace se retira de la barra al abrir la página.
+- `QUEUED` indica aceptación por el proveedor. `UNCONFIGURED` indica falta de servicio. Frente a `STALE` consultar el estado antes de reintentar. Ante un resultado incierto comprobar el buzón. Ver [[07_Integraciones]].
+
 ## 2026-12-14 - Cobros y renovación
 
 Se conserva la firma de `register_invoice_payment`. Para reintentar una operación, reutilizar el identificador con los mismos datos. El error `23505` indica conflicto de identificador o referencia y `23514` exige revisar documento, moneda e importe. Actualizar los saldos antes de otro intento. Una referencia vacía no identifica una transferencia repetida con otro UUID.

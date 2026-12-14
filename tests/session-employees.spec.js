@@ -221,14 +221,14 @@ test('el propietario comparte solo las secciones elegidas de Cliente 360 y revoc
   await page.goto('/?view=clients');
   await page.locator('[data-client-open="fixture"]:visible').first().click();
   const panel=page.locator('.portal-access');
-  await panel.locator('summary').click();
+  await panel.getByText('Portal del cliente',{exact:true}).click();
   await expect(panel.locator('[data-state]')).toContainText('Sin acceso');
-  await panel.getByRole('button',{name:'Habilitar acceso'}).click();
+  await panel.getByRole('button',{name:'Habilitar cuenta existente'}).click();
   await expect(panel.locator('[data-state]')).toContainText('Elegí al menos una sección');
   await panel.getByLabel('Proyectos').check();
   await panel.getByLabel('Vigencia').selectOption('30');
   page.once('dialog',d=>d.accept());
-  await panel.locator('[type=submit]').click();
+  await panel.getByRole('button',{name:'Habilitar cuenta existente'}).click();
   await expect(panel.locator('[data-state]')).toContainText('Habilitado hasta');
   page.once('dialog',d=>d.accept());
   await panel.locator('[data-revoke]').click();

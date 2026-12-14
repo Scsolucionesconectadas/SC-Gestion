@@ -35,6 +35,15 @@ button:disabled{opacity:.62;cursor:wait}
 .toolbar>div{flex:1 1 280px;min-width:0}
 .toolbar label{max-width:100%}
 #feedback{margin:15px 0 24px;font-size:14px}
+#filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) auto;gap:14px;align-items:end;margin:20px 0}
+#filters :is(select,input){width:100%}
+.item .balance{flex-basis:100%;padding:9px 12px;background:#eef5fb;color:#153e67;border-inline-start:3px solid var(--blue);border-radius:6px;font-weight:650}
+.balance,.item strong{font-variant-numeric:tabular-nums}
+@media(max-width:680px){#filters{grid-template-columns:minmax(0,1fr);gap:10px}}
+@media(prefers-reduced-motion:no-preference){
+  .card{transition:box-shadow .16s ease,border-color .16s ease}
+  .card:focus-within,.card:hover{box-shadow:0 10px 25px #192e4c0e;border-color:#a8c7e7}
+}
 #records{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));align-items:start}
 .card{background:white;border:1px solid var(--line);border-radius:16px;padding:clamp(15px,2vw,24px);box-shadow:0 6px 22px #13294606}
 .card h2{font-size:20px}

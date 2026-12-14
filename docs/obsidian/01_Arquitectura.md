@@ -1,5 +1,9 @@
 # Arquitectura
 
+## 2026-12-14 - Invitaciones del bloque 12
+
+Equipo y Clientes comparten el transporte de correo y la página de activación. Cada circuito tiene su propio registro privado, prueba y disparador de aceptación. El servidor determina la dirección a partir del registro. Para el portal también genera el enlace, que solo recibe el destinatario. Una identidad confirmada sin membresías accede a proyecciones acotadas mediante RPC. Los legajos y archivos de Storage quedan fuera de ese circuito. Ver [[08_Base_de_Datos]] y [[09_API_y_Webhooks]].
+
 ## 2026-12-14 - Catálogo, accesos y orientación
 
 `module-store.js` agrupa vistas y parámetros, `industry-settings.js` prepara los cambios de la empresa y `platform.js` administra excepciones. Las restricciones se comprueban también en PostgreSQL. `launcher.js` toma destinos del menú y de los accesos operativos disponibles. `context-help.js` conserva solo la referencia a las listas autorizadas de la operación abierta. `workflow-guide.js` comparte recorridos sin acceso a la sesión ni a la red. Ver [[20_Plan_Maestro_SC]].

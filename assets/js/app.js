@@ -8,11 +8,11 @@ import {cents,invoiceBalances,normalizeReference} from './financials.js?v=202612
 import { pilotProfile } from './industries.js';
 import {baseApps,dataModules,moduleAvailable,viewAllowed,initialPauses} from './module-store.js?v=20261214k';
 import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js?v=20261214q';
-import {setupHelp} from './context-help.js?v=20261214r';
+import {setupHelp} from './context-help.js?v=20261214u';
 import { backupOperations } from './operation-data.js?v=20261214q';
 import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes } from './platform.js?v=20261214r';
-import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js?v=20261214n';
-import { staffRows } from './people.js?v=20261214n';
+import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js?v=20261214u';
+import { staffRows } from './people.js?v=20261214u';
 import { renderTreasury } from './treasury.js?v=20261214q';
 import { renderContracts, clearContracts } from './contracts.js?v=20261214r';
 import { renderSupport, clearSupport, canSupport } from './support.js?v=20261214k';

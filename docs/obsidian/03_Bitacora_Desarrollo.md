@@ -1,5 +1,26 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Bloque 12.2. Personas y portal
+
+**Cambios realizados**
+
+- Filtro de cuentas, equipos plegables, reemplazo por ausencia, regla de aprobación y calendario de coberturas.
+- Invitaciones por correo con confirmación, historial de altas y autorizaciones, activación externa aislada y consulta del saldo por comprobante.
+
+**Archivos modificados**
+
+- Empleados, Equipo, Clientes, portal, activación, guías y estilos. Funciones `activate-team` y `send-access`. Migraciones `staff_coverage` y `portal_invitations`. Pruebas y control de copia.
+
+**Validaciones realizadas**
+
+- PostgreSQL 17 aislado, 59 migraciones sin cron y 22 archivos de pruebas SQL con datos ficticios. Dos conexiones intentaron reservar y ausentar al mismo reemplazante en fechas coincidentes. Se aceptó una solicitud y la otra recibió `coverage_conflict`.
+- Políticas de fotos y documentos con dos empresas simuladas, vencimientos, revocación, aprobación y separación de cuentas. Las seis funciones sustituidas coincidían con sus definiciones de origen antes del cambio.
+- 84 pruebas de regresión aprobadas en la segunda corrida, pantallas de Empleados de 320 a 1600 px, lint y cuatro pruebas de comparación. Después pasaron las 28 pruebas dirigidas de Empleados, Equipo, sesión y portal. El caso ampliado confirmó que la regla de reemplazo se guarda, informa el resultado y bloquea la aprobación sin cobertura. Correo simulado.
+
+**Pendientes detectados**
+
+- Piloto autorizado con correo real y dos sesiones. Mantener la recuperación personal y el alta real de la ficha pendiente fuera de estas pruebas. Ver [[05_Pendientes]].
+
 ## 2026-12-14 - Bloque 11. Rentabilidad, cobros y abonos
 
 **Cambios realizados**

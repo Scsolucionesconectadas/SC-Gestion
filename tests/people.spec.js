@@ -62,6 +62,57 @@ test('jornadas, cambios de departamento y ausencias que cruzan de mes',async({pa
   await expect(dlg).toContainText('Sin ausencias');
 });
 
+test('coberturas por empresa, cambio de reemplazo y calendario filtrado',async({page})=>{
+  await page.goto('/?sandbox=wine&view=settings&tab=staff');
+  await page.locator('.staff-settings [data-policy]').check();
+  await expect(page.locator('#toast')).toContainText('Regla de aprobación guardada');
+  await page.locator('[data-view=employees]').click();
+  const root=page.locator('#employeesView'),dialog=root.locator('dialog');
+  const field=name=>dialog.locator('[data-day] [name='+name+']');
+  await root.locator('[data-fold]').click();
+  await expect(root.locator('[data-fold]')).toContainText('Expandir');
+  await root.locator('[data-fold]').click();
+  await root.locator('[data-access]').selectOption('none');
+  await root.locator('[data-reset]').click();
+  const ids=await root.locator('[data-person]').evaluateAll(els=>els.map(el=>el.dataset.person));
+  const request=async(index,replacement)=>{
+    await root.locator('[data-person]').nth(index).click();
+    await root.locator('[data-records]').click();
+    await dialog.getByText('Registrar asistencia o ausencia',{exact:true}).click();
+    await expect(field('replacement_id')).toBeHidden();
+    await field('kind').selectOption('leave');
+    await field('starts_on').fill('2090-03-30');
+    await field('ends_on').fill('2090-04-02');
+    await field('replacement_id').selectOption(replacement);
+    await dialog.locator('[data-day] [type=submit]').click();
+  };
+  await request(0,ids[1]);
+  page.on('dialog',d=>d.accept());
+  await dialog.locator('.staff-items select').selectOption('');
+  await dialog.locator('[data-choice=approved]').click();
+  await expect(dialog.locator('[role=alert]')).toContainText('Elegí un reemplazo');
+  await dialog.locator('.staff-items select').selectOption(ids[1]);
+  await dialog.locator('[data-choice=approved]').click();
+  await expect(dialog).toContainText('Licencia · Aprobado');
+  await dialog.locator('.staff-items select').selectOption(ids[2]);
+  await dialog.locator('[data-choice=coverage]').click();
+  await expect(dialog.locator('.staff-items select')).toHaveValue(ids[2]);
+  await dialog.locator('[data-close-file]').click();
+  await request(2,'');
+  await expect(dialog.locator('[role=alert]')).toContainText('cobertura');
+  await dialog.locator('[data-close-file]').click();
+  await root.locator('[data-absences]').click();
+  await dialog.locator('[name=month]').fill('2090-04');
+  await dialog.locator('[name=coverage]').selectOption('no');
+  await expect(dialog).toContainText('Sin ausencias');
+  await dialog.locator('[name=coverage]').selectOption('yes');
+  await expect(dialog.locator('.staff-coverage')).toContainText('Cubre');
+  for(const width of [1440,768,390,320]){
+    await page.setViewportSize({width,height:730});
+    expect(await dialog.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  }
+});
+
 test('el catálogo requiere un administrador activo con lectura y edición de empleados',()=>{
   const app={currentMembership:{role:'owner',active:true},currentProfile:{active:true},hasPermission:()=>true};
   expect(canConfigureStaff(app)).toBe(true);

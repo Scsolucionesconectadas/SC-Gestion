@@ -1,5 +1,11 @@
 # Deploy e Infraestructura
 
+## 2026-12-14 - Bloque 12.2
+
+En el proyecto de origen, aplicar `staff_coverage` y `portal_invitations` en ese orden. Actualizar `activate-team` con verificación por enlace y publicar `send-access` con verificación JWT antes de servir `20261214u`. El manifiesto esperado tiene 60 migraciones, 74 tablas, 177 políticas y 74 disparadores. No cambiar el proyecto, DNS ni las credenciales en esta entrega.
+
+Validar la portada, el portal, la activación sin enlace y la demo. Para probar entregas reales ver [[05_Pendientes]]. Frente a un incidente, suspender los envíos, revocar invitaciones afectadas y conservar el historial. La interfaz anterior no interpreta permisos pendientes. Corregir hacia adelante y preservar los controles de la base.
+
 ## 2026-12-14 - Bloque 11
 
 Aplicar `project_balances` en el origen antes de servir `20261214r`. Verificar 58 migraciones, 74 tablas, 177 políticas y 71 disparadores. Comparar los recuentos de pagos, proyectos, comprobantes y contratos antes y después. Comprobar el acceso anónimo protegido y la demo `?sandbox=services&view=projects`. La migración preserva los datos y los permisos de lectura vigentes.

@@ -1,5 +1,13 @@
 # Base de Datos
 
+## 2026-12-14 - Coberturas e invitaciones
+
+- `staff_coverage` agrega `industry_profiles.coverage_required` inicialmente desactivado y `staff_days.replacement_id` con referencia compuesta a la misma organización. La exclusión GiST cubre un intervalo inclusivo por reemplazante, incluso pendiente. Se bloquean las fichas en orden de ID para controlar también ausencias cruzadas. Se prohíbe archivar a quien debe cubrir una ausencia vigente o futura o tiene una solicitud sin resolver.
+- Se puede cambiar el reemplazo aprobado mientras la ausencia no haya terminado. `coverage_at` y `coverage_by` registran el último cambio. El autor y la fecha de aprobación original se conservan. La misma persona no puede reemplazarse. La asistencia no admite reemplazo.
+- `portal_invitations` agrega permisos pendientes sin visor en `private.portal_access`. Reserva y vigencia de envío en servidor. Índices por prueba criptográfica, cliente e invitaciones de la última hora. La confirmación diferida en Auth verifica prueba del servidor, correo confirmado, permisos del emisor, empresa y cliente activos. Al consumir el enlace se borra la prueba. No se asigna rol interno.
+- El cambio de regla de cobertura actualiza la revisión y el historial de preferencias por empresa mediante `log_industry`.
+- `private.team_invitations` conserva la entrega por separado. Ambos historiales muestran hasta 20 registros sin direcciones ni pruebas criptográficas. El portal devuelve como máximo 30 registros por sección disponible. Solo calcula deuda en facturas y notas de débito. Descuenta pagos del mismo documento, empresa y moneda y omite datos privados de cobro.
+
 ## 2026-12-14 - Control económico por empresa
 
 `20261214210000_project_balances.sql` agrega en `industry_profiles` los enteros `margin_goal` (0 a 100), `renewal_notice` (0 a 90 días) y `usage_notice` (1 a 100). `private.log_industry` incluye los tres en la revisión y en `industry_history.preferences`. Continúan las políticas de actualización del propietario.

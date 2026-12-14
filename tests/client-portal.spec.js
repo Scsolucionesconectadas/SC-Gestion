@@ -25,9 +25,9 @@ async function openPortal(page){
           if(name!=='client_portal'||args.length)throw Error();
           window.reads++;
           return {data:window.revoked?[]:[
-            {client:'Contacto',company:'Estudio',expires_at:'2027-01-01',projects:[{title:'<b>Diseño</b>',progress:60,status:'in_progress'}],support:[],
+            {client:'Contacto',company:'Estudio',expires_at:new Date(Date.now()+3600000).toISOString(),projects:[{title:'<b>Diseño</b>',progress:60,status:'in_progress'}],support:[],
               orders:[{id:'a',revision:2,title:'Entrega',time:'14:30',minutes:45,status:window.decision?'approved':'pending'}]},
-            {client:'Tienda',company:'Vinoteca',expires_at:'2027-01-01',billing:[{title:'DOC-35',amount:320,currency:'ARS',status:'paid'}]}
+            {client:'Tienda',company:'Vinoteca',expires_at:new Date(Date.now()+3600000).toISOString(),billing:[{title:'DOC-35',amount:320,balance:120,currency:'ARS',status:'partially_paid'}]}
           ]};
         }})
       };
@@ -57,6 +57,12 @@ test('portal con MFA, cambio de cuenta, aislamiento de sesión y revocación',as
   await expect(records).toContainText('60%');
   await expect(records).toContainText('Todavía no hay registros');
   await expect(records).not.toContainText('DOC-35');
+  await page.locator('#query').fill('diseno');
+  await expect(records).toContainText('Diseño');
+  await expect(records).not.toContainText('Entrega');
+  await page.locator('#section').selectOption('orders');
+  await expect(records).toContainText('Sin coincidencias');
+  await page.locator('#reset').click();
   page.once('dialog',dialog=>dialog.accept());
   await records.getByRole('button',{name:'Aprobar'}).click();
   await expect(records).toContainText('Aprobada');
@@ -68,6 +74,9 @@ test('portal con MFA, cambio de cuenta, aislamiento de sesión y revocación',as
   }
   await page.locator('#accounts').selectOption({index:1});
   await expect(records).toContainText('DOC-35');
+  await expect(records).toContainText('Saldo pendiente');
+  await expect(records).toContainText('120,00');
+  await expect(page.locator('#section option')).toHaveCount(2);
   await expect(records).not.toContainText('Diseño');
   await page.evaluate(()=>window.revoked=true);
   await page.locator('#refresh').click();

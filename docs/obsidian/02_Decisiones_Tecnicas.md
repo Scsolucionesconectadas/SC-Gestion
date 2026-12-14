@@ -1,5 +1,24 @@
 # Decisiones Técnicas
 
+## 2026-12-14 - Separar reemplazo, identidad y permiso
+
+**Decisión** Registrar una cobertura por ausencia. La empresa elige si es obligatoria al aprobar. Mantener invitaciones independientes para personal y clientes.
+
+**Motivo** Una persona puede cubrir una función sin acceso a la cuenta de su compañero. El cliente debe poder ingresar sin recibir un rol interno.
+
+**Impacto** Reservar el reemplazo desde la solicitud, poder reasignarlo hasta el último día y conservar la decisión original. Las invitaciones al portal se entregan exclusivamente por correo con confirmación del propietario. Una renovación reemplaza el permiso anterior.
+
+**Alternativas consideradas**
+
+- Copiar permisos durante la ausencia ampliaría el acceso a datos de terceros.
+- Mostrar al propietario el enlace de alta de un cliente permitiría activar una identidad externa sin comprobar su buzón.
+
+**Archivos relacionados**
+
+- `supabase/migrations/20261214215000_staff_coverage.sql`
+- `supabase/migrations/20261214220000_portal_invitations.sql`
+- `supabase/functions/send-access/deliver.js`
+
 ## 2026-12-14 - Separar disponibilidad, activación y uso
 
 **Decisión**

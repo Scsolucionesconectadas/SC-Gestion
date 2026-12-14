@@ -1,5 +1,11 @@
 # Integraciones
 
+## 2026-12-14 - Correo de invitaciones
+
+El propietario confirma cada envío desde la empresa activa. `send-access` usa `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY` y `RESEND_FROM` en el servidor. El remitente debe estar habilitado. Desactivar el seguimiento de enlaces en los mensajes de acceso. La entrega manual privada sigue disponible solo en Equipo.
+
+[Envío de correo de Resend](https://resend.com/docs/api-reference/emails/send-email) y [alta administrativa de Supabase](https://supabase.com/docs/reference/javascript/auth-admin-createuser). El proveedor puede aceptar el mensaje sin que llegue al buzón. No guardar enlaces en registros. Ver [[09_API_y_Webhooks]].
+
 ## 2026-12-14 - Alta interna por enlace
 
 El servidor llama a [Supabase Auth Admin](https://supabase.com/docs/reference/javascript/auth-admin-createuser) con `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` del entorno de la función. El usuario ingresa con su identificador habitual. Confirmar el alias interno no acredita la titularidad del correo de contacto. El propietario comprueba el destinatario antes de entregar el enlace por un canal privado. Este flujo no usa Resend ni requiere compartir contraseñas.

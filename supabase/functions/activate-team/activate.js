@@ -38,10 +38,15 @@ export async function activate(req,admin){
   try{
     const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
     const digest=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
-    const {data:login,error}=await admin.rpc('resolve_staff_invite',{proof:digest,contact_email:email});
+    const portal=values.scope==='portal';
+    const {data:login,error}=await admin.rpc(portal?'resolve_portal_invite':'resolve_staff_invite',{proof:digest,contact_email:email});
     if(error)return result(503,'LATER');
     if(!login)return result(400,'INVALID');
-    const {error:failed}=await admin.auth.admin.createUser({
+    const {error:failed}=await admin.auth.admin.createUser(portal?{
+      email:login,email_confirm:true,password,
+      app_metadata:{sc_portal_digest:digest},
+      user_metadata:{username:'ext_'+crypto.randomUUID().replaceAll('-','').slice(0,22),sc_apply_portal:true}
+    }:{
       email:login+'@crm.sc.local',email_confirm:true,password,
       app_metadata:{sc_invite_digest:digest},user_metadata:{username:login,sc_apply_invite:true}
     });

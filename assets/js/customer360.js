@@ -1,5 +1,5 @@
 import {clientSupport} from './support.js?v=20261214k';
-import {mountPortalAccess} from './portal-access.js?v=20261214q';
+import {mountPortalAccess} from './portal-access.js?v=20261214u';
 const app=window.SC_APP;
 const $=id=>document.getElementById(id);
 const {esc,money,fmtDate,fmtDateTime,initials}=app.format;

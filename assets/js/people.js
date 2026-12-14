@@ -10,6 +10,24 @@ const states={pending:'Pendiente',approved:'Aprobado',rejected:'Rechazado'};
 const options=choices=>Object.entries(choices).map(([key,value])=>`<option value="${key}">${value}</option>`).join('');
 const isoToday=org=>new Intl.DateTimeFormat('sv-SE',{timeZone:org.timezone||'America/Argentina/Buenos_Aires'}).format(new Date());
 const dateLabel=value=>value.split('-').reverse().join('/');
+const coverageLabel=(people,id)=>id?'Cubre '+(people.get(id)?.full_name||'personal de la empresa'):'Sin reemplazo';
+export function blocksArchive(app,id){
+  const today=isoToday(app.activeOrganization);
+  return app.data.staff_days?.some(d=>d.organization_id===app.activeOrganization.id&&d.status!=='rejected'&&
+    ((d.employee_id===id&&d.status==='pending')||(d.replacement_id===id&&d.ends_on>=today)));
+}
+
+function checkCoverage(app,org,row,rows){
+  if(row.kind==='attendance'||row.status==='rejected')return;
+  const id=row.replacement_id;
+  if(!id&&row.status==='approved'&&app.data.industry?.coverage_required)throw Error('coverage_required');
+  if(id&&(row.employee_id===id||!app.data.employees.some(e=>e.active&&e.id===id&&e.organization_id===org)))
+    throw Error('invalid_replacement');
+  if(rows.some(d=>d.organization_id===org&&d.id!==row.id&&d.status!=='rejected'&&d.kind!=='attendance'&&
+    d.starts_on<=row.ends_on&&d.ends_on>=row.starts_on&&
+    (d.replacement_id===row.employee_id||(id&&(d.employee_id===id||d.replacement_id===id)))))
+    throw Error('coverage_conflict');
+}
 
 export async function staffRows(app,table,org,employee=null,period=null){
   if(app.activeOrganization?.id!==org||!app.hasPermission('employees.view')||
@@ -34,6 +52,7 @@ async function write(app,org,table,fields,previous){
     !(table==='staff_catalog'?canConfigureStaff(app):app.hasPermission('employees.records')))throw Error('access');
   if(app.mode==='demo'){
     const rows=app.data[table]??=[];
+    if(table==='staff_days')checkCoverage(app,org,{...previous,...fields},rows);
     if(previous)Object.assign(previous,fields,{revision:(previous.revision||1)+1});
     else rows.push({organization_id:org,id:crypto.randomUUID(),revision:1,
       status:fields.kind==='attendance'?'approved':'pending',...fields});
@@ -45,7 +64,10 @@ async function write(app,org,table,fields,previous){
     source.insert({...fields,organization_id:org});
   if(previous)query=table==='staff_catalog'?query.eq('id',previous.id).eq('revision',previous.revision):
     table==='staff_files'?query.eq('employee_id',previous.employee_id).eq('revision',previous.revision):
-    query.eq('id',previous.id).eq('status','pending');
+    query.eq('id',previous.id).eq('status',previous.status);
+  if(previous&&table==='staff_days'&&previous.status==='approved'){
+    query=previous.coverage_at?query.eq('coverage_at',previous.coverage_at):query.is('coverage_at',null);
+  }
   const {data,error}=await query.select(table==='staff_files'?'employee_id':'id').maybeSingle();
   if(error||!data)throw error||Error('stale');
 }
@@ -57,7 +79,10 @@ async function send(dialog,submit){
   feedback.textContent='Guardando…';
   try{await submit()}
   catch(error){
-    feedback.textContent=error.code==='23505'?'Ya existe ese nombre o número de legajo.':
+    feedback.textContent=error.message==='coverage_conflict'?'Hay una ausencia o una cobertura que coincide con esas fechas. Revisá el calendario.':
+      error.message==='coverage_required'?'Elegí un reemplazo para aprobar esta ausencia.':
+      error.message==='invalid_replacement'?'Elegí otra persona activa de la empresa.':
+      error.code==='23505'?'Ya existe ese nombre o número de legajo.':
       error.code==='23P01'?'Las fechas se superponen con otro registro.':
       'No se pudo guardar. Volvé a abrir la ficha y revisá los permisos.';
   }finally{dialog.inert=false}
@@ -141,10 +166,35 @@ export async function mountStaffSettings(app,root,initial,notice=''){
     <button type="button" class="btn btn-primary" data-add>Agregar</button></div>
     <div class="staff-switch" role="group" aria-label="Catálogos de empleados">${Object.entries(labels).map(([key,label])=>
       `<button type="button" data-group="${key}">${label} · ${rows.filter(r=>r.kind===key&&r.active!==false).length}</button>`).join('')}</div>
+    ${app.currentMembership.role==='owner'?`<label class="staff-policy"><input type="checkbox" data-policy ${app.data.industry?.coverage_required?'checked':''}>
+      Exigir reemplazo para aprobar vacaciones y licencias</label>`:''}
     <p data-hint></p><div class="staff-status" role="status">${esc(notice)}</div>
     <div class="staff-items"></div><dialog aria-labelledby="staffTitle" class="staff-editor"></dialog>`;
   const find=q=>panel.querySelector(q),dialog=find('dialog'),list=find('.staff-items');
   const reload=key=>mountStaffSettings(app,root,key,'Catálogo actualizado.');
+  const policy=find('[data-policy]');
+  if(policy)policy.onchange=async()=>{
+    if(!current()||app.currentMembership.role!=='owner')return;
+    const value=policy.checked;
+    policy.disabled=true;
+    try{
+      if(app.mode!=='demo'){
+        const {error}=await app.supabase.from('industry_profiles').update({coverage_required:value})
+          .eq('organization_id',org).eq('coverage_required',!value).select('coverage_required').single();
+        if(error)throw error;
+      }
+      if(!current())return;
+      app.data.industry.coverage_required=value;
+      if(app.mode==='demo')app.saveDemo();
+      app.notify('Regla de aprobación guardada para esta empresa.');
+    }catch{
+      policy.checked=!value;
+      if(current()){
+        if(app.mode==='demo')app.data.industry.coverage_required=!value;
+        find('[role=status]').textContent='No pudimos guardar la regla. Actualizá la página.';
+      }
+    }finally{policy.disabled=false}
+  };
   let kind=initial;
   const draw=()=>{
     root.dataset.staffKind=kind;
@@ -217,6 +267,7 @@ export function openAbsences(app,dialog,people,catalog){
     <div class="staff-head"><h2 id="staffTitle">Calendario de ausencias</h2><button type="button" class="btn btn-secondary" data-close>Cerrar</button></div>
     <label>Mes<input type="month" name="month" value="${isoToday(app.activeOrganization).slice(0,7)}"></label>
     <label>Área<select name="area"><option value="">Todas las áreas</option>${areas.map(name=>`<option>${esc(name)}</option>`).join('')}</select></label>
+    <label>Cobertura<select name="coverage"><option value="">Todas</option><option value="yes">Con reemplazo</option><option value="no">Sin reemplazo</option></select></label>
     <div role="status"></div><div class="staff-month"></div><div class="staff-items"></div>
   </div>`;
   const body=dialog.firstElementChild,find=q=>body.querySelector(q);
@@ -238,13 +289,16 @@ export function openAbsences(app,dialog,people,catalog){
     try{entries=await staffRows(app,'staff_days',org,null,{start:day(1),end:day(length)})}
     catch{if(current())status.textContent='No se pudieron consultar las ausencias. Revisá la conexión.';return}
     if(!current())return;
-    entries=entries.filter(d=>byId.has(d.employee_id)&&(!area.value||byId.get(d.employee_id).department===area.value))
+    const coverage=find('[name=coverage]').value;
+    entries=entries.filter(d=>byId.has(d.employee_id)&&(!area.value||byId.get(d.employee_id).department===area.value)
+      &&(!coverage||Boolean(d.replacement_id)===(coverage==='yes')))
       .sort((a,b)=>a.starts_on.localeCompare(b.starts_on));
     const pending=entries.filter(d=>d.status==='pending').length;
-    status.textContent=entries.length?`${entries.length-pending} aprobadas · ${pending} pendientes. Elegí un día para filtrar.`:'Sin ausencias para este mes y área.';
+    status.textContent=entries.length?`${entries.length-pending} aprobadas · ${pending} pendientes · ${entries.filter(d=>!d.replacement_id).length} sin reemplazo. Elegí un día para filtrar.`:'Sin ausencias para estos filtros.';
     const show=items=>{
       list.innerHTML=items.map((item,index)=>`<article><b>${esc(byId.get(item.employee_id).full_name)} · ${events[item.kind]}</b>
         <span>${states[item.status]} · ${esc(dateLabel(item.starts_on))} al ${esc(dateLabel(item.ends_on))}</span>
+        <strong class="staff-coverage">${esc(coverageLabel(byId,item.replacement_id))}</strong>
         <button class="btn btn-secondary" type="button" data-file-index="${index}">Ver legajo</button></article>`).join('');
       list.onclick=e=>{
         const entry=items[e.target.closest('button')?.dataset.fileIndex];
@@ -273,7 +327,7 @@ export function openAbsences(app,dialog,people,catalog){
     }
     show(entries);
   }
-  month.onchange=area.onchange=draw;
+  month.onchange=area.onchange=find('[name=coverage]').onchange=draw;
   dialog.showModal();
   draw();
 }
@@ -281,6 +335,11 @@ export function openAbsences(app,dialog,people,catalog){
 export async function openRecords(app,dialog,person,catalog=[],people=[]){
   if(!app.hasPermission('employees.records'))return;
   const org=app.activeOrganization.id,esc=app.format.esc,today=isoToday(app.activeOrganization);
+  const byId=new Map(people.map(p=>[p.id,p]));
+  const replacements=id=>`<label>Reemplazo<select name="replacement_id"><option value="">Sin reemplazo</option>
+    ${people.filter(p=>p.active&&p.id!==person.id&&p.organization_id===org).map(p=>
+      `<option value="${esc(p.id)}" ${id===p.id?'selected':''}>${esc(p.full_name)} · ${esc(p.department)}</option>`).join('')}</select>
+    <small>${app.data.industry?.coverage_required?'Obligatorio al aprobar. ':''}La cobertura no cambia permisos ni transfiere tareas.</small></label>`;
   const current=()=>dialog.isConnected&&dialog.open&&org===app.activeOrganization?.id&&app.hasPermission('employees.records');
   dialog.innerHTML='<div class="staff-form"><h2 id="staffTitle">Legajo</h2><p role="status">Consultando registros…</p></div>';
   dialog.showModal();
@@ -314,6 +373,7 @@ export async function openRecords(app,dialog,person,catalog=[],people=[]){
           <label>Desde<input type="date" required name="starts_on" value="${today}"></label>
           <label>Hasta<input type="date" required name="ends_on" value="${today}"></label>
           <label>Horas trabajadas<input type="number" required name="hours" step="0.25" min="0.25" max="24" value="8"></label>
+          ${replacements(null)}
           <button type="submit" class="btn btn-primary">Registrar</button>
         </form></details>
       <details data-history><summary>Historial laboral · ${history.length}</summary>
@@ -322,6 +382,9 @@ export async function openRecords(app,dialog,person,catalog=[],people=[]){
       <div class="staff-items">${days.length?days.map((d,i)=>`<article>
         <b>${events[d.kind]} · ${states[d.status]}</b>
         <span>${esc(dateLabel(d.starts_on))}${d.ends_on!==d.starts_on?' al '+esc(dateLabel(d.ends_on)):''}${d.minutes?' · '+d.minutes/60+' h':''}</span>
+        ${d.kind==='attendance'||d.status==='rejected'?'':d.status==='pending'||d.ends_on>=today?
+          replacements(d.replacement_id):`<strong>${esc(coverageLabel(byId,d.replacement_id))}</strong>`}
+        ${d.status==='approved'&&d.kind!=='attendance'&&d.ends_on>=today?`<div data-row="${i}"><button type="button" class="btn btn-secondary" data-choice="coverage">Guardar reemplazo</button></div>`:''}
         ${d.status==='pending'?`<div class="sc-actions" data-row="${i}">
           <button type="button" class="btn btn-secondary" data-choice="rejected">Rechazar</button>
           <button type="button" class="btn btn-primary" data-choice="approved">Aprobar</button></div>`:''}
@@ -331,7 +394,7 @@ export async function openRecords(app,dialog,person,catalog=[],people=[]){
     if(file)for(const field of ['file_number','contract_kind','starts_on','ends_on'])contract.elements[field].value=file[field]||'';
     function displayDay(){
       const attendance=fields.kind.value==='attendance';
-      for(const [input,hide] of [[fields.ends_on,attendance],[fields.hours,!attendance]]){
+      for(const [input,hide] of [[fields.ends_on,attendance],[fields.hours,!attendance],[fields.replacement_id,attendance]]){
         input.disabled=hide;
         input.closest('label').hidden=hide;
       }
@@ -359,11 +422,16 @@ export async function openRecords(app,dialog,person,catalog=[],people=[]){
       const {kind,starts_on,ends_on=starts_on,hours}=Object.fromEntries(new FormData(day));
       if(ends_on<starts_on)return fail('La fecha final debe ser igual o posterior al inicio.');
       if(days.some(d=>d.status!=='rejected'&&d.starts_on<=ends_on&&d.ends_on>=starts_on))return fail('Las fechas se superponen con otro registro.');
-      store('staff_days',{employee_id:person.id,kind,starts_on,ends_on,minutes:hours?Number(hours)*60:null});
+      store('staff_days',{employee_id:person.id,kind,starts_on,ends_on,minutes:hours?Number(hours)*60:null,
+        replacement_id:kind==='attendance'?null:fields.replacement_id.value||null});
     };
     for(const choice of body.querySelectorAll('[data-choice]'))choice.onclick=()=>{
       const previous=days[choice.closest('[data-row]').dataset.row];
-      if(confirm('¿'+choice.textContent+' la solicitud de '+person.full_name+'?'))store('staff_days',{status:choice.dataset.choice},previous);
+      const action=choice.dataset.choice;
+      const replacement_id=choice.closest('article').querySelector('select').value||null;
+      if(action==='coverage'&&replacement_id===(previous.replacement_id||null))return fail('Seleccioná un reemplazo diferente.');
+      const values=action==='coverage'?{replacement_id}:action==='approved'?{status:action,replacement_id}:{status:action};
+      if(confirm('¿'+choice.textContent+' para '+person.full_name+'?'))store('staff_days',values,previous);
     };
   }
   try{await render()}

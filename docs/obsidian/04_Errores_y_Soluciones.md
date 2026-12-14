@@ -1,5 +1,21 @@
 # Errores y Soluciones
 
+## 2026-12-14 - Cobertura simultánea y alta externa
+
+**Síntoma** El calendario solo permitía controlar las fechas del solicitante. La ficha del cliente mostraba un error si todavía no existía una cuenta externa.
+
+**Causa** Faltaba relacionar la ausencia con el reemplazo. La operación de habilitar acceso exigía que el correo ya estuviera confirmado y ocultaba el formulario al fallar.
+
+**Solución aplicada** Validar y bloquear las dos fichas durante la reserva. Mantener el formulario disponible y distinguir la invitación de la habilitación de una cuenta existente.
+
+**Cómo evitarlo** Repetir la prueba con dos sesiones, conflictos en fechas límite y alta por enlace revocado. En pruebas de Storage usar identificadores UUID válidos de versión 4 para ambas organizaciones.
+
+En la demo, `saveDemo()` vuelve a dibujar Configuración. La confirmación de la regla de cobertura quedaba en el panel anterior. Se usa el aviso global de la aplicación y se prueba tanto el mensaje como la exigencia de reemplazo al aprobar.
+
+**Archivos relacionados** `assets/js/people.js`, `assets/js/portal-access.js`, `tests/sql/people.sql` y `tests/sql/client-portal.sql`.
+
+En la regresión de Cliente 360, agregar el historial dejó dos encabezados desplegables y dos acciones de envío. `tests/session-employees.spec.js` ahora abre el portal y habilita la cuenta por nombre accesible. Conserva las comprobaciones de permisos, contenido enviado y revocación. La consulta de consumo de abonos falló una vez en la primera suite y pasó dos repeticiones dirigidas sin tocar Administración.
+
 ## 2026-12-14 - Saldos, emisión de abonos y cierre del diálogo
 
 **Síntoma** La suma de documentos incluía presupuestos, recibos y créditos como deuda. Durante las pruebas del bloque 11, un borrador seguía pendiente en la demo tras emitirlo y cerrar Abonos producía una excepción.
