@@ -1,27 +1,11 @@
+import {acceptedVersion,cents,projectLedger} from './financials.js?v=20261214r';
+import {performancePanel} from './project-performance.js?v=20261214r';
 const canRead=app=>app.currentMembership?.role==='owner'&&app.currentMembership.active&&
   app.currentProfile?.active&&app.hasPermission('projects.view')&&app.hasPermission('billing.view');
-const cents=n=>Math.round(Number(n)*100);
 const forProject=(p,r)=>r.organization_id===p.organization_id&&r.project_id===p.id;
 
 export function projectSummary(project,entries,costs,expenses){
-  const snapshots=new Map(costs.filter(c=>forProject(project,c)).map(c=>[c.entry_id,c]));
-  let labor=0,spending=0,other=0;
-  const missing=[];
-  for(const entry of entries){
-    if(!forProject(project,entry)||entry.review_state!=='approved')continue;
-    const cost=snapshots.get(entry.id);
-    if(!cost)missing.push(entry);
-    else if(cost.currency!==project.currency)other++;
-    else labor+=cents(cost.amount);
-  }
-  for(const row of expenses){
-    if(!forProject(project,row)||row.voided)continue;
-    if(row.currency!==project.currency)other++;
-    else spending+=cents(row.amount)-cents(row.credited_amount||0);
-  }
-  const budget=project.budget==null?null:cents(project.budget);
-  const margin=missing.length||other||budget==null?null:budget-labor-spending;
-  return {budget,margin,labor,spending,other,missing};
+  return projectLedger(project,entries,costs,expenses,[],[]);
 }
 
 // Match the server's first valuation at approval or on adding a missing rate.
@@ -57,7 +41,7 @@ async function readRows(app,project,table){
   }
 }
 
-export function mountCosts(root,app,project,entries,today){
+export function mountCosts(root,app,project,entries,today,milestones){
   if(!canRead(app))return;
   const org=project.organization_id,user=app.currentUser.id,{esc,money,fmtDate}=app.format;
   const current=()=>root.isConnected&&org===app.activeOrganization?.id&&user===app.currentUser?.id&&canRead(app);
@@ -82,11 +66,14 @@ export function mountCosts(root,app,project,entries,today){
       return;
     }
     if(!current())return;
-    const {budget,margin,labor,spending,other,missing}=projectSummary(project,entries,costs,expenses);
+    const ledger=projectLedger(project,entries,costs,expenses,app.data.invoices,app.data.payments);
+    const {budget,margin,labor,spending,other,missing}=ledger;
+    const accepted=app.hasPermission('quotes.view')?acceptedVersion(project,app.data,milestones):null;
     const members=app.data.organizationMemberships.filter(m=>m.active&&(!m.organization_id||m.organization_id===org));
     rates.sort((a,b)=>b.valid_from.localeCompare(a.valid_from));
-    body.innerHTML=`<p>Presupuesto menos gastos vigentes y horas aprobadas. Los importes corresponden a ${esc(currency)}.</p>
-      <dl class="project-cost-grid">${[['Presupuesto',budget],['Horas con tarifa',labor],['Gastos',spending],['Margen estimado',margin]]
+    body.innerHTML=`${performancePanel(app,ledger,accepted,rates,name)}
+      <p>Presupuesto menos gastos vigentes y horas aprobadas. Los importes corresponden a ${esc(currency)}.</p>
+      <dl class="project-cost-grid">${[['Presupuesto',budget],['Horas con tarifa',labor],['Gastos',spending],['Presupuesto restante',margin]]
         .map(([k,v])=>`<div><dt>${k}</dt><dd>${amount(v)}</dd></div>`).join('')}</dl>
       ${budget===null?'<p>Falta indicar el presupuesto del proyecto.</p>':''}
       ${other?`<p>Hay ${other} costos en otra moneda. El margen queda pendiente de conciliación.</p>`:''}

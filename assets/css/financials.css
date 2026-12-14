@@ -1,0 +1,70 @@
+.fin-actions {display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-top:10px}
+.fin-actions [data-performance-open] {color:var(--sc-blue)}
+.fin-actions .project-progress-btn {margin-top:0}
+.fin-performance,.fin-history,.fin-periods,.fin-bars,.fin-people,.fin-usage {
+  display:grid;gap:12px;grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere;
+  font-size:13px;font-variant-numeric:tabular-nums;
+}
+.fin-performance,.fin-history {container-type:inline-size}
+.fin-banner,.fin-pair,.fin-history article {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 14px;
+}
+.fin-banner {
+  background:linear-gradient(110deg,#12334c,#164974);color:white;
+  border-radius:12px;padding:16px;box-shadow:inset 4px 0 #43c9d7;
+}
+.fin-banner span,.fin-history small,.fin-pair small {display:block;font-size:12px;margin-top:3px}
+.fin-banner span {color:#c7ecff}
+.fin-banner>strong {font-size:22px;font-weight:700}
+.fin-banner[data-alert=true] {box-shadow:inset 4px 0 #ffc16b}
+.fin-banner[data-alert=true] span {color:#ffdda8}
+.fin-performance small,.fin-history small {line-height:1.5;color:color-mix(in srgb,var(--ink) 35%,var(--muted))}
+.fin-bars,.fin-currency,.fin-people,.fin-history article,.fin-periods article {
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;
+}
+.fin-performance progress,.fin-usage progress {
+  width:100%;height:7px;display:block;margin:6px 0 0;border:0;
+  border-radius:5px;appearance:none;background:var(--panel-2);overflow:hidden;
+  --fill:var(--sc-blue);
+}
+.fin-performance progress::-webkit-progress-bar,.fin-usage progress::-webkit-progress-bar {background:transparent}
+.fin-performance progress::-webkit-progress-value,.fin-usage progress::-webkit-progress-value {background:var(--fill);border-radius:5px}
+.fin-performance progress::-moz-progress-bar,.fin-usage progress::-moz-progress-bar {background:var(--fill)}
+.fin-performance [data-bar="1"] {--fill:#8872ce}
+.fin-performance [data-bar="2"],.fin-usage progress {--fill:#138774}
+.fin-usage[data-alert=true] progress {--fill:#d4871b}
+.fin-ledger,.fin-totals {display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr))}
+.fin-currency>b {display:block;margin-bottom:8px}
+.fin-currency .fin-pair {padding-block:4px}
+.fin-currency .fin-pair:last-child {border-top:1px solid var(--line);margin-top:6px;padding-top:8px}
+.fin-pair strong {margin-inline-start:auto}
+.fin-totals {grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))}
+.fin-totals div,.fin-preview,.fin-usage {padding:12px;background:var(--panel-2);border-radius:10px}
+.fin-totals strong {display:block;margin-top:5px;font-size:15px}
+@container (min-width: 700px) {
+  .fin-performance>.fin-ledger:has(:only-child.fin-currency) .fin-currency {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 32px;
+  }
+  .fin-currency>b,.fin-currency .fin-pair:last-child {grid-column:1/-1}
+}
+@container (min-width: 272px) and (max-width: 410px) {
+  .fin-totals div:last-child {grid-column:1/-1}
+}
+.fin-history p {margin:0}
+.fin-history article {gap:10px}
+.fin-preview {grid-column:1/-1;font-size:13px;font-weight:650;border-inline-start:3px solid var(--sc-cyan)}
+.fin-periods article {display:grid;gap:5px}
+.fin-usage {gap:5px;margin-top:6px}
+.fin-usage[data-alert=true],.contract-list [data-state=soon] {border-inline-start:3px solid #d4871b}
+.project-file .row-actions {display:flex;flex-wrap:wrap;justify-content:flex-start;gap:6px;margin-top:7px}
+.project-file .invoice-amounts {white-space:normal}
+@container (width < 400px) {
+  .fin-currency,.fin-history article,.fin-bars,.fin-people {padding:10px}
+  .fin-pair {font-size:12px}
+  .fin-history article {align-items:start;flex-direction:column}
+  .fin-history button {width:100%;min-height:40px}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .fin-banner,.fin-history article,.fin-usage {animation:finance-enter .2s ease-out}
+  @keyframes finance-enter {from{opacity:.5;transform:translateY(3px)}to{opacity:1;transform:none}}
+}

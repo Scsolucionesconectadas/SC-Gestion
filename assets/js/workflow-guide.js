@@ -51,8 +51,8 @@ export function workflow(key,profile={},stages=[]){
     projects:[
       ['Acordá el alcance','Verificá cliente y fecha objetivo.'],
       ['Definí hitos','Separá las entregas y asigná responsables.'],
-      ['Registrá horas','Asociá el trabajo al hito correspondiente.'],
-      ['Cerrá la entrega','Revisá los pendientes antes de finalizar.']
+      ['Registrá horas','Asociá el parte al hito y, si corresponde, al ticket. Solo las horas aprobadas se valorizan.'],
+      ['Cerrá la entrega','Revisá pendientes. El propietario puede comparar presupuesto, costos y cobros desde Ver rentabilidad.']
     ],
     tasks:[
       ['Definí la tarea','Explicá qué resultado se espera.'],
@@ -64,7 +64,7 @@ export function workflow(key,profile={},stages=[]){
       ['Identificá el caso','Ubicá al cliente y describí el problema.'],
       ['Asigná','Fijá prioridad y responsable de atención.'],
       ['Respondé','Separá los comentarios internos de la respuesta al cliente.'],
-      ['Resolvé','Comprobá la solución antes de cerrar.']
+      ['Resolvé','Comprobá la solución. Revisá la bolsa de horas por período en Administración, dentro del abono.']
     ],
     docs:[
       ['Elegí el destino','Verificá la empresa y la ficha asociada.'],
@@ -109,8 +109,8 @@ export function workflow(key,profile={},stages=[]){
     billing:[
       ['Elegí el cliente','Verificá datos y moneda del comprobante interno.'],
       ['Revisá conceptos',profile.payment_days==null?'Confirmá importes y vencimiento.':'Vencimiento inicial a '+profile.payment_days+' días.'],
-      ['Registrá el pago','Imputá el importe al comprobante correcto.'],
-      ['Controlá el saldo','Comprobá si queda un importe pendiente.']
+      ['Registrá el pago','Imputá el importe al comprobante y usá la referencia de la transferencia una sola vez.'],
+      ['Controlá el saldo','En Ver cobros podés revisar cada pago y descargar su recibo interno.']
     ],
     cash:[['Revisá el período','Elegí las fechas y la moneda.'],['Contrastá movimientos','Revisá ingresos, gastos y pagos.'],['Conciliá','Verificá diferencias antes del cierre.']],
     plans:[['Revisá el acuerdo','Confirmá cliente, período y condiciones.'],['Verificá consumos','Contrastá servicios y límites contratados.'],['Cerrá el período','Controlá la liquidación y la próxima renovación.']],

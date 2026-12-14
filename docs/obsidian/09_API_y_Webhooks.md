@@ -1,5 +1,11 @@
 # API y Webhooks
 
+## 2026-12-14 - Cobros y renovación
+
+Se conserva la firma de `register_invoice_payment`. Para reintentar una operación, reutilizar el identificador con los mismos datos. El error `23505` indica conflicto de identificador o referencia y `23514` exige revisar documento, moneda e importe. Actualizar los saldos antes de otro intento. Una referencia vacía no identifica una transferencia repetida con otro UUID.
+
+`prepare_service_period` conserva la fecha inicial esperada y devuelve el mismo comprobante si el período ya existe. La emisión sigue siendo manual. El recibo de cada cobro se genera con jsPDF en el navegador y no crea una segunda deuda, un envío o un archivo remoto.
+
 ## 2026-12-14 - Bloque 10. Contratos de operación
 
 - El cliente autorizado por `manage_client_portal` con sección `orders` puede llamar a `review_order(job, expected, accept)` con UUID, revisión y decisión booleana. El servidor comprueba identidad, acceso vigente, empresa, ficha, módulo y estado. Solo se admite la primera decisión. Ante una respuesta perdida, volver a consultar `client_portal()`.

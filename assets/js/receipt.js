@@ -1,0 +1,71 @@
+import {invoiceBalances,paymentHistory} from './financials.js?v=20261214r';
+
+const methods={cash:'Efectivo',card:'Tarjeta',transfer:'Transferencia',other:'Otro'};
+const method=p=>methods[p.method]||'Otro';
+const code=p=>'RC-'+p.id.replace(/[^a-z0-9]/gi,'').slice(0,12).toUpperCase();
+
+export function showCollections(app,id,showAction,PDF,imageAsPng){
+  const {esc,money,fmtDateTime}=app.format;
+  const org=app.activeOrganization,user=app.currentUser?.id,store=app.data;
+  const current=()=>org&&user&&app.currentUser?.id===user&&app.activeOrganization?.id===org.id&&
+    store===app.data&&!store.collectionsUnavailable&&app.hasPermission('billing.view');
+  if(!current())return;
+  const document=store.invoices.find(i=>i.id===id&&i.organization_id===org.id);
+  if(!document)return;
+  const [invoice]=invoiceBalances([document],store.payments);
+  const history=paymentHistory(document,store.payments);
+  const customer=store.clients.find(c=>c.organization_id===org.id&&c.id===invoice.client_id);
+  const label=customer?.business_name||'Sin cliente visible';
+  const amount=n=>money(n,invoice.currency);
+  showAction('Historial de cobros',invoice.internal_number,`<section class="fin-history">
+    <b>${esc(label)} · ${esc(invoice.currency)}</b>
+    <div class="fin-totals">${[['Total',invoice.total],['Cobrado',invoice.collected],['Saldo actual',invoice.balance]]
+      .map(([k,v])=>`<div><span>${k}</span><strong>${esc(amount(v))}</strong></div>`).join('')}</div>
+    <p>Orden de registro · Recibos internos sin validez fiscal</p>
+    ${history.map((p,i)=>`<article>
+      <div><b>${code(p)} · ${esc(method(p))}</b>
+        <small>${esc(fmtDateTime(p.paid_at))}${p.reference?' · '+esc(p.reference):''}</small></div>
+      <div><strong>${esc(amount(p.amount))}</strong><small>Saldo posterior ${esc(amount(p.remaining))}</small></div>
+      <button type="button" class="mini-btn" data-receipt="${i}" aria-label="Descargar recibo ${code(p)} en PDF">Recibo PDF</button>
+    </article>`).join('')||'<p>Sin cobros registrados.</p>'}
+    <p role="status"></p></section>`);
+  const root=window.document.querySelector('#actionBody .fin-history');
+  root.onclick=async event=>{
+    const button=event.target.closest('[data-receipt]');
+    if(!button||button.disabled||!current())return;
+    const payment=history[Number(button.dataset.receipt)];
+    if(!payment)return;
+    button.disabled=true;
+    try{
+      const doc=new PDF({unit:'mm',format:'a4',compress:true});
+      try{
+        const logo=await imageAsPng('./assets/img/sc-isotipo-color.webp');
+        doc.addImage(logo.data,'PNG',16,13,30,30/logo.ratio);
+      }catch{/* La marca textual se conserva si no se pudo cargar el isotipo. */}
+      if(!current()||!root.isConnected||window.document.getElementById('actionModal').hidden)return;
+      doc.setTextColor(26,47,65);doc.setFont('helvetica','bold');doc.setFontSize(12);
+      doc.text(doc.splitTextToSize(org.name,130).slice(0,2),194,20,{align:'right'});
+      doc.setDrawColor(29,124,192);doc.line(16,36,194,36);
+      doc.setFontSize(21);doc.text('Recibo de cobro',16,52);
+      doc.setFontSize(12);doc.text(code(payment),194,52,{align:'right'});
+      doc.setFont('helvetica','normal');doc.setFontSize(10);
+      const rows=[['Cliente',label],['Comprobante',invoice.internal_number],['Fecha del cobro',fmtDateTime(payment.paid_at)],
+        ['Medio',method(payment)],['Referencia',payment.reference||'Sin referencia'],['Moneda',invoice.currency],
+        ['Total del documento',amount(invoice.total)],['Saldo posterior al registro',amount(payment.remaining)]];
+      let y=69;
+      for(const [key,value] of rows){
+        doc.setTextColor(83,99,118);doc.text(key,16,y);
+        const lines=doc.splitTextToSize(String(value).replace(/\s+/g,' '),112).slice(0,4);
+        doc.setTextColor(26,47,65);doc.text(lines,80,y);
+        y+=11+5*(lines.length-1);
+      }
+      doc.setFillColor(229,243,255);doc.roundedRect(16,y,178,24,3,3,'F');
+      doc.setFont('helvetica','bold');doc.setFontSize(13);
+      doc.text('Importe recibido',22,y+15);doc.text(amount(payment.amount),188,y+15,{align:'right'});
+      doc.setFontSize(9);doc.text('DOCUMENTO INTERNO NO FISCAL',16,y+36);
+      doc.setFont('helvetica','normal');doc.text('Identificador del pago · '+payment.id,16,y+44);
+      doc.save(code(payment)+'.pdf');
+    }catch{if(current())root.querySelector('[role=status]').textContent='No se pudo generar el recibo. Volvé a intentar.'}
+    finally{button.disabled=false}
+  };
+}

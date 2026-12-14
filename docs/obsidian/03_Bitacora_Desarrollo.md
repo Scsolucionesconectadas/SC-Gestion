@@ -1,5 +1,26 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Bloque 11. Rentabilidad, cobros y abonos
+
+**Cambios realizados**
+
+- Contraste de la versión aceptada con el presupuesto vigente, horas aprobadas por tarifa, gastos netos y ejecución por moneda. Historial con recibos PDF por pago. Alertas de renovación y consumo por período.
+- Parámetros por empresa y escenario de prueba de servicios independiente. Protección de cobros repetidos por referencia en el mismo documento.
+
+**Archivos modificados**
+
+- `assets/js/financials.js`, `project-performance.js`, `receipt.js`, `services-sample.js`, módulos de empresa y operaciones, `assets/css/financials.css` e `index.html`.
+- Migración `project_balances`, control de copia, pruebas de navegador y PostgreSQL.
+
+**Validaciones realizadas**
+
+- PostgreSQL 17 local con 57 migraciones sin cron y 22 archivos SQL. En dos conexiones concurrentes, una renovación produjo un solo período. Con un cargo de 1250,25 y dos pedidos por la misma transferencia de 400 se registró un pago y quedaron 850,25.
+- Parámetros y datos aislados, moneda, tarifas, soporte y PDF en Edge. Lectura del PDF de ensayo con pypdf, pruebas de interfaz desde 320 hasta 1440 px, lint y cuatro verificaciones de copia. Las tres definiciones del servidor coincidían con la línea base local antes del cambio.
+
+**Pendientes detectados**
+
+- Piloto con dos empresas y roles reales. Ver [[05_Pendientes]] y [[20_Plan_Maestro_SC]].
+
 ## 2026-12-14 - Bloque 10. Agenda, órdenes, devoluciones y saldos
 
 **Cambios realizados**

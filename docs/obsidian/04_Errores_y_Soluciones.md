@@ -1,5 +1,15 @@
 # Errores y Soluciones
 
+## 2026-12-14 - Saldos, emisión de abonos y cierre del diálogo
+
+**Síntoma** La suma de documentos incluía presupuestos, recibos y créditos como deuda. Durante las pruebas del bloque 11, un borrador seguía pendiente en la demo tras emitirlo y cerrar Abonos producía una excepción.
+
+**Causa** Solo se evaluaba el estado del documento. El cambio de estado modificaba una copia calculada y el cierre global intentaba ocultar un elemento sin identificador.
+
+**Solución aplicada** Unificar las reglas por tipo en SQL y JavaScript, separar el comprobante original de su resumen y reservar el cierre global para identificadores definidos.
+
+**Cómo evitarlo** Repetir `tests/financials.spec.js`, `tests/contracts.spec.js`, `tests/support.spec.js` y `tests/sql/project-balances.sql`. Ver [[08_Base_de_Datos]].
+
 ## 2026-12-14 - Cruces de profesional y saldos parciales
 
 La validación anterior se limitaba al nombre del recurso. Se añadió exclusión por profesional además del control de sala. La prueba comprueba salas distintas, horarios contiguos y un bloqueo por ausencia. La ayuda excluye los bloqueos al contar turnos sin confirmar.

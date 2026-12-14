@@ -3,17 +3,18 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import Chart from 'https://cdn.jsdelivr.net/npm/chart.js@4.5.1/auto/+esm';
 import Sortable from 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/+esm';
 import dayjs from 'https://cdn.jsdelivr.net/npm/dayjs@1.11.23/+esm';
-import { mountExecution, readExecution, seedDemoStages } from './project-execution.js?v=20261214q';
+import { mountExecution, readExecution, seedDemoStages } from './project-execution.js?v=20261214r';
+import {cents,invoiceBalances,normalizeReference} from './financials.js?v=20261214r';
 import { pilotProfile } from './industries.js';
 import {baseApps,dataModules,moduleAvailable,viewAllowed,initialPauses} from './module-store.js?v=20261214k';
 import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js?v=20261214q';
-import {setupHelp} from './context-help.js?v=20261214q';
+import {setupHelp} from './context-help.js?v=20261214r';
 import { backupOperations } from './operation-data.js?v=20261214q';
-import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes } from './platform.js?v=20261214k';
+import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes } from './platform.js?v=20261214r';
 import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js?v=20261214n';
 import { staffRows } from './people.js?v=20261214n';
 import { renderTreasury } from './treasury.js?v=20261214q';
-import { renderContracts, clearContracts } from './contracts.js';
+import { renderContracts, clearContracts } from './contracts.js?v=20261214r';
 import { renderSupport, clearSupport, canSupport } from './support.js?v=20261214k';
 import { renderPurchases, clearPurchases, purchaseBackup } from './purchases.js?v=20261214q';
 
@@ -673,7 +674,8 @@ async function loadRemoteData(){
   let failed=Boolean(membersQuery.error||permissionDefaultsQuery.error);
   if(viewer!==currentUser?.id||organizationId!==activeOrganizationId()||mode!=='supabase')return;
   failed=failed||Boolean(profileQuery.error);
-  data.cashUnavailable=['invoices','payments','expenses'].some(name=>queries[names.indexOf(name)].error);
+  data.collectionsUnavailable=['invoices','payments'].some(name=>queries[names.indexOf(name)].error);
+  data.cashUnavailable=data.collectionsUnavailable||Boolean(queries[names.indexOf('expenses')].error);
   data.contractsUnavailable=['contracts','servicePeriods','invoices'].some(name=>queries[names.indexOf(name)].error);
   data.supportUnavailable=['tickets','supportMessages','supportUsage'].some(name=>queries[names.indexOf(name)].error);
   queries.forEach((q,i)=>{
@@ -1205,7 +1207,7 @@ function renderClients(){
   const activeIds=new Set(rows.filter(client=>client.status==='active').map(client=>client.id));
   const activeProjects=data.projects.filter(project=>activeIds.has(project.client_id)&&!['completed','cancelled'].includes(project.status));
   const pendingTasks=data.tasks.filter(task=>activeProjects.some(project=>project.id===task.project_id)&&task.status!=='completada');
-  const openInvoices=data.invoices.filter(invoice=>activeIds.has(invoice.client_id)&&!['paid','cancelled'].includes(invoice.status));
+  const openInvoices=invoiceBalances(data.invoices,data.payments).filter(invoice=>activeIds.has(invoice.client_id)&&invoice.balance>0);
   $('clientInsights').innerHTML=[
     ['Clientes activos',activeIds.size,'building-2'],['Proyectos en curso',activeProjects.length,'briefcase-business'],
     ['Tareas abiertas',pendingTasks.length,'list-checks'],['Comprobantes abiertos',openInvoices.length,'receipt-text']
@@ -1220,7 +1222,7 @@ function renderClients(){
     '<article class="mobile-card"><div class="mobile-card-top"><b>'+esc(client.business_name)+'</b>'+businessPill(client.status,{active:'Activo',inactive:'Inactivo'})+'</div><p>'+esc(client.contact_name||'Sin contacto')+' · '+esc(client.city||'Sin localidad')+'</p><small>'+esc(client.email||client.phone||'Sin datos de contacto')+'</small><button class="mini-btn" data-client-open="'+client.id+'"><i data-lucide="contact-round"></i>Ficha 360°</button></article>'
   ).join(''):emptyState('No hay clientes para estos filtros.','building-2');
 }
-function openProjectFile(id){
+function openProjectFile(id,financial=false){
   if(!hasPermission('projects.view') || requiresPasswordChange())return;
   const project=projectById(id);
   if(!project || project.organization_id!==activeOrganizationId())return;
@@ -1244,9 +1246,9 @@ function openProjectFile(id){
       ? '<button type="button" class="project-file-link" data-document-open="'+esc(item.id)+'">'+esc(item.title)+'</button>'
       : esc(item.title)),'Sin documentos vinculados.');
   }
-  if(hasPermission('billing.view')){
+  if(canViewFinance()&&!data.collectionsUnavailable){
     const invoices=invoiceBalances(data.invoices.filter(item=>item.project_id===id),data.payments);
-    list('Comprobantes y cobros',invoices.map(item=>'<b>'+esc(item.internal_number)+'</b> · '+invoiceAmounts(item)),'Sin comprobantes vinculados.');
+    list('Comprobantes y cobros',invoices.map(item=>'<b>'+esc(item.internal_number)+'</b> · '+invoiceAmounts(item)+invoiceActions(item)),'Sin comprobantes vinculados.');
   }
   $('actionTitle').textContent=project.name;
   $('actionEyebrow').textContent='FICHA DE PROYECTO';
@@ -1254,8 +1256,8 @@ function openProjectFile(id){
     '<div><dt>Responsable</dt><dd>'+esc(ownerName(project.owner_id))+'</dd></div>'+
     '<div><dt>Entrega</dt><dd>'+esc(project.due_date?fmtDate(project.due_date):'Sin fecha')+'</dd></div></dl>'+
     '<section id="projectExecution"></section>'+sections.join('')+'</div>';
-  mountExecution($('projectExecution'),window.SC_APP,project,ownerOptions,isoDate);
-  $('actionModal').querySelector('.modal').classList.remove('modal-workspace-wide');
+  mountExecution($('projectExecution'),window.SC_APP,project,ownerOptions,isoDate,financial);
+  $('actionModal').querySelector('.modal').classList.toggle('modal-workspace-wide',financial);
   const close=$('actionModal').querySelector('[data-close="actionModal"]');
   close.hidden=false;
   openModal('actionModal');
@@ -1271,7 +1273,9 @@ function renderProjects(){
       '<h3><button type="button" class="project-file-link" data-project-open="'+esc(project.id)+'">'+esc(project.name)+'</button></h3><p>'+esc(project.description||'Sin descripción')+'</p>'+
       '<div class="project-meta"><span><i data-lucide="building-2"></i>'+esc(client?.business_name||'Proyecto interno')+'</span><span><i data-lucide="user-round"></i>'+esc(ownerName(project.owner_id))+'</span><span><i data-lucide="calendar"></i>'+fmtDate(project.due_date)+'</span></div>'+
       '<div class="progress-copy"><span>Avance</span><b>'+progress+'%</b></div><div class="progress-track"><i style="width:'+progress+'%"></i></div>'+
-      (hasPermission('projects.write')?'<button class="mini-btn project-progress-btn" data-project-progress="'+project.id+'"><i data-lucide="gauge"></i>Actualizar avance</button>':'')+'</article>';
+      '<div class="fin-actions">'+
+      (currentMembership?.role==='owner'&&canViewFinance()?'<button class="mini-btn" data-performance-open="'+esc(project.id)+'"><i data-lucide="chart-no-axes-combined"></i>Ver rentabilidad</button>':'')+
+      (hasPermission('projects.write')?'<button class="mini-btn project-progress-btn" data-project-progress="'+project.id+'"><i data-lucide="gauge"></i>Actualizar avance</button>':'')+'</div></article>';
   }).join(''):emptyState('Todavía no hay proyectos para esta empresa.','briefcase-business');
 }
 function renderDocuments(){
@@ -1298,19 +1302,6 @@ function formatCurrencyTotals(totals){
   const entries=Object.entries(totals);
   return entries.length?entries.map(([currency,total])=>money(total,currency)).join(' + '):money(0,activeOrganization?.default_currency||'ARS');
 }
-function invoiceBalances(invoices, payments){
-  const centsByInvoice = new Map();
-  for(const payment of payments){
-    const key = payment.invoice_id + ':' + payment.currency;
-    centsByInvoice.set(key, (centsByInvoice.get(key) || 0) + Math.round(Number(payment.amount) * 100));
-  }
-  return invoices.map(invoice => {
-    const cents = centsByInvoice.get(invoice.id + ':' + invoice.currency) || 0;
-    const collectible = ['issued', 'partially_paid', 'overdue'].includes(invoice.status);
-    const balance = collectible ? Math.max(0, Math.round(Number(invoice.total) * 100) - cents) / 100 : 0;
-    return {...invoice, collected: cents / 100, collectible, balance};
-  });
-}
 
 function invoiceAmounts(invoice){
   return '<span class="row-main invoice-amounts"><b>Total ' + money(invoice.total, invoice.currency) + '</b>' +
@@ -1320,6 +1311,7 @@ function invoiceAmounts(invoice){
 
 function invoiceActions(invoice){
   const actions = [];
+  if(invoice.collected>0)actions.push('<button type="button" class="mini-btn" data-history-invoice="'+esc(invoice.id)+'">Ver cobros</button>');
   if(canManageFinance()) actions.push('<button class="mini-btn" data-invoice-pdf="'+invoice.id+'"><i data-lucide="file-down"></i>PDF</button>');
   if(hasPermission('communications.send')&&invoice.status!=='draft') actions.push('<button class="mini-btn" data-invoice-email="'+invoice.id+'"><i data-lucide="send"></i>Enviar</button>');
   if(canManageFinance() && invoice.balance > 0) actions.push('<button class="mini-btn" data-payment="'+invoice.id+'">Registrar pago</button>');
@@ -1333,13 +1325,19 @@ function renderBilling(){
     $('expenseEditor').close();
     return;
   }
+  if(data.collectionsUnavailable){
+    clearContracts();
+    for(const id of ['treasury','invoiceRows','mobileInvoices'])$(id).replaceChildren();
+    $('billingKpis').innerHTML='<p role="alert">Faltan comprobantes o pagos. Actualizá antes de registrar un cobro.</p>';
+    return;
+  }
   const rows=invoiceBalances(data.invoices, data.payments).sort((a,b)=>(b.created_at||'').localeCompare(a.created_at||''));
   renderTreasury(window.SC_APP,canManageFinance(),rows);
   renderContracts(window.SC_APP,canManageFinance());
-  const issued=rows.filter(invoice=>invoice.collectible || invoice.status === 'paid');
+  const issued=rows.filter(invoice=>invoice.netIssued!==0);
   const paid=data.payments;
   const metrics=[
-    ['Emitido',formatCurrencyTotals(totalsByCurrency(issued)),'receipt-text','Documentos internos'],
+    ['Emitido neto',formatCurrencyTotals(totalsByCurrency(issued,'netIssued')),'receipt-text','Comprobantes, débitos y créditos'],
     ['Pendiente',formatCurrencyTotals(totalsByCurrency(issued,'balance')),'clock-3','Por cobrar'],
     ['Cobrado',formatCurrencyTotals(totalsByCurrency(paid,'amount')),'circle-dollar-sign','Pagos registrados']
   ];
@@ -1624,15 +1622,34 @@ function openAction(type,prospectId=null){
     const number='INT-'+dayjs().format('YYYYMM')+'-'+String(data.invoices.length+1).padStart(4,'0');
     $('actionBody').innerHTML='<form class="action-form" id="actionForm"><label>Número interno<input name="internal_number" value="'+number+'" required maxlength="60"></label><label>Cliente<select name="client_id" required><option value="">Seleccionar</option>'+clientOptions()+'</select></label><label>Proyecto<select name="project_id"><option value="">Sin proyecto</option>'+projectOptions()+'</select></label><label>Tipo<select name="document_type"><option value="quote">Presupuesto</option><option value="invoice">Comprobante</option><option value="receipt">Recibo</option><option value="credit_note">Nota de crédito</option><option value="debit_note">Nota de débito</option></select></label><label>Descripción<textarea name="description" rows="3" maxlength="2000"></textarea></label><label>Importe total<input name="total" type="number" min="0" step="0.01" required></label><label>Moneda<select name="currency"><option>ARS</option><option>USD</option></select></label><label>Estado<select name="status"><option value="draft">Borrador</option><option value="pending_approval">Pendiente de aprobación</option><option value="issued">Emitido</option></select></label><label>Fecha de emisión<input name="issue_date" type="date" value="'+isoDate()+'"></label><label>Vencimiento<input name="due_date" type="date"></label><label>Notas<textarea name="notes" rows="2" maxlength="2000"></textarea></label><p class="form-hint">Documento interno no fiscal. No reemplaza comprobantes emitidos ante ARCA.</p><div class="form-actions"><button type="button" class="btn btn-secondary" data-close="actionModal">Cancelar</button><button class="btn btn-primary">Guardar comprobante</button></div></form>';
     if(data.industry?.payment_days!=null)$('actionForm').elements.due_date.value=dayjs(isoDate()).add(data.industry.payment_days,'day').format('YYYY-MM-DD');
-    $('actionForm').onsubmit=submitInvoice;
+    const form=$('actionForm'),fields=form.elements;
+    fields.client_id.onchange=()=>{
+      fields.project_id.innerHTML='<option value="">Sin proyecto</option>'+data.projects
+        .filter(project=>project.organization_id===activeOrganizationId()&&project.client_id===fields.client_id.value&&project.status!=='cancelled')
+        .map(project=>'<option value="'+esc(project.id)+'">'+esc(project.name)+'</option>').join('');
+    };
+    fields.client_id.onchange();
+    fields.project_id.onchange=()=>{fields.currency.value=projectById(fields.project_id.value)?.currency||activeOrganization.default_currency||'ARS'};
+    fields.project_id.onchange();
+    fields.document_type.value='invoice';
+    form.onsubmit=submitInvoice;
   }
   if(type==='payment'){
     const invoice=invoiceById(prospectId);
-    if(!invoice)return;
+    if(!invoice||invoice.organization_id!==activeOrganizationId()||data.collectionsUnavailable)return;
     const [{balance}] = invoiceBalances([invoice], data.payments);
     if(!balance) return notify('El comprobante no tiene saldo por cobrar.');
     $('actionEyebrow').textContent=invoice.internal_number;
     $('actionBody').innerHTML='<form class="action-form" id="actionForm"><div class="payment-summary"><span>Saldo pendiente</span><strong>'+money(balance,invoice.currency)+'</strong></div><label>Importe<input name="amount" type="number" min="0.01" max="'+balance+'" step="0.01" value="'+balance+'" required></label><label>Medio<select name="method"><option value="transfer">Transferencia</option><option value="cash">Efectivo</option><option value="card">Tarjeta</option><option value="other">Otro</option></select></label><label>Referencia<input name="reference" maxlength="120"></label><label>Fecha y hora<input name="paid_at" type="datetime-local" value="'+dayjs().format('YYYY-MM-DDTHH:mm')+'" required></label><label>Notas<textarea name="notes" rows="2" maxlength="1000"></textarea></label><div class="form-actions"><button type="button" class="btn btn-secondary" data-close="actionModal">Cancelar</button><button class="btn btn-primary">Registrar pago</button></div></form>';
+    const form=$('actionForm'),output=document.createElement('output');
+    output.className='fin-preview';
+    const refresh=()=>{
+      const due=cents(balance)-cents(form.elements.amount.value);
+      output.textContent=due<0?'El importe supera el saldo.':'Saldo después del cobro · '+money(due/100,invoice.currency);
+    };
+    form.querySelector('.payment-summary').after(output);
+    form.elements.amount.addEventListener('input',refresh);
+    refresh();
     const paymentId=uuid();
     $('actionForm').onsubmit=e=>submitPayment(e,invoice.id,paymentId);
   }
@@ -1780,7 +1797,7 @@ async function submitInvoice(e){
   };
   if(mode==='supabase'){
     const {error}=await supabase.from('invoices').insert(payload);
-    if(error){notify('No se pudo guardar: '+error.message);return}
+    if(error){notify('No se pudo guardar el comprobante. Revisá el número, el cliente y los permisos.');return}
     await loadRemoteData();
   }else{
     data.invoices.unshift({id:uuid(),...payload,created_at:new Date().toISOString(),updated_at:new Date().toISOString()});saveDemo();
@@ -1792,7 +1809,11 @@ async function submitPayment(e,invoiceId,paymentId){
   if(!ensureWriteAccess('billing.write'))return;
   const invoice=invoiceById(invoiceId),f=new FormData(e.target),amount=Number(f.get('amount')||0);
   const button=e.target.querySelector('.btn-primary');
-  if(button.disabled || !invoice)return;
+  if(button.disabled || !invoice||data.collectionsUnavailable||invoice.organization_id!==activeOrganizationId())return;
+  const reference=normalizeReference(f.get('reference'));
+  if(reference&&data.payments.some(p=>p.organization_id===invoice.organization_id&&p.invoice_id===invoice.id&&normalizeReference(p.reference)===reference)){
+    return notify('Esta referencia ya figura en los cobros del comprobante.');
+  }
   const [{balance}] = invoiceBalances([invoice], data.payments);
   if(!Number.isFinite(amount) || amount<=0 || amount>balance)return notify('Revisá el importe y el saldo actual.');
   const payload={
@@ -1809,7 +1830,8 @@ async function submitPayment(e,invoiceId,paymentId){
       });
       if(error){
         if(error.code==='PGRST202')return notify('El servidor todavía no tiene habilitado el registro actualizado de cobros.');
-        if(error.code==='23514') await loadRemoteData();
+        if(error.code==='23505'||error.code==='23514') await loadRemoteData();
+        if(error.code==='23505')return notify('El pago o su referencia ya se registraron. Revisá el historial.');
         return notify(error.code==='23514'?'Revisá el saldo actualizado del comprobante.':'No se pudo confirmar el pago. Podés reintentar.');
       }
       await loadRemoteData();
@@ -2362,7 +2384,7 @@ function bindStaticEvents(){
   document.querySelectorAll('[data-view-jump]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.viewJump)));
   document.querySelectorAll('.modal-backdrop').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)closeModal(m.id)}));
   document.body.addEventListener('click',async e=>{
-    const close=e.target.closest('[data-close]');if(close){closeModal(close.dataset.close);return}
+    const close=e.target.closest('[data-close]');if(close?.dataset.close){closeModal(close.dataset.close);return}
     const securityAction=e.target.closest('[data-security-action]');if(securityAction){await handleSecurityAction(securityAction.dataset.securityAction);return}
     const open=e.target.closest('[data-open]'); if(open?.dataset.open) openDetail(open.dataset.open);
     const edit=e.target.closest('[data-edit]'); if(edit){closeModal('detailModal');editProspect(edit.dataset.edit)}
@@ -2370,6 +2392,7 @@ function bindStaticEvents(){
     const teamMember=e.target.closest('[data-team-edit]');if(teamMember)openAction('teamMember',teamMember.dataset.teamEdit);
     const task=e.target.closest('[data-task-toggle]'); if(task) toggleTask(task.dataset.taskToggle);
     const projectFile=e.target.closest('[data-project-open]');if(projectFile)openProjectFile(projectFile.dataset.projectOpen);
+    const performance=e.target.closest('[data-performance-open]');if(performance)openProjectFile(performance.dataset.performanceOpen,true);
     const project=e.target.closest('[data-project-progress]');if(project)openAction('projectProgress',project.dataset.projectProgress);
     const documentButton=e.target.closest('[data-document-open]');if(documentButton)await openDocument(documentButton.dataset.documentOpen);
     const payment=e.target.closest('[data-payment]');if(payment)openAction('payment',payment.dataset.payment);

@@ -1,5 +1,12 @@
 # SC Gestión · Navegación y mejoras por módulo
 
+## 2026-12-14 - Bloque 11
+
+1. En Configuración → Rubros y módulos → Gestión, configurar Proyectos, Administración y Mesa de ayuda. Los valores iniciales son 30 % de margen, 7 días de aviso y 80 % de consumo. Solo informan.
+2. En [Servicios de prueba](https://erp.scsolucionesconectadas.com.ar/?sandbox=services&view=projects), elegir Ver rentabilidad. Al inicio hay 900.000 de presupuesto, 600.000 de costo previsto, 220.000 de horas y 50.000 de gasto neto. El margen previsto es 33,33 %. Sobre 570.000 emitidos y 270.000 registrados, el margen a la fecha es 52,63 %. Es un indicador operativo sujeto a costos futuros.
+3. En Administración → Ver cobros, consultar el saldo después de cada registro y descargar el recibo. El documento INT-014 comienza con 250.000 cobrados y 200.000 por cobrar.
+4. En Abonos → Ver abono, revisar el saldo del período y sus 5 de 6 horas aprobadas. Las horas excedentes quedan para revisión. No se cobran automáticamente.
+
 ## 2026-12-14 - Bloque 10. Circuitos operativos
 
 1. En Configuración → Rubros y módulos → Agenda, establecer duración, días, hora de apertura y cierre y catálogos por nombre separados por comas. Las listas vacías conservan entrada libre. Se admiten semanas de lunes a viernes, lunes a sábado o todos los días, con una franja común. Los bloqueos manuales pueden durar entre 5 y 720 minutos.

@@ -33,11 +33,11 @@ export const companyFields={
   clients:[['contact_city','Localidad inicial de clientes y oportunidades','',0,100]],
   crm:[['meeting_minutes','Duración de reunión (min)',30,10,480]],
   tasks:[['task_priority','Prioridad inicial','media',{baja:'Baja',media:'Media',alta:'Alta'}]],
-  projects:[['project_priority','Prioridad inicial','medium',{low:'Baja',medium:'Media',high:'Alta',urgent:'Urgente'}]],
-  support:[['ticket_priority','Prioridad inicial','normal',{normal:'Normal',high:'Alta',urgent:'Urgente'}]],
+  projects:[['project_priority','Prioridad inicial','medium',{low:'Baja',medium:'Media',high:'Alta',urgent:'Urgente'}],['margin_goal','Margen objetivo (%)',30,0,100]],
+  support:[['ticket_priority','Prioridad inicial','normal',{normal:'Normal',high:'Alta',urgent:'Urgente'}],['usage_notice','Aviso de consumo de horas (%)',80,1,100]],
   documents:[['document_category','Categoría inicial','general',{general:'General',contract:'Contrato',proposal:'Propuesta',invoice:'Comprobante',receipt:'Recibo',technical:'Técnico',legal:'Legal'}]],
   communications:[['mail_signature','Firma para nuevos borradores','',0,160]],
-  billing:[['payment_days','Días al vencimiento (opcional)',null,0,365]],
+  billing:[['payment_days','Días al vencimiento (opcional)',null,0,365],['renewal_notice','Anticipar renovaciones (días)',7,0,90]],
   reports:[['report_limit','Rubros destacados en el gráfico',10,1,100]]
 };
 export function initialPauses(data){

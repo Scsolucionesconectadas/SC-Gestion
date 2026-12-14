@@ -1,7 +1,9 @@
+import {servicesSample} from './services-sample.js?v=20261214r';
 import {industries, modules, suggestions, pilotProfile, healthSectors, allowed} from './industries.js';
 import {baseApps,baseIds,suggestedPauses} from './module-store.js?v=20261214k';
 
 export const sandboxes = {
+  services:{name:'Servicios · Prueba',sectors:['software','services']},
   practice:{name:'Consultorio · Prueba',sectors:['ophthalmology','practice']},
   beauty:{name:'Estética · Prueba',sectors:['beauty','cosmetics']},
   wine:{name:'Vinoteca · Prueba',sectors:['wine']}
@@ -14,7 +16,7 @@ export const plans={
 const $=id=>document.getElementById(id);
 const names=keys=>keys.map(key=>modules[key].title).join(' · ')||'ERP base';
 const links=()=>Object.entries(sandboxes).map(([id,box])=>
-  `<a class="btn btn-secondary" target="_blank" rel="noopener noreferrer" href="./?sandbox=${id}">${box.name} ↗</a>`).join('');
+  `<a class="btn btn-secondary" target="_blank" rel="noopener noreferrer" href="./?sandbox=${id}${id==='services'?'&view=projects':''}">${box.name} ↗</a>`).join('');
 
 export function sampleWorkspace(key,profile){
   const {sectors}=sandboxes[key],org='demo-'+key;
@@ -27,6 +29,7 @@ export function sampleWorkspace(key,profile){
     ['Sol Vera','Atención','Recepcionista','Recibe consultas y coordina reservas.',1],
     ['Martín Ruiz','Comercial','Asesor','Prepara propuestas y sigue oportunidades.',0]
   ];
+  if(key==='services'){roles[1]='Coordinación de proyectos';roles[3]='Ventas de servicios'}
   return {
     profiles:[profile],industry:{...pilotProfile(org),sectors,modules:suggestions(sectors),paused_modules:suggestedPauses(sectors)},
     staff_catalog:['position','title'].flatMap(kind=>(kind==='position'?roles:titles).map((label,i)=>({
@@ -38,7 +41,8 @@ export function sampleWorkspace(key,profile){
       manager_id:parent===null?null:'emp-'+parent,revision:1,active:true
     })),
     clients:[{id:org+'-person',organization_id:org,business_name:'Lucía Peralta · Prueba',status:'active',updated_at:new Date().toISOString()}],
-    organizationMemberships:[{organization_id:org,role:'owner',active:true,user_id:profile.id}]
+    organizationMemberships:[{organization_id:org,role:'owner',active:true,user_id:profile.id}],
+    ...(key==='services'?servicesSample(org,profile.id):{})
   };
 }
 

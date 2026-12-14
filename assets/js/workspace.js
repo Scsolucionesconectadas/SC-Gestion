@@ -1,9 +1,10 @@
 import {layout,contains} from './commercial.js?v=20261214p';
 import {setupTeamAccess} from './team-access.js?v=20261214n';
 import { jsPDF } from 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm';
-import { mountIndustrySettings } from './industry-settings.js?v=20261214q';
+import { mountIndustrySettings } from './industry-settings.js?v=20261214r';
+import {showCollections} from './receipt.js?v=20261214r';
 import {canConfigureStaff,mountStaffSettings} from './people.js?v=20261214n';
-import { onboarding,bindOnboarding,sampleLinks } from './platform.js?v=20261214k';
+import { onboarding,bindOnboarding,sampleLinks } from './platform.js?v=20261214r';
 import { modules as industryModules, moduleIds } from './industries.js';
 
 const app=window.SC_APP;
@@ -689,6 +690,8 @@ function bind(){
     const checklistToggle=event.target.closest('[data-checklist-toggle]');if(checklistToggle){updateChecklist(checklistToggle.dataset.checklistToggle,checklistToggle.dataset.checklistItem,'toggle');return}
     const checklistRemove=event.target.closest('[data-checklist-remove]');if(checklistRemove){updateChecklist(checklistRemove.dataset.checklistRemove,checklistRemove.dataset.checklistItem,'remove');return}
     const subtaskToggle=event.target.closest('[data-subtask-toggle]');if(subtaskToggle){toggleSubtask(subtaskToggle.dataset.subtaskToggle,subtaskToggle.dataset.parentTask);return}
+    const history=event.target.closest('[data-history-invoice]');
+    if(history){showCollections(app,history.dataset.historyInvoice,showAction,jsPDF,imageAsPng);return}
     const pdf=event.target.closest('[data-invoice-pdf]');if(pdf){generateInvoicePdf(pdf.dataset.invoicePdf);return}
     const email=event.target.closest('[data-invoice-email]');if(email){invoiceEmail(email.dataset.invoiceEmail);return}
     const permissions=event.target.closest('[data-member-permissions]');if(permissions){openMemberPermissions(permissions.dataset.memberPermissions);return}

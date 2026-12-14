@@ -1,5 +1,12 @@
 # Comandos y Runbook
 
+## 2026-12-14 - Pruebas del bloque 11
+
+- `npx playwright test tests/financials.spec.js tests/project-costs.spec.js tests/contracts.spec.js tests/support.spec.js`. El servidor de pruebas usa el puerto 4173.
+- `npm run lint` y `node --test tests/sc-copy.test.mjs`.
+- Solo en PostgreSQL desechable con las migraciones aplicadas, ejecutar `psql -X -v ON_ERROR_STOP=1 -f tests/sql/project-balances.sql`. La prueba se revierte al final.
+- Para validar concurrencia en una base de ensayo, enviar dos preparaciones con el mismo contrato e inicio y dos pagos con distintos identificadores y la misma referencia al comprobante emitido. Comprobar un período, un pago y el saldo original menos ese pago.
+
 ## 2026-12-14 - Pruebas del bloque 10
 
 - `npx playwright test tests/operations-10.spec.js tests/module-store.spec.js tests/client-portal.spec.js tests/purchases.spec.js tests/point-of-sale.spec.js` para agenda, caja, portal y compras.

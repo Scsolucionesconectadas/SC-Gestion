@@ -12,7 +12,8 @@
 - [ ] Bloque 10. Piloto en dos empresas y dos terminales. Verificar bloqueos y reprogramación simultánea, cuenta externa autorizada y revocada, pagos mixtos y saldos por depósito. Evitar datos reales en los ejemplos.
 - [ ] Agenda. Evaluar turnos partidos, feriados y conexión con ausencias aprobadas de RR. HH. Hoy se bloquean por nombre en la agenda administrativa.
 - [ ] Compras. Registrar en otra entrega la aplicación del crédito a favor a futuras facturas o un reintegro del proveedor, conservando trazabilidad.
-- [ ] Bloque 11. Contrastar margen del proyecto con presupuesto, tarifas, horas y créditos por moneda. Revisar renovaciones, pagos parciales y horas de soporte.
+- [ ] Bloque 11. Validar el piloto con dos empresas, dos perfiles y comprobantes de ensayo. Revisar permisos de lectura, comparar recibos con los registros y verificar la actualización de los saldos al cambiar de empresa.
+- [ ] Administración. Vincular créditos de clientes a comprobantes específicos y definir cómo autorizar los excedentes de soporte. Los créditos ya reducen el emitido neto. La imputación a una deuda y el cobro de horas extra quedan pendientes.
 - [ ] Verificar permisos de tienda y portal, sesiones concurrentes, cambios de plan y exportación de archivos en dos empresas de ensayo. Revisar los parámetros pendientes y los rediseños de las 26 fichas de [[19_Navegacion_y_modulos]].
 - [ ] Ampliar las preguntas predefinidas con consultas de servidor paginadas, acotadas y auditables. Probar el acceso por rol antes de conectar un modelo conversacional.
 

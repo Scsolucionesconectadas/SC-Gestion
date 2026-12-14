@@ -1,4 +1,4 @@
-import {baseApps,baseIds,companyFields,suggestedPauses} from './module-store.js?v=20261214k';
+import {baseApps,baseIds,companyFields,suggestedPauses} from './module-store.js?v=20261214r';
 import { industries, modules, moduleIds, recommend, suggestions, healthSectors, templateFor } from './industries.js';
 
 const options = Object.values(industries).sort((a,b)=>a.title.localeCompare(b.title,'es'));

@@ -1,5 +1,11 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Márgenes y cobros
+
+El propietario accede desde Ver rentabilidad o Costos y margen. El panel diferencia el margen presupuestado, el porcentaje sobre el emitido neto y el presupuesto restante. La versión comercial solo se muestra con acceso a Presupuestos. El desglose evita consolidar ARS y USD.
+
+`assets/css/financials.css` emplea las variables del tema, cifras tabulares, barras nativas con etiquetas, tarjetas adaptadas al ancho del contenedor y animación de entrada de 200 ms únicamente si se admite movimiento. En móvil, el historial apila importes y acciones. Los estados incluyen texto. Referencia funcional de ingresos y costos en [Odoo Proyectos](https://www.odoo.com/documentation/19.0/applications/services/project/project_management/project_profitability.html).
+
 ## 2026-12-14 - Agenda y operación
 
 Calendario semanal con navegación anterior, siguiente y Hoy. Cada fecha comunica selección y cantidad. Los filtros combinan búsqueda, día y profesional. El editor sugiere hasta seis horarios libres en pasos de 15 minutos según la duración. El sistema distingue con texto una ausencia, un bloqueo y la decisión del cliente. La vista móvil apila formulario y agenda. Se comprobaron 320, 390, 768 y 1440 px. En `schedule.css` las transiciones respetan la preferencia de movimiento reducido.

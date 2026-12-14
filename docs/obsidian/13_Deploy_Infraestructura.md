@@ -1,5 +1,11 @@
 # Deploy e Infraestructura
 
+## 2026-12-14 - Bloque 11
+
+Aplicar `project_balances` en el origen antes de servir `20261214r`. Verificar 58 migraciones, 74 tablas, 177 políticas y 71 disparadores. Comparar los recuentos de pagos, proyectos, comprobantes y contratos antes y después. Comprobar el acceso anónimo protegido y la demo `?sandbox=services&view=projects`. La migración preserva los datos y los permisos de lectura vigentes.
+
+Si hay incidentes, mantener la protección de cobros y las columnas de preferencias. Evitar reactivar la interfaz anterior sin revisar cómo interpreta notas y recibos. Revisar [[08_Base_de_Datos]] y corregir hacia adelante.
+
 ## 2026-12-14 - Bloque 10
 
 Aplicar `schedule_approval` y `trade_balances` antes de publicar los recursos `20261214q`. Comprobar permisos de las funciones nuevas, 57 migraciones en el origen, 74 tablas, 177 políticas y 71 disparadores en el manifiesto. Verificar la comparación con `scripts/sql/verify-sc-copy.sql`. Este cambio mantiene el proyecto Supabase en uso y las autorizaciones existentes.

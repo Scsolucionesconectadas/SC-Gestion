@@ -1,5 +1,13 @@
 # Base de Datos
 
+## 2026-12-14 - Control económico por empresa
+
+`20261214210000_project_balances.sql` agrega en `industry_profiles` los enteros `margin_goal` (0 a 100), `renewal_notice` (0 a 90 días) y `usage_notice` (1 a 100). `private.log_industry` incluye los tres en la revisión y en `industry_history.preferences`. Continúan las políticas de actualización del propietario.
+
+`private.apply_invoice_payment` bloquea el comprobante, admite la repetición exacta del identificador y evita repetir una referencia no vacía en ese comprobante, ignorando mayúsculas y espacios exteriores. Admite pagos de comprobantes y débitos emitidos, vencidos o parcialmente pagados. La vista `billing_summary` conserva `security_invoker` y agrupa por empresa y moneda. Los créditos disminuyen el emitido neto. No hay asignación automática de una nota a una deuda sin vínculo explícito.
+
+Los importes de mano de obra provienen de `project_time_costs`. Se mantiene el valor registrado al aprobar o completar la tarifa faltante. Las bolsas se leen desde `support_usage`, por ticket y fecha de trabajo. El cambio no recalcula históricos.
+
 ## 2026-12-14 - Bloque 10. Reservas y saldos
 
 - `20261214200000_schedule_approval.sql` amplía `industry_profiles` y sus instantáneas. `service_jobs` usa hora local de la empresa. Dos exclusiones GiST por organización impiden cruces de recurso y profesional en intervalos semiabiertos. Los bloqueos tienen una sola dimensión y carecen de cliente. El disparador exige agenda válida, revisa estados y aumenta la revisión. La marca de inasistencia acompaña la cancelación de un turno confirmado.

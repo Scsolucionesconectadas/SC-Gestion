@@ -1,3 +1,6 @@
+import {invoiceBalances,supportBalance} from './financials.js?v=20261214r';
+import {usageRows} from './support.js?v=20261214k';
+
 const frequency={1:'Mensual',3:'Trimestral',6:'Semestral',12:'Anual'};
 const labelDate=d=>d.split('-').reverse().join('/');
 const asDate=d=>d.toISOString().slice(0,10);
@@ -35,6 +38,21 @@ export function renderContracts(app,writable){
   const contracts=(store.contracts||[]).filter(own).sort((a,b)=>a.next_on.localeCompare(b.next_on));
   const clients=byId(store.clients.filter(own)),profiles=byId(store.profiles);
   const invoices=byId(store.invoices.filter(own)),periods=(store.servicePeriods||[]).filter(own);
+  const balances=byId(invoiceBalances([...invoices.values()],store.payments));
+  const usage=byId(store.supportUnavailable?[]:usageRows(app));
+  const soon=addDays(today,store.industry?.renewal_notice??7);
+  const hours=value=>value.toLocaleString('es-AR')+' h';
+  const allowance=period=>{
+    const item=usage.get(period.id);
+    if(!item)return '';
+    const {limit,used,available,excess,warning,percent}=supportBalance(item,store.industry?.usage_notice??80);
+    const message=excess?'Excedente por revisar · '+hours(excess):!limit?'Sin horas incluidas':
+      !available?'Bolsa agotada':(warning?'Consumo elevado · ':'')+hours(available)+' disponibles';
+    return `<div class="fin-usage" data-alert="${warning}">
+      <b>${hours(used)} de ${hours(limit)} aprobadas</b>
+      ${limit?`<progress aria-label="Consumo de horas" value="${Math.min(used,limit)}" max="${limit}"></progress>`:''}
+      <span>${percent==null?'':percent+' % · '}${message}</span></div>`;
+  };
   const team=store.organizationMemberships.filter(m=>m.active&&(!m.organization_id||own(m))&&profiles.get(m.user_id)?.active);
   const business=c=>clients.get(c.client_id)?.business_name||'Cliente no disponible';
   const person=c=>profiles.get(c.responsible_id)?.full_name||'Responsable no disponible';
@@ -44,13 +62,13 @@ export function renderContracts(app,writable){
     const inv=invoices.get(s.invoice_id);
     if(inv&&['draft','pending_approval'].includes(inv.status))drafts.set(s.contract_id,inv);
   }
-  const state=c=>drafts.has(c.id)?'review':closed(c)?'ended':!c.active?'paused':c.next_on<=today?'due':'future';
-  const states={review:'Por emitir',ended:'Finalizado',paused:'Pausado',due:'Para renovar',future:'En vigencia'};
+  const state=c=>drafts.has(c.id)?'review':closed(c)?'ended':!c.active?'paused':c.next_on<=today?'due':c.next_on<=soon?'soon':'future';
+  const states={review:'Por emitir',ended:'Finalizado',paused:'Pausado',due:'Para renovar',soon:'Próximo a renovar',future:'En vigencia'};
   const count=key=>contracts.filter(c=>state(c)===key).length;
   const filter=panel.querySelector('[data-filter]')?.value||'';
   const option=(id,label)=>`<option value="${esc(id)}">${esc(label)}</option>`;
   panel.innerHTML=`<div class="contract-head"><div><span class="eyebrow">SERVICIOS RECURRENTES</span>
-    <h2>Abonos y renovaciones</h2><p>${count('due')} para renovar · ${count('review')} por emitir · ${count('future')} en vigencia</p></div>
+    <h2>Abonos y renovaciones</h2><p>${count('due')} para renovar · ${count('soon')} próximos · ${count('review')} por emitir · ${count('future')} en vigencia</p></div>
     <div class="contract-actions">${contracts.length?`<select data-filter aria-label="Filtrar abonos"><option value="">Todos los estados</option>${Object.entries(states).map(([id,label])=>option(id,label)).join('')}</select>`:''}
     ${writable&&app.hasPermission('clients.view')?'<button type="button" class="btn btn-primary" data-new>+ Nuevo abono</button>':''}</div></div>
     <div class="contract-list"></div>`;
@@ -162,9 +180,14 @@ export function renderContracts(app,writable){
       ${writable&&!closed(c)?`<button class="btn btn-secondary" type="button" data-toggle>${c.active?'Pausar':'Reactivar'} abono</button>
         <form data-assign><label>Responsable<select required name="responsible_id">${team.map(m=>option(m.user_id,profiles.get(m.user_id).full_name)).join('')}</select></label>
         <button class="mini-btn" type="submit">Actualizar responsable</button></form>`:''}
-      <h3>Períodos preparados</h3><div class="staff-items">${history.map(p=>{
-        const i=invoices.get(p.invoice_id);
-        return `<article><b>${labelDate(p.starts_on)} al ${labelDate(p.ends_on)}</b><span>${esc(i?.internal_number||'Sin comprobante')} · ${({draft:'Borrador',issued:'Emitido',paid:'Pagado',partially_paid:'Pago parcial',cancelled:'Anulado',overdue:'Vencido'})[i?.status]||'En revisión'}</span></article>`;
+      <h3>Períodos preparados</h3>
+      ${store.supportUnavailable?'<p>Falta actualizar el consumo de soporte.</p>':''}
+      <div class="fin-periods">${history.map(p=>{
+        const i=balances.get(p.invoice_id);
+        return `<article><b>${labelDate(p.starts_on)} al ${labelDate(p.ends_on)}</b>
+          <span>${esc(i?.internal_number||'Sin comprobante')} · ${({draft:'Borrador',issued:'Emitido',paid:'Pagado',partially_paid:'Pago parcial',cancelled:'Anulado',overdue:'Vencido'})[i?.status]||'En revisión'}</span>
+          ${i&&(i.collectible||i.status==='paid')?`<span>Cobrado ${esc(money(i.collected,i.currency))} · Saldo ${esc(money(i.balance,i.currency))}</span>`:''}
+          ${allowance(p)}</article>`;
       }).join('')||'<p>Sin comprobantes preparados.</p>'}</div>`);
     const change=(patch,text)=>save(()=>Object.assign(c,patch),()=>app.supabase.from('service_contracts').update(patch)
       .eq('organization_id',org.id).eq('id',c.id).eq('active',c.active).eq('responsible_id',c.responsible_id).select('id').single(),text);
@@ -175,6 +198,7 @@ export function renderContracts(app,writable){
       dialog.querySelector('[data-toggle]').onclick=()=>change({active:!c.active},c.active?'Abono pausado.':'Abono reactivado.');
     }
     if(canPrepare)dialog.querySelector('[data-prepare]').onclick=()=>{
+      if(!current()||c.next_on!==start||periods.some(p=>p.contract_id===c.id&&p.starts_on===start))return fail('El período ya fue preparado. Actualizá los abonos.');
       if(!confirm('¿Preparar el período del '+labelDate(start)+' al '+labelDate(last)+' por '+money(c.fee,c.currency)+'?'))return;
       save(()=>{
         const id=crypto.randomUUID();

@@ -1,4 +1,4 @@
-import {mountCosts,priceDemo} from './project-costs.js?v=20261214q';
+import {mountCosts,priceDemo} from './project-costs.js?v=20261214r';
 
 const formatHours = value => new Intl.NumberFormat('es-AR', {maximumFractionDigits: 2}).format(value) + ' h';
 const sameProject = (row, project) => row.project_id === project.id && row.organization_id === project.organization_id;
@@ -43,7 +43,7 @@ export async function readExecution(app, organizationId, projectId) {
   return {milestones, entries};
 }
 
-export function mountExecution(root, app, project, ownerOptions, today) {
+export function mountExecution(root, app, project, ownerOptions, today, financial=false) {
   const {esc, fmtDate} = app.format;
   const org = project.organization_id;
   const user = app.currentUser.id;
@@ -130,7 +130,12 @@ export function mountExecution(root, app, project, ownerOptions, today) {
         (e.ticket_id?'<small>Soporte · '+esc(tickets.find(t=>t.id===e.ticket_id)?.subject||'Ticket vinculado')+'</small>':'')+
         (e.note ? '<span>'+esc(e.note)+'</span>' : '')+reviewMarkup(e)+'</li>').join('')+'</ul></details>' : '<p>Sin partes de horas registrados.</p>')+
       '<p role="status" tabindex="-1" class="execution-status">'+esc(message)+'</p><div data-project-costs></div>';
-    mountCosts(root.querySelector('[data-project-costs]'),app,project,entries,today);
+    const panel=root.querySelector('[data-project-costs]');
+    mountCosts(panel,app,project,entries,today,milestones);
+    if(financial&&panel.firstElementChild){
+      root.prepend(panel);
+      panel.firstElementChild.open=true;
+    }
     if (message) root.querySelector('[role=status]').focus();
   }
   async function refresh(message = '') {

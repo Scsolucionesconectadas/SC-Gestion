@@ -1,4 +1,4 @@
-import {workflow,showWorkflow} from './workflow-guide.js?v=20261214q';
+import {workflow,showWorkflow} from './workflow-guide.js?v=20261214r';
 import {setupResults,guideAccess} from './help-results.js?v=20261214n';
 import {allowed} from './industries.js';
 import {setupLauncher} from './launcher.js?v=20261214n';
