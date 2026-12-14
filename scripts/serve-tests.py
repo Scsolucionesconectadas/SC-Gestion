@@ -13,7 +13,7 @@ class SiteHandler(SimpleHTTPRequestHandler):
 
     def send_head(self):
         path = self.path.split("?", 1)[0]
-        if path not in ("/", "/index.html", "/404.html", "/agents.html", "/portal.html", "/prototipo.html") and (
+        if path not in ("/", "/index.html", "/404.html", "/agents.html", "/portal.html", "/activar.html", "/prototipo.html") and (
             not path.startswith("/assets/") or "%" in path or ".." in path or "\\" in path
         ):
             return self.send_error(404)

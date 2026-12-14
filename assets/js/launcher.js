@@ -1,4 +1,5 @@
 import {navigationPreferences} from './navigation-preferences.js?v=20261214m';
+import {baseApps,viewAllowed} from './module-store.js?v=20261214k';
 // Links come from the current navigation, including authorized operational shortcuts.
 // Rebuild before following a link so a cached favorite cannot reopen a paused module.
 const byId=id=>document.getElementById(id);
@@ -21,7 +22,24 @@ function homeOptions(){
   return Array.from(document.querySelectorAll('.nav button[data-view]')).filter(el=>!el.hidden&&!el.disabled);
 }
 
-export function setupLauncher(app,dayItems){
+function accessHint(app,words){
+  const profile=app.data.industry;
+  for(const [key,entry] of Object.entries(baseApps)){
+    const names=entry.views.map(view=>document.querySelector('.nav [data-view="'+view+'"] span')?.textContent||'');
+    if(!words.every(word=>fold([entry.title,...names].join(' ')).includes(word)))continue;
+    if(profile?.excluded_modules?.includes(key))return entry.title+' queda fuera del plan de esta empresa. Consultá con el propietario.';
+    if(profile?.paused_modules?.includes(key))return entry.title+' está en pausa. Un propietario puede activarlo en la tienda de módulos.';
+    if(entry.views.length&&!viewAllowed(app,entry.views[0])){
+      const missing=key==='support'?['tasks.view','clients.view']: [entry.permission||key+'.view'];
+      const label={'tasks.view':'Ver tareas','clients.view':'Ver clientes','communications.send':'Enviar comunicaciones'};
+      const permissions=missing.filter(p=>!app.hasPermission(p)).map(p=>label[p]||'Ver '+entry.title);
+      return 'Pedí al propietario que revise en Equipo el permiso «'+permissions.join('» y «')+'».';
+    }
+  }
+  return '';
+}
+
+export function setupLauncher(app,dayItems,followQuestion){
   const modal=byId('appLauncher'),grid=byId('appGrid'),search=byId('appFind'),status=byId('appCount');
   const tabs=modal.querySelectorAll('[data-start]');
   const prefs=navigationPreferences(app);
@@ -30,8 +48,10 @@ export function setupLauncher(app,dayItems){
   function render(){
     if(!current||current!==prefs.current){clear();return}
     const {favorites,busy}=current;
+    const byRole={commercial:'pipeline',project_manager:'projects',accounting:'billing',collaborator:'tasks',owner:'dashboard',admin:'dashboard',viewer:'dashboard'};
+    const suggested=byRole[app.currentMembership?.role];
     home.replaceChildren(new Option('Predeterminada',''),...homeOptions().map(el=>
-      new Option(el.querySelector('span').textContent.trim(),el.dataset.view)));
+      new Option(el.querySelector('span').textContent.trim()+(el.dataset.view===suggested?' · Sugerida para tu rol':''),el.dataset.view)));
     home.value=current.home;
     if(home.selectedIndex<0)home.value='';
     home.disabled=busy;
@@ -69,7 +89,7 @@ export function setupLauncher(app,dayItems){
     }
     status.textContent=grid.childElementCount?
       (day?'Pendientes según los registros cargados.':grid.childElementCount+' accesos'):
-      search.value?'Sin coincidencias. Probá otra búsqueda.':
+      search.value.trim()?(view==='apps'&&accessHint(app,words)||'Sin coincidencias. Probá otra búsqueda.'):
       day?'Sin indicadores disponibles para esta vista.':'Marcá la estrella de una aplicación para fijarla acá.';
   }
   function clear(){
@@ -119,10 +139,12 @@ export function setupLauncher(app,dayItems){
     const target=destinations().find(link=>link.id===id);
     if(!target){render();return}
     if(button.dataset.launch){
+      const question=view==='today'&&dayItems().find(q=>q.view===id||q.view==='operations'&&q.key===id);
       clear();
       if(byId('operationsView').querySelector('[data-cart=filled]')&&app.activeView==='operations'&&
           !confirm('¿Descartar el carrito actual?'))return;
-      target.el.click();return;
+      if(question)followQuestion(question);else target.el.click();
+      return;
     }
     if(current.busy)return;
     const next=new Set(current.favorites);

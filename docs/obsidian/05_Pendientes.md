@@ -6,13 +6,13 @@
 
 ## Pendientes activos
 
-- [ ] [[20_Plan_Maestro_SC]] Continuar con 8.2.2. Comprobar preferencias con dos dispositivos y sesiones reales, abrir resultados filtrados desde la ayuda y versionar los recorridos por empresa. Validar con usuarios de los cuatro perfiles.
+- [ ] [[20_Plan_Maestro_SC]] Validar 8.2.2 con dos dispositivos, sesiones reales y cambios de permisos en los cuatro perfiles del piloto. Continuar con el bloque 9 comercial.
 - [ ] Verificar permisos de tienda y portal, sesiones concurrentes, cambios de plan y exportación de archivos en dos empresas de ensayo. Revisar los parámetros pendientes y los rediseños de las 26 fichas de [[19_Navegacion_y_modulos]].
 - [ ] Ampliar las preguntas predefinidas con consultas de servidor paginadas, acotadas y auditables. Probar el acceso por rol antes de conectar un modelo conversacional.
 
 - [ ] [[17_SaaS_por_rubros]] Probar el piloto con dos empresas en staging, sesiones reales y roles delegados. Comprobar la publicación de Realtime, el respaldo y la restauración.
 - [ ] Habilitar invitaciones para cuentas externas y probar el ciclo de alta, segundo factor y revocación con una identidad externa autorizada. El portal actual requiere un usuario ya confirmado. Validar los módulos previos del ERP por plan y definir la facturación SaaS.
-- [ ] Completar el alta comercial cuando exista un correo de invitación verificado. Asociar la cuenta luego de comprobar identidad y rol. No usar contraseñas compartidas.
+- [ ] El propietario completará el correo en Equipo → Altas pendientes. Comprobar destinatario y rol antes de entregar el enlace en privado. Validar la activación con una identidad de prueba autorizada y comprobar que el alta aparece en Equipo y Empleados. El correo automático queda pendiente.
 - [ ] Probar fotos privadas, permisos y baja de cuentas con dos empresas en staging. Comprobar el historial laboral, las jornadas y el calendario con supervisores de prueba. Probar copia y restauración independiente de fotos y legajos.
 - [ ] Probar el alta de empresas, cambios de plan y suspensiones en el piloto con el operador designado. Acordar la transferencia de propiedad y el acceso posterior al alta de cada cliente.
 - [ ] Mantener el lector de fichas en pruebas con datos ficticios. Antes de incluir historias clínicas, evaluar accesos por profesional y paciente, auditoría, versiones, documentación y protección de originales.

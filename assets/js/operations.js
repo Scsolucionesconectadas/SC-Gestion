@@ -211,6 +211,8 @@ export async function renderOperations(app,force=false,feedback='',filters){
   const keys=tabs(app);
   if(!keys.length){root.replaceChildren();app.setView('dashboard');return}
   const url=new URL(location.href);
+  const question=url.searchParams.get('consulta');
+  if(!selected&&['stock','agenda','orders'].includes(question)&&keys.includes(question))selected=question;
   if(!selected&&url.searchParams.get('module')==='pos')selected='pos';
   if(!keys.includes(selected))selected=keys[0];
   if(selected==='pos')url.searchParams.set('module','pos');

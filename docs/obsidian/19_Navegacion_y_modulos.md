@@ -1,5 +1,11 @@
 # SC Gestión · Navegación y mejoras por módulo
 
+## 2026-12-14 - Recorridos 8.2.2
+
+Aplicaciones sugiere Pipeline al rol comercial, Proyectos al responsable de proyectos, Administración al rol contable, Tareas a colaboradores e Inicio a propietarios, administradores y lectores. Solo muestra opciones disponibles. Se mantiene la elección manual.
+
+Los enlaces de ayuda guardan únicamente una clave conocida en `consulta`. Tareas, clientes, seguimientos, propuestas, inventario, turnos y órdenes se vuelven a calcular con datos autorizados de la empresa activa. Las consultas operativas usan el módulo abierto. Cada indicador muestra los registros cargados que justifican la cantidad, sin sustituir los filtros del módulo. Al cambiar de empresa o perder permisos se retiran los resultados. La guía de cada módulo identifica versión y revisión de la configuración de empresa.
+
 Propuesta del 14 de diciembre de 2026 para el ERP multiempresa. La referencia de la captura de Odoo es la grilla de aplicaciones. SC conserva identidad, permisos, rutas y flujos propios.
 
 ## Qué hay hoy y qué se propone

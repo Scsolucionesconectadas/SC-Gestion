@@ -11,3 +11,7 @@ verify_jwt = false
 
 [functions.account-recovery]
 verify_jwt = false
+
+# Pre-login. Validates the one-use invitation and the matching contact address.
+[functions.activate-team]
+verify_jwt = false

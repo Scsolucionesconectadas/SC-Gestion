@@ -16,7 +16,8 @@
   <link rel="stylesheet" href="./assets/css/app.css">
   <link rel="stylesheet" href="./assets/css/operations.css?v=20261214k">
   <link rel="stylesheet" href="./assets/css/workflow.css?v=20261214k">
-  <link rel="stylesheet" href="./assets/css/context-help.css?v=20261214m">
+  <link rel="stylesheet" href="./assets/css/context-help.css?v=20261214n">
+  <link rel="stylesheet" href="./assets/css/team-access.css?v=20261214n">
   <link rel="stylesheet" href="./assets/css/pos.css?v=20261214i">
   <link rel="stylesheet" href="./assets/css/platform.css?v=20261214f">
   <link rel="stylesheet" href="./assets/css/employees.css?v=20261214l">
@@ -216,6 +217,7 @@
         </div>
         <div id="moduleGuide" hidden></div>
       </aside>
+      <section id="helpResults" aria-label="Resultados de la consulta" hidden></section>
       <section class="content view" id="dashboardView">
         <div class="hero-panel">
           <div class="hero-copy">
@@ -409,7 +411,9 @@
           <div class="toolbar-actions"><button type="button" class="btn btn-secondary" id="myProfileBtn"><i data-lucide="user-round-cog"></i>Mi perfil</button><button type="button" class="btn btn-primary" id="addMemberBtn"><i data-lucide="user-plus"></i>Agregar usuario</button></div>
         </div>
         <div class="team-overview" id="teamOverview"></div>
+        <div id="teamPending" hidden></div>
         <div class="team-grid" id="teamGrid"></div>
+        <dialog id="teamAccess" aria-labelledby="accessTitle"></dialog>
       </section>
 
       <section class="content view" id="operationsView" aria-label="Operación por rubro"></section>
@@ -531,8 +535,8 @@
 
   <div class="toast" id="toast" hidden></div>
 
-  <script type="module" src="./assets/js/app.js?v=20261214m"></script>
-  <script type="module" src="./assets/js/workspace.js?v=20261214k"></script>
+  <script type="module" src="./assets/js/app.js?v=20261214n"></script>
+  <script type="module" src="./assets/js/workspace.js?v=20261214n"></script>
   <script type="module" src="./assets/js/quotes.js?v=20261214k"></script>
   <script type="module" src="./assets/js/conversion.js?v=20261214k"></script>
   <script type="module" src="./assets/js/customer360.js?v=20261214k"></script>

@@ -1,4 +1,4 @@
-import {pendingRoles,canConfigureStaff,editCatalog,openRecords,staffRows,shiftLabel,trackDemoChange,openAbsences} from './people.js?v=20261214l';
+import {pendingRoles,validPendingLogin,canConfigureStaff,editCatalog,openRecords,staffRows,shiftLabel,trackDemoChange,openAbsences} from './people.js?v=20261214n';
 import {bindPortrait,loadPortraits,removePortrait,savePortrait} from './employee-photos.js';
 const root=()=>document.getElementById('employeesView');
 let generation=0;
@@ -282,7 +282,7 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
       <small>Una cuenta por empleado en esta empresa. El vínculo conserva los permisos de Equipo.</small>
       <fieldset class="staff-intent" data-intent>
         <legend>Acceso pendiente · opcional</legend>
-        <label>Usuario previsto<input name="pending_username" autocomplete="off" maxlength="80" placeholder="Ej. usuario.ventas"></label>
+        <label>Usuario previsto<input name="pending_username" autocomplete="off" autocapitalize="none" maxlength="32" placeholder="Ej. usuario.ventas"></label>
         <label>Rol previsto<select name="pending_role"><option value="">Sin solicitud</option>
           ${Object.entries(pendingRoles).map(([key,label])=>option(key,label)).join('')}</select></label>
         <small>Solo prepara el alta. Guardar la ficha no crea la cuenta ni envía correos.</small>
@@ -360,8 +360,8 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
       }
       if(values.pending_username||values.pending_role){
         const login=values.pending_username?.toLowerCase();
-        if(!login||!/^[a-z0-9._-]{2,80}$/.test(login)||!Object.hasOwn(pendingRoles,values.pending_role)){
-          feedback.textContent='Indicá un usuario de 2 a 80 caracteres y el rol previsto, o dejá ambos campos vacíos.';return;
+        if(!validPendingLogin(login)||!Object.hasOwn(pendingRoles,values.pending_role)){
+          feedback.textContent='Indicá el rol y un usuario de 3 a 32 caracteres que empiece con una letra y termine con letra o número, sin espacios ni puntos consecutivos. Podés dejar ambos campos vacíos.';return;
         }
         if(team.some(member=>member.username?.toLowerCase()===login)||rows.some(r=>r.id!==p?.id&&r.pending_username===login)){
           feedback.textContent='Ese usuario ya está en Equipo o figura en otra ficha. Revisá la vinculación.';return;

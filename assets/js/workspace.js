@@ -1,6 +1,7 @@
+import {setupTeamAccess} from './team-access.js?v=20261214n';
 import { jsPDF } from 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm';
 import { mountIndustrySettings } from './industry-settings.js?v=20261214k';
-import {canConfigureStaff,mountStaffSettings} from './people.js';
+import {canConfigureStaff,mountStaffSettings} from './people.js?v=20261214n';
 import { onboarding,bindOnboarding,sampleLinks } from './platform.js?v=20261214k';
 import { modules as industryModules, moduleIds } from './industries.js';
 
@@ -338,18 +339,6 @@ function openNewOrganization(){
   });
 }
 
-function openAddMember(){
-  showAction('Agregar usuario','EQUIPO Y ACCESOS','<form class="action-form" id="addMemberForm"><label class="full-field">Usuario<input name="username" required autocomplete="off" placeholder="Ej.: areyes"><small>Debe ser un usuario ya registrado en SC Gestión.</small></label><label>Rol<select name="role">'+roleOptions('commercial')+'</select></label><label class="member-status-control">Estado<span class="toggle-field"><input name="active" type="checkbox" checked><span></span><b>Acceso activo</b></span></label><div class="form-actions"><button type="button" class="btn btn-secondary" data-close="actionModal">Cancelar</button><button class="btn btn-primary" type="submit"><i data-lucide="user-plus"></i>Agregar al equipo</button></div></form>');
-  $('addMemberForm').onsubmit=saveMember;
-}
-function roleOptions(selected){return Object.entries({owner:'Propietario',admin:'Administrador',commercial:'Comercial',project_manager:'Responsable de proyectos',accounting:'Administración',collaborator:'Colaborador',viewer:'Solo lectura'}).map(([value,label])=>'<option value="'+value+'" '+(value===selected?'selected':'')+'>'+label+'</option>').join('')}
-async function saveMember(event){
-  event.preventDefault();const values=Object.fromEntries(new FormData(event.target));
-  if(app.mode==='demo')return app.notify('El alta de usuarios requiere Supabase conectado.');
-  const {error}=await app.supabase.rpc('upsert_organization_member',{target_organization_id:app.activeOrganization.id,target_username:values.username.trim(),new_role:values.role,new_active:true,new_permission_overrides:{}});
-  if(error)return app.notify(error.message==='sc_seat_limit'?'Se alcanzó el cupo de usuarios. Pedí una ampliación a SC.':'No se pudo agregar al usuario. Revisá su nombre y tus permisos.');
-  app.closeModal('actionModal');await app.reload();app.notify('Usuario agregado a la empresa');
-}
 
 function openMemberPermissions(userId){
   const member=membership(userId),person=profile(userId);if(!member||!person)return;
@@ -630,7 +619,7 @@ function bind(){
   $('userPill')?.addEventListener('click',event=>{event.stopPropagation();togglePopover('userMenu','userPill')});
   $('markNotificationsRead')?.addEventListener('click',markAllNotifications);
   $('composeEmailBtn')?.addEventListener('click',()=>openEmailComposer());
-  $('addMemberBtn')?.addEventListener('click',openAddMember);
+  setupTeamAccess(app);
   $('newOrganizationBtn')?.addEventListener('click',openNewOrganization);
   document.addEventListener('click',event=>{
     if(!event.target.closest('.popover-wrap'))closePopovers();

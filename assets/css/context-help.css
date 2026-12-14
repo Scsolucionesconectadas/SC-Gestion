@@ -14,6 +14,15 @@
 #appLauncher{width:min(980px,96vw);max-height:90dvh;padding:clamp(14px,2.3vw,30px);border:1px solid #dbe5ee;border-radius:18px;background:#f7f9fc;color:#11263e;box-shadow:0 20px 70px #0b233735;overscroll-behavior:contain}
 #appLauncher::backdrop{background:#081e3a70}
 #appLauncher h2{font-size:22px;margin:0;letter-spacing:-.03em}
+#moduleGuide .guide-access{margin:12px 0 0;color:var(--ink);font-size:13px;overflow-wrap:anywhere}
+#helpResults{padding:16px clamp(10px,2vw,22px);margin:12px clamp(12px,1.55vw,29px);border-radius:14px;border:1px solid var(--line);border-inline-start:4px solid var(--sc-blue);background:var(--panel);overflow-wrap:anywhere;scroll-margin-top:90px}
+#helpResults :is(header,article){display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:10px}
+#helpResults h3{margin:0;font-size:16px;flex:1 1 220px;min-width:0}
+#helpResults article{border-top:1px solid var(--line);margin-top:9px;padding-top:9px}
+#helpResults article div{display:grid;gap:3px;min-width:0;flex:1 1 160px;font-size:14px}
+#helpResults button{font:inherit;font-size:14px;font-weight:600;background:var(--panel-2);color:var(--ink);border:1px solid var(--line);border-radius:9px;cursor:pointer;min-height:40px;padding:8px 12px}
+#helpResults button:is(:hover,:focus-visible){outline:2px solid var(--sc-blue)}
+#helpResults>button{margin-top:12px}
 #appLauncher p{margin:3px 0;color:#4d627b;font-size:13px;overflow-wrap:anywhere}
 #appLauncher button{font:inherit;font-size:14px;background:transparent;color:inherit;border:1px solid transparent;border-radius:8px;min-height:36px;cursor:pointer;padding:8px}
 #appLauncher button:hover{background:#e7f0fa}

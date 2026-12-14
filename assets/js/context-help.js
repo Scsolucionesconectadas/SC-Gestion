@@ -1,6 +1,7 @@
-import {workflow,showWorkflow} from './workflow-guide.js?v=20261214l';
+import {workflow,showWorkflow} from './workflow-guide.js?v=20261214n';
+import {setupResults,guideAccess} from './help-results.js?v=20261214n';
 import {allowed} from './industries.js';
-import {setupLauncher} from './launcher.js?v=20261214m';
+import {setupLauncher} from './launcher.js?v=20261214n';
 import {viewAllowed} from './module-store.js?v=20261214k';
 
 const keys={prospects:'crm',followups:'follow',budgets:'quotes',communications:'mail',documents:'docs',
@@ -20,7 +21,8 @@ export function questions(app,operation,today){
   const result=[];
   function add(key,title,view,source,rows,match){
     if(!Array.isArray(rows)||!viewAllowed(app,view))return;
-    result.push({key,title,view,source,count:()=>rows.filter(r=>r.organization_id===org&&match(r)).length});
+    const records=()=>rows.filter(r=>r.organization_id===org&&match(r));
+    result.push({key,title,view,source,records,count:()=>records().length});
   }
   const op=operation?.key;
   if(op==='stock'&&allowed(app,op))
@@ -35,7 +37,7 @@ export function questions(app,operation,today){
     r=>r.owner_id===user&&r.next_followup&&r.next_followup<today&&app.stageType(r.status)==='open');
   add('quotes','¿Cuántos presupuestos enviados esperan respuesta?','budgets','Presupuestos',app.data.proposals,
     r=>r.status==='enviada');
-  add('clients','¿Cuántos clientes activos hay?','clients','Clientes',app.data.clients,r=>r.status==='active');
+  if(app.hasPermission('clients.view'))add('clients','¿Cuántos clientes activos hay?','clients','Clientes',app.data.clients,r=>r.status==='active'&&!r.merged_into_id);
   return result.sort((a,b)=>Number(b.view===app.activeView)-Number(a.view===app.activeView));
 }
 
@@ -43,7 +45,14 @@ export function setupHelp(app,canOpen,today){
   const strip=byId('helpStrip'),guide=byId('moduleGuide'),toggle=byId('guideToggle');
   const dialog=byId('helpDialog'),search=byId('helpQuery'),list=byId('helpTopics'),answer=byId('helpAnswer');
   let stamp='',operation=null,ready=app.mode==='demo',current='';
-  const launcher=setupLauncher(app,()=>ready||app.mode==='demo'?questions(app,operation,today()):[]);
+  const results=setupResults(app);
+  const topicsForView=()=>ready||app.mode==='demo'?questions(app,app.activeView==='operations'?operation:null,today()):[];
+  const followQuestion=q=>{
+    const live=topicsForView().find(t=>t.key===q.key);
+    if(!live||!canOpen())return;
+    reset();results.show(live,scope(app));render();
+  };
+  const launcher=setupLauncher(app,topicsForView,followQuestion);
   const openGuide=open=>{
     toggle.setAttribute('aria-expanded',String(open));
     guide.hidden=!open;
@@ -58,7 +67,7 @@ export function setupHelp(app,canOpen,today){
     const key=app.activeView==='operations'?operation?.key:keys[app.activeView]||app.activeView;
     const context=scope(app);
     if(!context||!key||!canOpen()||!viewAllowed(app,app.activeView)){
-      reset();strip.hidden=true;guide.replaceChildren();stamp='';return;
+      reset();strip.hidden=true;guide.replaceChildren();results.hide();stamp='';return;
     }
     const next=context+'/'+key;
     if(stamp!==next){
@@ -69,6 +78,8 @@ export function setupHelp(app,canOpen,today){
     strip.hidden=!flow.steps.length;
     byId('guideName').textContent=({agenda:'Agenda',orders:'Órdenes',sales:'Ventas',stock:'Inventario',pos:'Punto de venta'})[key]||byId('viewTitle').textContent;
     showWorkflow(guide,flow,flow.sector||app.activeOrganization.name);
+    guideAccess(app,key,guide);
+    results.render(context,topicsForView(),operation,ready||app.mode==='demo');
     if(key==='billing'){
       for(const [sub,label] of [['plans','Abonos'],['cash','Tesorería']]){
         const more=document.createElement('details'),summary=document.createElement('summary'),box=document.createElement('div');
@@ -102,12 +113,8 @@ export function setupHelp(app,canOpen,today){
       if(current===q.key){
         const summary=document.createElement('strong'),go=document.createElement('button');
         summary.textContent='Resultado · '+q.count();
-        go.type='button';go.textContent='Ver '+q.source+' →';
-        go.onclick=()=>{
-          reset();
-          if(q.view!==app.activeView)app.setView(q.view);
-          else byId(q.view+'View')?.scrollIntoView({block:'nearest'});
-        };
+        go.type='button';go.textContent='Ver resultados de '+q.source+' →';
+        go.onclick=()=>followQuestion(q);
         answer.append(summary,document.createTextNode('Fuente · '+q.source+' de '+app.activeOrganization.name+' · Registros cargados en esta vista de la empresa.'),go);
       }
     }
@@ -133,7 +140,7 @@ export function setupHelp(app,canOpen,today){
       if(app.activeView!=='operations')return;
       operation={key,...rows};render();
     },
-    sync(ok){ready=ok;if(!ok)reset()},
-    clear(){ready=false;operation=null;stamp='';strip.hidden=true;guide.replaceChildren();reset()}
+    sync(ok){ready=ok;if(!ok){reset();results.hide()}},
+    clear(){results.clear();ready=false;operation=null;stamp='';strip.hidden=true;guide.replaceChildren();reset()}
   };
 }

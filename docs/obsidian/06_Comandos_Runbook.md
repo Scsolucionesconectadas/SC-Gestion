@@ -1,5 +1,11 @@
 # Comandos y Runbook
 
+## 2026-12-14 - Verificar altas e inicio
+
+- `npx playwright test tests/team-activation.spec.js tests/session-employees.spec.js tests/context-help.spec.js` usa datos de prueba y servicios simulados.
+- `npx html-validate activar.html` y `node --test tests/sc-copy.test.mjs`.
+- Ejecutar `tests/sql/team-invitations.sql` solo en PostgreSQL aislado con las migraciones aplicadas. Incluye el orden de escritura del servidor de Auth y termina en rollback. La suite de base local omite la programación de cron.
+
 ## 2026-12-14 - Pruebas de tienda, aplicaciones y ayuda
 
 - `npm run lint` y `npx --no-install html-validate prototipo.html`.

@@ -1,5 +1,12 @@
 # Base de Datos
 
+## 2026-12-14 - Altas internas de Equipo
+
+- `20261214184000_team_invitations.sql` guarda en `private.team_invitations` empresa, emisor, ficha opcional, usuario, nombre, correo, rol, vencimiento y aceptación o cancelación. La aplicación autenticada no tiene acceso directo. Solo se persiste una huella SHA-256 del enlace.
+- Índices por empresa y fecha, empresa y empleado y unicidad de usuario pendiente por empresa. El alta toma el bloqueo de la suscripción para controlar el cupo de miembros e invitaciones vigentes. Una invitación vencida se descarta al emitir otra o por acción del propietario.
+- El disparador diferido `sc_finish_staff_invite` vuelve a leer la marca de servidor en `auth.users` antes del commit. Verifica empresa activa, propietario habilitado, alias, vigencia, módulo y ficha sin cambios. En la misma transacción completa perfil, membresía y ficha, consume la invitación y conserva la dirección compartida. Un rechazo revierte el alta.
+- El manifiesto de copia incluye las invitaciones en el cálculo agregado. En la verificación de un traslado revisar enlaces pendientes y caducidad. Ver [[09_API_y_Webhooks]].
+
 ## 2026-12-14 - Preferencias de navegación
 
 `20261214173000_navigation_preferences.sql` agrega una fila opcional por membresía con `favorites`, `home_view` y `revision`. Clave primaria y foránea compuestas por empresa y usuario, con baja en cascada. La lista admite hasta 40 claves internas. La política de [seguridad por fila](https://supabase.com/docs/guides/database/postgres/row-level-security) exige identidad propia y membresía activa para lectura y escritura. No se autoriza borrado por aplicación ni edición de las claves. Las preferencias no otorgan permisos.

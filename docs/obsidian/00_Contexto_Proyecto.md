@@ -6,6 +6,8 @@ SC Gestión es el portal interno multiempresa de Soluciones Conectadas. Centrali
 
 ## Estado actual
 
+- 2026-12-14 · 8.2.2 agrega sugerencias de inicio, explicaciones de acceso y consultas con resultados por empresa. Equipo permite completar la ficha prevista mediante invitación de un uso o vincular una cuenta existente. El alta comercial sigue pendiente del correo que cargará el propietario. Ver [[09_API_y_Webhooks]] y [[20_Plan_Maestro_SC]].
+
 - 2026-12-14 · Personas admite dirección compartida, guardado de un usuario y rol previstos sin acceso, e historial de ambos cambios. La propiedad de la empresa y SC Admin siguen separados. Ver [[20_Plan_Maestro_SC]], [[08_Base_de_Datos]] y [[05_Pendientes]].
 
 **Bloques 7 y 8, primera entrega.** El orden vigente se consulta en [[20_Plan_Maestro_SC]]. La tienda incluye seis opciones operativas, once de gestión y Clientes compartido. Aplicaciones, Mi día y Favoritos conviven con la navegación lateral. Cómo funciona muestra recorridos por rubro y Ayuda permite consultar cantidades de registros autorizados. El bloque 8.2.1 agrega preferencias de inicio y favoritos por usuario y empresa. La asistencia conversacional queda pendiente. Ver [[19_Navegacion_y_modulos]].

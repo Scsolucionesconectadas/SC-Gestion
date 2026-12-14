@@ -172,6 +172,7 @@ export async function mountStaffSettings(app,root,initial,notice=''){
   draw();
 }
 
+export const validPendingLogin=login=>typeof login==='string'&&/^[a-z][a-z0-9._-]{1,30}[a-z0-9]$/.test(login)&&!login.includes('..');
 export const pendingRoles={commercial:'Comercial',project_manager:'Proyectos',accounting:'Administración',collaborator:'Colaborador',viewer:'Lectura'};
 const tracked={co_manager_id:'Responsable compartido',pending_username:'Usuario previsto',pending_role:'Rol previsto',
   job_title:'Puesto visible',department:'Área',active:'Estado',manager_id:'Responsable',

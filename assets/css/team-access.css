@@ -1,0 +1,43 @@
+#teamPending,#teamAccess,.sc-activate main{color:var(--ink,#182d42);background:var(--panel,#fff);border:1px solid var(--line,#d5e1ec);border-radius:16px;min-width:0;overflow-wrap:anywhere}
+#teamPending{margin-block:14px 20px;padding:14px 18px;border-inline-start:4px solid var(--sc-blue)}
+#teamPending :is(header,article),#teamAccess :is(header,footer){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+#teamPending h3,#teamAccess h2{margin:0}
+#teamPending header button,#teamAccess header button{font:inherit;background:transparent;color:var(--ink);border:0;cursor:pointer;min-height:36px}
+#teamPending header button{text-decoration:underline;font-size:13px}
+#teamPending article{padding-top:12px;margin-top:8px;border-top:1px solid var(--line)}
+#teamPending article div{display:grid;gap:2px;flex:1 1 190px}
+#teamPending article span{font-size:13px}
+#teamPending .invite-state{background:var(--panel-2);padding:7px 10px;border-radius:9px}
+#teamAccess{margin:auto;width:min(570px,94vw);max-height:90dvh;padding:clamp(16px,3vw,26px);box-shadow:0 26px 80px #091f4038;overscroll-behavior:contain}
+#teamAccess::backdrop{background:#0b1e33a0;backdrop-filter:blur(4px)}
+#teamAccess header button{font-size:24px;width:38px}
+#teamAccess header small{font-size:12px;font-weight:650}
+#teamAccess :is(form,label),.sc-activate :is(form:not([hidden]),label){display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+#teamAccess label,.sc-activate label{font-size:14px;font-weight:650;gap:6px}
+#teamAccess :is(p,small),.sc-activate :is(p,small){font-size:14px;line-height:1.55}
+#teamAccess form p{margin:0 0 3px}
+#teamAccess :is(input:not([type=checkbox]),select),.sc-activate input{font:inherit;font-weight:400;min-width:0;max-width:100%;width:100%;min-height:44px;border:1px solid var(--line,#aabed3);background:var(--panel,#fff);border-radius:9px;color:inherit;padding:9px 11px}
+#teamAccess .access-pair,#teamAccess .access-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#teamAccess .access-tabs{padding:4px;background:var(--panel-2);border-radius:12px;margin:16px 0;gap:4px}
+#teamAccess .access-tabs button{min-height:42px;font:inherit;font-size:14px;font-weight:600;border:0;border-radius:9px;cursor:pointer;background:transparent;color:inherit}
+#teamAccess .access-tabs [aria-pressed=true]{background:var(--panel);box-shadow:var(--soft-shadow);color:var(--sc-blue)}
+#teamAccess [role=alert]:not(:empty){padding:12px;font-size:14px;border-left:3px solid var(--red);background:var(--panel-2)}
+#teamAccess .access-check{display:flex;align-items:center}
+#teamAccess .access-check input{width:20px;height:20px}
+#teamAccess footer{justify-content:flex-end;border-top:1px solid var(--line);padding-block:12px;background:var(--panel,#fff);position:sticky;bottom:0}
+#teamAccess[open]{padding-bottom:0;scroll-padding-block:12px 84px;overflow:auto}
+#teamAccess :is(input[readonly],select:disabled){background:var(--panel-2);opacity:1;color:var(--ink)}
+#teamAccess [role=alert]:empty{display:none}
+@media(max-width:390px){#teamAccess footer{gap:6px}#teamAccess footer .btn{min-width:0;padding:8px;font-size:13px}}
+@media(max-height:470px){#teamAccess footer{position:static}}
+#teamAccess :focus-visible,#teamPending :focus-visible,.sc-activate :focus-visible{outline:3px solid #0086d0;outline-offset:2px}
+.sc-activate,.sc-activate *{box-sizing:border-box}
+.sc-activate{background:#eef4fa;display:grid;place-items:center;margin:0;font:16px/1.5 system-ui,sans-serif;min-height:100dvh;padding:16px}
+.sc-activate main{width:min(100%,440px);box-shadow:0 16px 44px #102d4c12;padding:clamp(18px,5vw,34px)}
+.sc-activate img{object-fit:contain}
+.sc-activate h1{margin:8px 0 0;font-size:26px;line-height:1.2}
+.sc-activate button{min-height:46px;font:inherit;font-weight:600;background:#055fb9;border:0;border-radius:9px;color:white;cursor:pointer}
+.sc-activate a{color:#0758aa}
+.sc-activate button:disabled{opacity:.65}
+@media(max-width:540px){#teamAccess .access-pair{grid-template-columns:minmax(0,1fr)}#teamAccess form :is(input,select),.sc-activate input{font-size:16px}#teamAccess footer button{flex:auto;white-space:normal}}
+@media(prefers-reduced-motion:no-preference){#teamAccess[open]{animation:team-enter .16s ease-out}@keyframes team-enter{from{transform:translateY(6px);opacity:.4}}}

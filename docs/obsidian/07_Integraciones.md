@@ -1,5 +1,11 @@
 # Integraciones
 
+## 2026-12-14 - Alta interna por enlace
+
+El servidor llama a [Supabase Auth Admin](https://supabase.com/docs/reference/javascript/auth-admin-createuser) con `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` del entorno de la función. El usuario ingresa con su identificador habitual. Confirmar el alias interno no acredita la titularidad del correo de contacto. El propietario comprueba el destinatario antes de entregar el enlace por un canal privado. Este flujo no usa Resend ni requiere compartir contraseñas.
+
+[Supabase Auth](https://github.com/supabase/auth/blob/master/internal/api/admin.go) puede completar `app_metadata` después de insertar al usuario. El disparador de [[08_Base_de_Datos]] controla la prueba de servidor al cierre de la transacción. Ver [[09_API_y_Webhooks]].
+
 ## 2026-12-14 - Proyectos de Supabase
 
 El destino elegido es [SC-Gestion](https://supabase.com/dashboard/project/qawfzhkljxietwxgnchs) de la organización `zesldbfvrmerqcwruzan`. La conexión efectiva se determina con `SUPABASE_URL` en la aplicación publicada. Hasta el corte, Resend para el ERP actual corresponde al proyecto original. Una clave de base de datos no sirve para enviar correos. Los secretos se cargan de forma privada por proyecto. Ver [[13_Deploy_Infraestructura]].

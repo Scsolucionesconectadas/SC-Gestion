@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://rcvzfzuisnactwepvcup.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Activá tu cuenta · SC Gestión</title>
+  <link rel="icon" href="./assets/img/sc-isotipo-color.webp" type="image/webp">
+  <link rel="stylesheet" href="./assets/css/team-access.css?v=20261214n">
+  <script src="./assets/js/config.js" defer></script>
+  <script src="./assets/js/activate-team.js?v=20261214n" defer></script>
+</head>
+<body class="sc-activate">
+  <main>
+    <img src="./assets/img/sc-isotipo-color.webp" width="86" height="50" alt="SC Gestión">
+    <h1>Activá tu cuenta</h1>
+    <form hidden>
+      <p>Usá el correo que indicó tu empresa y elegí una contraseña personal para ingresar con tu usuario.</p>
+      <label>Correo de invitación<input type="email" required maxlength="254" autocomplete="email"></label>
+      <label>Contraseña nueva<input type="password" required minlength="12" maxlength="72" autocomplete="new-password" aria-describedby="length"></label>
+      <small id="length">Usá al menos 12 caracteres y una clave que no hayas compartido.</small>
+      <label>Repetí la contraseña<input type="password" required minlength="12" maxlength="72" autocomplete="new-password"></label>
+      <button type="submit">Activar cuenta</button>
+    </form>
+    <p role="status" aria-live="polite"></p>
+    <a href="./">Ir al ingreso de SC Gestión</a>
+  </main>
+</body>
+</html>

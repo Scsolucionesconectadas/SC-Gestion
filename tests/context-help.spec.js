@@ -5,6 +5,10 @@ test('aplicaciones, favoritos por empresa y mi día sin accesos pausados',async(
   await page.goto('/?sandbox=wine&view=dashboard');
   await launch.click();
   await expect(modal.locator('[data-launch=budgets]')).toHaveCount(0);
+  await expect(modal.locator('#appHome option[value=dashboard]')).toContainText('Sugerida para tu rol');
+  await modal.locator('#appFind').fill('presupuestos');
+  await expect(modal.locator('#appCount')).toContainText(/pausa|fuera del plan/);
+  await modal.locator('#appFind').clear();
   await modal.locator('[data-favorite=stock]').click();
   await modal.locator('[data-start=pins]').click();
   await modal.locator('[data-launch=stock]').click();
@@ -86,7 +90,7 @@ test('ayuda de la empresa activa, separada por permisos, usuario y rubro',async(
   await expect(page.locator('#moduleGuide')).toContainText('Bodega, cepa y añada');
   await page.evaluate(()=>{
     const app=window.SC_APP,org=app.activeOrganization.id,user=app.currentUser.id;
-    app.data.tasks=[{organization_id:org,assigned_to:user,status:'pendiente'},
+    app.data.tasks=[{id:'task-pilot',title:'Prioridad del día',organization_id:org,assigned_to:user,status:'pendiente'},
       {organization_id:'other',assigned_to:user,status:'pendiente'},
       {organization_id:org,assigned_to:'other',status:'pendiente'},
       {organization_id:org,assigned_to:user,status:'completada'}];
@@ -105,12 +109,33 @@ test('ayuda de la empresa activa, separada por permisos, usuario y rubro',async(
   }
   await page.locator('#helpAnswer button').click();
   await expect(page.locator('#tasksView')).toBeVisible();
+  await expect(page.locator('#helpResults article')).toHaveCount(1);
+  await expect(page.locator('#helpResults article')).toContainText('Prioridad del día');
+  await expect(page.locator('#helpResults [data-task-open]')).toHaveAttribute('data-task-open','task-pilot');
+  expect(new URL(page.url()).searchParams.get('consulta')).toBe('tasks');
+  await page.locator('#helpResults [data-task-open]').click();
+  await expect(page.locator('#actionModal')).toContainText('Prioridad del día');
+  await page.keyboard.press('Escape');
   await page.evaluate(()=>{
     window.SC_APP.data.industry.paused_modules.push('tasks');
     window.SC_APP.setView('dashboard');
   });
   await page.locator('#helpOpen').click();
   await expect(page.locator('[data-question=tasks]')).toHaveCount(0);
+  await expect(page.locator('#helpResults')).toBeEmpty();
   await expect(page.locator('#helpAnswer')).toBeEmpty();
   expect(errors).toEqual([]);
+});
+
+test('un enlace al inventario se recalcula en la empresa y se puede cerrar',async({page})=>{
+  await page.goto('/?sandbox=wine&view=operations&consulta=stock');
+  await expect(page.locator('#helpResults')).toContainText('mínimo de stock');
+  await page.reload();
+  await expect(page.locator('#helpResults')).toBeVisible();
+  await page.locator('#guideToggle').click();
+  await expect(page.locator('#moduleGuide .guide-access')).toContainText(/Guía 8\.2\.2 · .* · Configuración \d+/);
+  await page.getByRole('button',{name:'Cerrar resultados'}).click();
+  await expect(page.locator('#helpResults')).toBeHidden();
+  expect(new URL(page.url()).searchParams.has('consulta')).toBe(false);
+  await expect(page.locator('.ops-nav [data-module=stock]')).toHaveAttribute('aria-pressed','true');
 });

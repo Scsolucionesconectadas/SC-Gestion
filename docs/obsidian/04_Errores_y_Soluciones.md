@@ -1,5 +1,23 @@
 # Errores y Soluciones
 
+## 2026-12-14 - Agregar usuario no permitía crear cuentas
+
+**Síntoma**
+
+Al escribir un usuario previsto aparecía un error genérico. Desactivar el acceso en el alta tampoco se respetaba.
+
+**Causa**
+
+El formulario solo vinculaba perfiles existentes y forzaba `new_active`. Una ficha laboral con usuario previsto no crea un perfil de autenticación.
+
+**Solución aplicada**
+
+`assets/js/team-access.js` distingue la vinculación de la invitación y conserva el estado del acceso. Empleados y Equipo validan el mismo formato de usuario. El alta efectiva se hace al aceptar el enlace.
+
+**Prevención**
+
+Probar la invitación, el enlace revocado, el cambio de ficha, la falta de permisos y la vinculación inactiva con las pruebas de [[06_Comandos_Runbook]].
+
 ## 2026-12-14 - Tienda vacía y acciones fuera del módulo
 
 **Síntoma**

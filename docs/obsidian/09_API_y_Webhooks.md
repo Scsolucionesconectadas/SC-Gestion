@@ -1,5 +1,12 @@
 # API y Webhooks
 
+## 2026-12-14 - Invitaciones internas
+
+- `team_invitation(org, op, details)` exige propietario activo con `team.manage`. `list` devuelve fichas pendientes permitidas e invitaciones sin correo ni enlace. `create` recibe `employee` opcional, `username`, `name`, `email` y `role`. Devuelve el enlace como identificador de un uso y la fecha de vencimiento. Máximo 40 por hora y empresa. `revoke` recibe el `id` de invitación. El alta excluye propietarios, administradores y operadores.
+- `POST /functions/v1/activate-team` recibe JSON con `token`, `email` y `password` desde la página de activación. Autorización previa al ingreso mediante invitación de 24 horas y correo coincidente. Sin JWT de sesión. Solo el servicio invoca `resolve_staff_invite`. Límite de 4 KiB, 12 solicitudes por IP y minuto por instancia, origen web exacto, sin caché. Contraseña de al menos 12 caracteres y hasta 72 bytes.
+- 201 confirma alta. 400/409 exigen revisar los datos o el enlace. 403/405/413/415 rechazan origen, método, tamaño o contenido. 429/503 permiten reintentar más tarde. Ante fallo de red confirmar el estado en Equipo antes de reemitir. Sin reintentos automáticos, registro de credenciales ni correos salientes.
+- `upsert_organization_member` sigue destinado a cuentas existentes. Se respeta `new_active`.
+
 ## 2026-12-14 - Límites de gestión por cuenta
 
 `sc_accounts()` devuelve `paused_modules` y `excluded_modules` por empresa al operador. `sc_set_module_limits(target uuid, excluded text[], expected_revision integer)` cambia exclusiones en una empresa externa. Solo puede retirar opciones previamente pausadas. Una revisión desactualizada o una opción activa exige recargar y revisar. La empresa puede actualizar `paused_modules` y los parámetros de `industry_profiles` con su revisión vigente. No hay cobro, reactivación automática ni nuevo endpoint de consultas libres.

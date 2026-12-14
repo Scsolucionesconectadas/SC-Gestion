@@ -1,5 +1,11 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Equipo e inicio 8.2.2
+
+- Se separaron alta por invitación y vinculación de cuentas. Se añadió la vista de pendientes, activación mediante enlace revocable y validación conjunta con la ficha de empleado. No se enviaron correos ni se crearon usuarios reales.
+- Aplicaciones sugiere un inicio por rol. Ayuda y Mi día abren los registros del indicador. Se actualizaron `index.html`, `activar.html`, módulos de Equipo y Ayuda, estilos, pruebas, verificación de copia, función `activate-team` y migración de [[08_Base_de_Datos]].
+- Validación local con 53 migraciones sin cron, 20 archivos SQL, 22 casos de navegador y servicio, cuatro pruebas del manifiesto y revisión a partir de 320 px. Queda el ciclo con una identidad autorizada de prueba y sesiones reales en dos dispositivos. Ver [[05_Pendientes]].
+
 ## 2026-12-14 - Preferencias de inicio y validación de Personas
 
 - Verificada la publicación de `e0fbf29` y la carga inicial de tres fichas en la empresa de origen. Dos perfiles propietarios, un solo operador y una ficha bajo dirección compartida cuyo acceso sigue pendiente. Sin alta de usuario ni envío de invitación.

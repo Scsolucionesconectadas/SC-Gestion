@@ -40,6 +40,17 @@ async function mockSession(page,state='active'){
         },
         rpc:async(name,payload)=>{
           if(state!=='active')return {data:[]};
+          if(name==='team_invitation'){
+            const employee={id:'pilot',name:'Flor Piloto',username:'fpiloto',role:'commercial'};
+            if(payload.op==='list')return {data:{employees:[employee],invites:window.invitations||[]}};
+            if(payload.op==='revoke'){window.invitations=[];return {data:{revoked:true}}}
+            if(payload.op==='create'){
+              const expires=new Date(Date.now()+86400000).toISOString();
+              window.received=payload;
+              window.invitations=[{...employee,id:'link',employee:'pilot',expires}];
+              return {data:{token:'a'.repeat(64),expires}};
+            }
+          }
           if(name==='sc_accounts')return {data:[
             {...organizations,internal:true,modules:[],users:1,plan:'pilot'},
             {id:'client',name:'Tienda Sur',status:'active',paused_modules:['projects'],excluded_modules:[],users:2,seats:2,modules:['stock'],plan:'retail',revision:1,subscription_revision:2}
@@ -72,6 +83,42 @@ test('una preferencia remota abre Empleados sin habilitar SC Admin y respeta Ini
   await page.click('.nav [data-view=dashboard]');
   await page.reload();
   await expect(page.locator('#dashboardView')).toBeVisible();
+});
+
+test('Equipo prepara, descarta y vincula sin enviar credenciales',async({page})=>{
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await mockSession(page);
+  await page.goto('/?view=team');
+  const pending=page.locator('#teamPending'),dlg=page.locator('#teamAccess');
+  await expect(pending).toContainText('Flor Piloto');
+  await pending.locator('[data-prepare]').click();
+  await expect(dlg.locator('[name=username]')).toHaveValue('fpiloto');
+  await expect(dlg.locator('[name=role]')).toBeDisabled();
+  await expect(dlg.locator('[name=role]')).toHaveValue('commercial');
+  await expect(dlg.locator('[type=password]')).toHaveCount(0);
+  await expect(dlg.locator('[name=email]')).toBeFocused();
+  for(const width of [320,390,820,1366]){
+    await page.setViewportSize({width,height:740});
+    expect(await dlg.evaluate(el=>Math.max(el.scrollWidth-el.clientWidth,document.documentElement.scrollWidth-innerWidth))).toBeLessThanOrEqual(1);
+  }
+  await dlg.locator('[name=email]').fill('empleado@example.org');
+  await dlg.locator('[type=submit]').click();
+  await expect(dlg.locator('[readonly]')).toHaveValue(/activar[.]html#[a-f0-9]{64}$/);
+  expect(await page.evaluate(()=>window.received)).toMatchObject({org:'company1',op:'create',details:{employee:'pilot',role:'commercial',username:'fpiloto'}});
+  await page.keyboard.press('Escape');
+  await expect(dlg.locator('input')).toHaveCount(0);
+  page.once('dialog',d=>d.accept());
+  await pending.locator('[data-revoke]').click();
+  await expect(pending.locator('[data-prepare]')).toBeVisible();
+  await page.click('#addMemberBtn');
+  await dlg.locator('[data-mode=link]').click();
+  await dlg.locator('[name=username]').fill('existe');
+  await dlg.locator('[name=active]').uncheck();
+  await dlg.locator('[type=submit]').click();
+  await expect(dlg).not.toBeVisible();
+  expect(await page.evaluate(()=>window.writes.at(-1))).toMatchObject({name:'upsert_organization_member',payload:{new_active:false}});
+  expect(errors).toEqual([]);
 });
 
 test('al recargar conserva el módulo y la pestaña sin mostrar el ingreso ni Inicio',async({page})=>{

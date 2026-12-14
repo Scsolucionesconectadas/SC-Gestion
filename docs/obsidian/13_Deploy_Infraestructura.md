@@ -1,5 +1,11 @@
 # Deploy e Infraestructura
 
+## 2026-12-14 - Orden de publicación de Equipo
+
+Aplicar `20261214184000_team_invitations.sql` antes de la función `activate-team` y publicar finalmente el sitio con `activar.html`. Comprobar que el origen de CORS, la política de conexión de la página y el proyecto del ERP coinciden. La función se ejecuta antes del login y autentica por invitación. No cambiar la verificación de las otras funciones.
+
+Probar sin efectos mediante el ingreso anónimo, una solicitud vacía y la empresa de prueba. Para revertir, retirar primero el alta del sitio y deshabilitar la función, revisar las invitaciones abiertas y preservar las cuentas ya aceptadas. No eliminar fichas ni el historial.
+
 ## 2026-12-14 - Preferencias personales
 
 Aplicar `navigation_preferences` antes de publicar `20261214m`. Revisar un mínimo de 53 migraciones, 72 tablas, 175 políticas y 68 disparadores. Para comprobar la entrega, revisar el resultado de Pages para el SHA publicado y probar el acceso protegido, la selección del inicio y la separación entre empresas de prueba. La versión `20261214l` puede seguir funcionando con esta tabla si hace falta revertir solo la interfaz.

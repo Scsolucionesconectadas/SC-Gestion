@@ -1,5 +1,11 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Equipo, Aplicaciones y Ayuda
+
+- Equipo separa Crear cuenta de Vincular usuario. Las altas pendientes muestran empleado, usuario, rol, estado textual y acción. Completar alta enfoca el correo y protege los datos que vienen de Empleados. El enlace se ve una vez, se puede copiar o revocar y vence a las 24 horas.
+- Diálogo nativo, controles de teclado, avisos en el formulario, botones visibles al desplazarse y dos columnas que se apilan en pantallas pequeñas. Transición CSS de entrada solo cuando se admite movimiento. Activación independiente con validación de repetición y mensajes de estado.
+- Aplicaciones sugiere un inicio habilitado por rol sin cambiar la elección personal. La búsqueda ofrece explicaciones de permisos, pausa y plan. La guía identifica empresa, versión y revisión del rubro. Mi día y Ayuda abren resultados en el módulo con seis filas iniciales, expansión y retorno al filtro anterior. Ver [[19_Navegacion_y_modulos]].
+
 ## 2026-12-14 - Pantalla inicial por empresa
 
 Al pie de Aplicaciones, **Al entrar a esta empresa** permite elegir una sección habilitada o recuperar la opción predeterminada. El enlace directo prevalece sobre esa elección. El selector y los favoritos vuelven a consultar los destinos habilitados al mostrarse. Las empresas de prueba conservan la selección en el navegador.
