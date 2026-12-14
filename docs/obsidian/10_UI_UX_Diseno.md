@@ -1,5 +1,9 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Costos y margen en Proyectos
+
+En la ficha del proyecto el propietario autorizado despliega Costos y margen. Se consulta bajo demanda y se muestra el presupuesto, el costo de partes aprobados, gastos vigentes aunque estén pendientes de pago y el margen estimado. Se indica qué partes necesitan tarifa. El margen queda pendiente ante importes en otra moneda, horas aprobadas sin valorar o falta de presupuesto. El alta confirma la vigencia y advierte que alcanza a toda la empresa. En la demo se usan valores ficticios locales.
+
 ## 2026-12-14 - Jornadas y ausencias
 
 Configuración → Empleados permite mantener departamentos y jornadas. El formulario valida el intervalo y ofrece días seleccionables por teclado. El directorio conserva el área libre y propone los departamentos del catálogo. El legajo muestra cambios de asignación. El calendario filtra por mes y área, incluye las ausencias pendientes y aprobadas que se solapan con el período, y abre el legajo desde cada resultado. Los días con registros tienen subrayado y nombre accesible. En móvil los horarios se apilan. Se verificó el ancho de los diálogos a 320, 375, 820 y 1280 px.

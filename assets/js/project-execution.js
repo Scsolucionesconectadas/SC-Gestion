@@ -1,3 +1,5 @@
+import {mountCosts,priceDemo} from './project-costs.js';
+
 const formatHours = value => new Intl.NumberFormat('es-AR', {maximumFractionDigits: 2}).format(value) + ' h';
 const sameProject = (row, project) => row.project_id === project.id && row.organization_id === project.organization_id;
 const sumHours = (rows, field) => rows.reduce((sum, row) => sum + Math.round(Number(row[field]) * 100), 0) / 100;
@@ -123,7 +125,8 @@ export function mountExecution(root, app, project, ownerOptions, today) {
       (entries.length ? '<details class="execution-history" '+(keepHistory?'open':'')+'><summary>Partes de horas ('+entries.length+')</summary><ul>'+entries.map(e=>'<li><b>'+formatHours(e.hours)+'</b> · '+esc(fmtDate(e.work_date+'T12:00:00'))+' · '+esc(person(e.user_id))+
         '<small>'+esc(stageNames.get(e.milestone_id) || '')+' · '+esc(e.task_id ? taskNames.get(e.task_id) || 'Tarea vinculada' : 'Trabajo general')+'</small>'+
         (e.note ? '<span>'+esc(e.note)+'</span>' : '')+reviewMarkup(e)+'</li>').join('')+'</ul></details>' : '<p>Sin partes de horas registrados.</p>')+
-      '<p role="status" tabindex="-1" class="execution-status">'+esc(message)+'</p>';
+      '<p role="status" tabindex="-1" class="execution-status">'+esc(message)+'</p><div data-project-costs></div>';
+    mountCosts(root.querySelector('[data-project-costs]'),app,project,entries,today);
     if (message) root.querySelector('[role=status]').focus();
   }
   async function refresh(message = '') {
@@ -161,10 +164,17 @@ export function mountExecution(root, app, project, ownerOptions, today) {
     busy=true;control.disabled=true;keepHistory=true;
     try{
       if(app.mode==='demo'){
+        const previous={...entry},costs=app.data.project_time_costs??=[],length=costs.length;
         if(correcting)Object.assign(entry,{hours:payload.corrected_hours,note:payload.corrected_note,work_date:payload.corrected_date});
         entry.review_state=next;
         entry.review_history=[...history,event];
-        app.saveDemo();
+        try{
+          if(next==='approved')priceDemo(app.data,org);
+          app.saveDemo();
+        }catch(error){
+          Object.assign(entry,previous,{review_state:previous.review_state,review_history:previous.review_history});
+          costs.length=length;throw error;
+        }
       }else{
         const {error}=await app.supabase.rpc('review_project_time',payload);
         if(error)throw error;

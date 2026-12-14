@@ -106,6 +106,11 @@ body.sidebar-open{overflow:hidden}
 .project-file .execution-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}
 .execution-totals div{padding:9px;background:var(--panel-2);border-radius:8px}
 .execution-totals dd{font-variant-numeric:tabular-nums}
+.project-file .project-cost-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,146px),1fr));gap:8px}
+.project-cost-grid div{background:var(--panel-2);padding:10px;border:1px solid var(--line);border-radius:10px;font-variant-numeric:tabular-nums}
+.project-cost-grid div:last-child{border-inline-start:3px solid var(--sc-blue)}
+.project-file [data-cost-panel]{display:grid;gap:8px;min-width:0}
+.project-file [data-rate] label,.project-file [data-rate] select{min-width:0;max-width:100%}
 .execution-overrun{font-weight:650}
 .execution-editor,.execution-history{margin-block:8px}
 .execution-editor summary,.execution-history summary{cursor:pointer;color:var(--sc-blue);font-weight:650;padding:6px 0}

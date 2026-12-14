@@ -16,7 +16,7 @@
 
 - [ ] Completar la configuración del correo de [[16_Plan_Operativo_SC]] y ejecutar una recuperación real autorizada con una cuenta de prueba.
 - [ ] Validar en staging la conversión con una sesión real, el respaldo y un proyecto histórico. La implementación local de hitos y horas pasó la regresión en Edge y PostgreSQL.
-- [ ] Confirmar con SC la aprobación de horas propias por propietarios. Implementar tarifas históricas por persona y moneda aplicadas a partes aprobados, margen, abonos y mesa de ayuda.
+- [ ] Confirmar con SC la aprobación de horas propias por propietarios. Validar con SC las tarifas, el cálculo del margen y el tratamiento de correcciones. Incorporar costo planificado, comparación con lo facturado, abonos y mesa de ayuda.
 
 - [ ] Confirmar que `areyes` reemplazó su contraseña temporal por una clave fuerte y única.
 - [ ] Probar RLS con dos empresas y al menos un usuario por empresa.

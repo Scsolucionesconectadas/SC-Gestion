@@ -1,5 +1,11 @@
 # Base de Datos
 
+## 2026-12-14 - Tarifas y costos de proyectos
+
+`20261214053500_project_costs.sql` crea `project_hour_rates` con vigencia única por empresa, persona y moneda y `project_time_costs` con una valoración por parte. El propietario necesita lectura de proyectos y facturación, y para agregar tarifas requiere edición de facturación. Una tarifa corresponde a un integrante activo. Las tablas tienen RLS. La aplicación no puede modificar las valoraciones ni editar o borrar tarifas.
+
+Al aprobar un parte o añadir una tarifa, `private.price_approved_time` toma la última vigencia aplicable en la fecha de trabajo y moneda del proyecto. El importe se redondea a centavos por parte. Un bloqueo transaccional por empresa y persona coordina ambas operaciones. Se conservan los importes cerrados incluso si se añade una vigencia retroactiva. `tests/sql/project-costs.sql` verifica fechas, redondeo, permisos, moneda e inmutabilidad.
+
 ## 2026-12-14 - Planificación de personal
 
 `20261214052000_staff_planning.sql` amplía `staff_catalog` y las relaciones por empresa. Los horarios admiten días ISO 1 a 7 y un solo tramo local dentro del día. Los empleados pueden mantener el área escrita o vincular un departamento. Se conserva el texto original en fichas históricas. Los catálogos archivados no permiten nuevas asignaciones.
