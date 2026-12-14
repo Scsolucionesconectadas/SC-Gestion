@@ -90,6 +90,8 @@ test('descuenta cobros parciales del saldo y cierra el comprobante al cobrar el 
     await expect(page.locator('#actionModal')).toBeHidden();
     await expect(pending.locator('strong')).toHaveText(remaining ? /160\.000,00/ : /^\$\s*0,00$/);
     await expect(paid).toContainText(remaining ? '160.000' : '320.000');
+    await expect(page.locator('[data-projection] h4')).toContainText(remaining?'160.000,00':'0,00');
+    if(!remaining)await expect(page.locator('[data-projection]')).not.toContainText('160.000');
   }
   await expect(row).toContainText('Pagado');
   await expect(row.getByRole('button', { name: 'Registrar pago' })).toHaveCount(0);

@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./assets/css/operations.css">
   <link rel="stylesheet" href="./assets/css/platform.css">
   <link rel="stylesheet" href="./assets/css/employees.css">
+  <link rel="stylesheet" href="./assets/css/treasury.css">
   <script src="https://unpkg.com/lucide@1.48.0/dist/umd/lucide.js" defer></script>
   <script src="./assets/js/config.js"></script>
 </head>
@@ -346,6 +347,8 @@
           <button type="button" class="btn btn-primary" id="newInvoiceBtn"><i data-lucide="plus"></i>Nuevo comprobante</button>
         </div>
         <div class="kpi-grid" id="billingKpis"></div>
+        <section id="treasury" class="panel cash" aria-label="Tesorería"></section>
+        <dialog class="staff staff-editor" id="expenseEditor" aria-labelledby="expenseTitle"></dialog>
         <div class="panel table-panel">
           <div class="table-scroll"><table><thead><tr><th>Número</th><th>Cliente</th><th>Tipo</th><th>Importe</th><th>Estado</th><th>Vencimiento</th><th></th></tr></thead><tbody id="invoiceRows"></tbody></table></div>
           <div class="mobile-list" id="mobileInvoices"></div>
@@ -474,8 +477,8 @@
 
   <div class="toast" id="toast" hidden></div>
 
-  <script type="module" src="./assets/js/app.js?v=20261214"></script>
-  <script type="module" src="./assets/js/workspace.js?v=20261214"></script>
+  <script type="module" src="./assets/js/app.js?v=20261214b"></script>
+  <script type="module" src="./assets/js/workspace.js?v=20261214b"></script>
   <script type="module" src="./assets/js/quotes.js"></script>
   <script type="module" src="./assets/js/conversion.js"></script>
   <script type="module" src="./assets/js/customer360.js"></script>

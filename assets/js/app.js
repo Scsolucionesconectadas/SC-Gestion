@@ -9,6 +9,7 @@ import { backupOperations } from './operation-data.js';
 import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes } from './platform.js';
 import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js';
 import { staffRows } from './people.js';
+import { renderTreasury } from './treasury.js';
 
 const cfg = window.SC_CONFIG || {};
 const initialAuthHash = new URLSearchParams(location.hash.replace(/^#/,''));
@@ -304,6 +305,9 @@ function endBoot(){
 }
 function showAuth(){
   endBoot();
+  $('expenseEditor').close();
+  $('expenseEditor').replaceChildren();
+  $('treasury').replaceChildren();
   clearTimeout(reloadTimer);
   clearEmployees();
   platformAccounts=[];
@@ -626,14 +630,17 @@ async function loadRemoteData(){
     hasPermission('communications.send')?supabase.from('email_messages').select('*').eq('organization_id',organizationId).order('created_at',{ascending:false}).limit(250):Promise.resolve({data:[],error:null}),
     hasPermission('communications.send')?supabase.from('email_templates').select('*').eq('organization_id',organizationId).eq('active',true).order('name'):Promise.resolve({data:[],error:null}),
     canViewFinance()?supabase.from('generated_documents').select('*').eq('organization_id',organizationId).order('created_at',{ascending:false}):Promise.resolve({data:[],error:null}),
-    hasPermission('agents.run')?supabase.from('agent_definitions').select('*').eq('organization_id',organizationId).order('name'):Promise.resolve({data:[],error:null})
+    hasPermission('agents.run')?supabase.from('agent_definitions').select('*').eq('organization_id',organizationId).order('name'):Promise.resolve({data:[],error:null}),
+    canViewFinance()?loadBillingRows('operating_expenses',organizationId):Promise.resolve({data:[],error:null})
   ]);
   const names=['permissionCatalog','profiles','pipelineStages','prospects','prospectStageHistory','pipelineSavedViews','interactions','tasks','meetings','proposals','proposalSections','proposalItems','proposalVersions','clients','projects','documents','invoices','invoiceItems','payments','taskComments','taskWatchers','notifications','emailMessages','emailTemplates','generatedDocuments','agentDefinitions'];
+  names.push('expenses');
   let failed=Boolean(membersQuery.error||permissionDefaultsQuery.error);
   if(viewer!==currentUser?.id||organizationId!==activeOrganizationId()||mode!=='supabase')return;
   data.industry=membersQuery.data?.some(member=>member.user_id===viewer && member.active)
     ? profileQuery.data : null;
   failed=failed||Boolean(profileQuery.error);
+  data.cashUnavailable=['invoices','payments','expenses'].some(name=>queries[names.indexOf(name)].error);
   queries.forEach((q,i)=>{
     if(q.error){data[names[i]]=[];console.error(names[i],q.error);failed=true;return}
     data[names[i]]=q.data||[];
@@ -1188,8 +1195,13 @@ function invoiceActions(invoice){
 }
 
 function renderBilling(){
-  if(!canViewFinance())return;
+  if(!canViewFinance()){
+    for(const id of ['treasury','billingKpis','invoiceRows','mobileInvoices'])$(id).replaceChildren();
+    $('expenseEditor').close();
+    return;
+  }
   const rows=invoiceBalances(data.invoices, data.payments).sort((a,b)=>(b.created_at||'').localeCompare(a.created_at||''));
+  renderTreasury(window.SC_APP,canManageFinance(),rows);
   const issued=rows.filter(invoice=>invoice.collectible || invoice.status === 'paid');
   const paid=data.payments;
   const metrics=[
@@ -1995,6 +2007,10 @@ async function exportBackup(){
     catch{notify('No se pudo completar el respaldo de empleados. Volvé a intentarlo.');return}
   }
   if(org!==activeOrganizationId() || viewer!==currentUser?.id)return;
+  if(canViewFinance()){
+    if(data.cashUnavailable)return notify('Actualizá Tesorería antes de exportar el respaldo.');
+    clean.expenses=data.expenses||[];
+  }
   const blob=new Blob([JSON.stringify(clean,null,2)],{type:'application/json'}),a=document.createElement('a');
   a.href=URL.createObjectURL(blob);a.download='sc-gestion-'+(activeOrganization?.slug||'empresa')+'-'+isoDate()+'.json';a.click();URL.revokeObjectURL(a.href);
 }

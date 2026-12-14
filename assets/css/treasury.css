@@ -1,0 +1,35 @@
+.cash{padding:clamp(14px,2vw,24px);margin:18px 0;font-size:14px;line-height:1.55;min-width:0;overflow-wrap:anywhere}
+.cash:empty{display:none}
+.cash :is(h2,h3,p){margin:0}
+.cash h2{font-size:20px}
+.cash h3{font-size:16px}
+.cash small,.cash-head p{font-size:13px;color:color-mix(in srgb,var(--muted),var(--ink) 45%)}
+.cash-head,.cash-filters,.cash-list article,.cash-tabs{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.cash-filters{margin-block:16px}
+.cash-filters label{min-width:0;flex:1 1 180px;display:grid;gap:5px;font-weight:600}
+.cash-filters label:last-child{flex-grow:2}
+.cash :is(input,select){min-width:0;max-width:100%;width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:var(--panel);color:var(--ink);min-height:42px;font:inherit;font-weight:400}
+.cash-head input{width:min(245px,100%)}
+.cash .sc-metrics{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.cash .sc-metrics b{font-size:clamp(18px,1.6vw,24px)}
+.cash-plan{margin-block:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2);padding:12px 16px}
+.cash-plan summary{cursor:pointer;font-weight:700;padding-block:3px}
+.cash-plan p{margin-top:10px}
+.cash-plan article{display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr));padding:10px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.cash-plan article span{display:grid}
+@media(max-width:800px){.cash-plan article{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:460px){.cash-plan article{grid-template-columns:minmax(0,1fr)}.cash-plan article span{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}}
+.cash-list article{border-top:1px solid var(--line);padding:14px 0}
+.cash-list article>div:first-child{flex:2 1 220px}
+.cash-list article>div:nth-child(2){flex:1 1 154px}
+.cash-list article>div{min-width:0}
+.cash-list h4{margin:12px 0 0;background:var(--panel-2);padding:10px 14px;border-radius:9px}
+.cash-tabs{justify-content:flex-start;gap:6px;margin-block:12px}
+.cash-tabs button,.cash-tabs select{border:1px solid var(--line);background:var(--panel-2);border-radius:9px;color:var(--ink);font:inherit;font-weight:600;padding:8px 12px;cursor:pointer;min-height:40px}
+.cash-tabs button[aria-pressed=true]{background:var(--sc-blue);color:white}
+.cash-tabs select{width:auto;margin-inline-start:auto}
+.cash :focus-visible{outline:3px solid var(--sc-cyan);outline-offset:2px}
+#expenseEditor .staff-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#expenseEditor .staff-form>*{grid-column:1/-1}
+#expenseEditor .staff-form label:has([name=amount],[name=project_id],[name=paid_on],[name=due_on]){grid-column:auto}
+@media(max-width:590px){.cash :is(input,select){font-size:16px}.cash-tabs select{width:100%}#expenseEditor .staff-form{grid-template-columns:minmax(0,1fr)}}
