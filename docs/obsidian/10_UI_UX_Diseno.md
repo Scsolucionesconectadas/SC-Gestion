@@ -1,5 +1,9 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Administración central
+
+En `platform.js`, la búsqueda admite tildes y se combina con plan y estado. Cupo completo y revisión pendiente tienen avisos de texto. Los filtros se adaptan al ancho y el contador anuncia resultados. Cada cuenta carga su historial solo al desplegarlo. Los formularios mantienen su empresa original al filtrar.
+
 ## 2026-12-14 - Mesa de ayuda
 
 La vista permite buscar por asunto o cliente, filtrar los tickets y controlar primera respuesta, vencimiento y resolución. La conversación es interna. Pedir información pone el caso en espera y una respuesta del cliente lo devuelve a En curso. Resolver habilita la reapertura. Desde Proyectos → Registrar horas se vincula un ticket del proyecto. Cliente 360° muestra tickets abiertos, horas utilizadas dentro de la bolsa, saldo y excedente. Una nota interna no cuenta como respuesta. El filtro conserva la bandeja elegida y el formulario usa una columna en móvil.

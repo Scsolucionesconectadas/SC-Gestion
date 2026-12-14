@@ -31,3 +31,13 @@ body.session-loading :is(#authShell,#appShell),#authShell[hidden],#appShell[hidd
 .sc-subscription form label{display:grid;gap:6px;flex:1 1 168px;font-weight:600}
 .sc-subscription input,.sc-subscription select{box-sizing:border-box;max-width:100%;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;font:inherit;min-width:0;width:100%;padding:10px;min-height:42px}
 .sc-platform :focus-visible{outline:3px solid var(--sc-cyan);outline-offset:2px}
+.sc-account[hidden]{display:none}
+.sc-platform [data-account-filters]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));align-items:end;gap:12px}
+.sc-platform [data-account-filters] label{display:grid;gap:6px;font-size:14px;font-weight:600;min-width:0}
+.sc-platform [data-account-filters] :is(input,select){min-width:0;width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;min-height:42px;font:inherit;background:var(--panel-2);color:var(--ink)}
+.sc-platform [data-count]{color:var(--muted)}
+.sc-flag{display:inline-block;padding:5px 9px;margin:4px;border-radius:7px;background:#fff0cf;color:#804006;font-size:13px}
+.sc-account [data-history]{flex-basis:100%;font-size:14px;line-height:1.6}
+.sc-account [data-history] summary{cursor:pointer;padding:7px 0;font-weight:600}
+.sc-account [data-history] ol{margin:0;padding-inline-start:20px}
+.sc-account [data-history] li{padding:6px 0}

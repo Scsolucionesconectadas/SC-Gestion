@@ -1,5 +1,9 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Operador habilitado y control de empresas
+
+Con autorización del propietario se registró y verificó el primer operador en la base activa. Se ampliaron `platform.js`, `platform.css` y las pruebas de SC Admin. La migración `sc_account_history` incorpora la lectura acotada del historial. Se corrigió la limpieza de filtros tras el reinicio del formulario. Pasaron la prueba de control en PostgreSQL aislado y las 11 pruebas de sesión, administración y personal en Edge. Ver [[13_Deploy_Infraestructura]].
+
 ## 2026-12-14 - Servidor de pruebas de navegador
 
 `scripts/serve-tests.py` reutiliza conexiones locales. Tras un error de red en la prueba de Empleados pasaron dos repeticiones individuales. Se comprobó el transporte de HTML y módulos por una conexión y la restricción de directorios. El cambio se limita a las pruebas. Ver [[04_Errores_y_Soluciones]].

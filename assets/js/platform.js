@@ -107,6 +107,52 @@ function subscription(row,index,esc,today){
   </details>`;
 }
 
+const normalizeName=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const atCapacity=row=>row.status==='active'&&row.seats!=null&&row.users>=row.seats;
+function bindAccounts(app,root,accounts,today){
+  const filters=root.querySelector('[data-account-filters]'), fields=filters.elements;
+  const items=[...root.querySelectorAll('.sc-account')];
+  function filter(){
+    const needle=normalizeName(fields.search.value),state=fields.state.value;
+    let shown=0;
+    items.forEach((item,i)=>{
+      const row=accounts[i];
+      const matches=state==='due'?row.review_on&&row.review_on<=today:
+        state==='full'?atCapacity(row):!state||state===row.status;
+      item.hidden=!(matches&&(!fields.plan.value||fields.plan.value===row.plan)&&normalizeName(row.name).includes(needle));
+      if(!item.hidden)shown++;
+    });
+    root.querySelector('[data-count]').textContent=shown?`Mostrando ${shown} de ${items.length} cuentas`:'Sin coincidencias. Probá con otro filtro.';
+  }
+  filters.oninput=filter;
+  filters.onsubmit=event=>event.preventDefault();
+  filters.onreset=()=>setTimeout(filter,0);
+  filter();
+  items.forEach((item,i)=>{
+    const history=item.querySelector('[data-history]'),list=history.querySelector('ol');
+    history.ontoggle=async()=>{
+      if(!history.open||history.dataset.busy||!app.canOperatePlatform())return;
+      history.dataset.busy='1';
+      list.textContent='Consultando movimientos…';
+      try{
+        const {data,error}=await app.supabase.rpc('sc_account_history',{target:accounts[i].id});
+        if(error||!Array.isArray(data))throw Error();
+        if(!item.isConnected||!app.canOperatePlatform())return;
+        list.textContent=data.length?'':'Todavía no hay cambios registrados.';
+        for(const event of data){
+          const line=document.createElement('li');
+          const change=event.action==='plan'?`Plan · ${plans[event.before]?.[0]} → ${plans[event.after]?.[0]}`:
+            event.action==='created'?'Alta de empresa':
+            `${event.status==='active'?'Activa':'Suspendida'} · ${event.seats?event.seats+' lugares':'Sin cupo'} · ${event.review?'Revisión '+event.review.split('-').reverse().join('/'):'Sin revisión'}`;
+          line.textContent=`${change} · ${event.actor||'SC'} · ${new Date(event.at).toLocaleString('es-AR')}`;
+          list.append(line);
+        }
+      }catch{list.textContent='No se pudo consultar el historial. Cerralo y volvé a abrirlo.'}
+      finally{delete history.dataset.busy}
+    };
+  });
+}
+
 export function renderPlatform(app,accounts,refresh){
   const root=$('platformView'),esc=app.format.esc;
   const home=accounts.find(row=>row.internal);
@@ -118,23 +164,34 @@ export function renderPlatform(app,accounts,refresh){
       <div class="industry-line"><h2>${esc(home.name)}</h2>
       <button type="button" class="btn btn-primary" data-own>Gestionar mi empresa</button></div>
       <p>Desde SC administrás las altas, los planes y los accesos de cada empresa.</p>
-      <div class="sc-metrics">${[['Empresas activas',clients.filter(c=>c.status==='active').length],['Suspendidas',clients.filter(c=>c.status==='suspended').length],['Para revisar',clients.filter(c=>c.review_on&&c.review_on<=today).length]].map(([label,total])=>`<div><b>${total}</b>${label}</div>`).join('')}</div>
+      <div class="sc-metrics">${[['Empresas activas',clients.filter(c=>c.status==='active').length],['Suspendidas',clients.filter(c=>c.status==='suspended').length],['Para revisar',clients.filter(c=>c.review_on&&c.review_on<=today).length],['Cupo completo',clients.filter(atCapacity).length]].map(([label,total])=>`<div><b>${total}</b>${label}</div>`).join('')}</div>
       <div class="sc-actions"><button type="button" class="btn btn-secondary" data-new-company>Nueva empresa</button>
       <button type="button" class="btn btn-secondary" data-reload>Actualizar</button></div>
     </section>
     <section><h2>Empresas y planes</h2><p>${accounts.length===1?'1 cuenta':accounts.length+' cuentas'} · Los planes del piloto definen módulos disponibles. No generan cargos.</p>
+      <form data-account-filters role="search" aria-label="Filtrar empresas">
+        <label>Empresa<input type="search" name="search" placeholder="Buscar por nombre"></label>
+        <label>Estado o aviso<select name="state"><option value="">Todos</option><option value="active">Activa</option><option value="suspended">Suspendida</option><option value="archived">Archivada</option><option value="due">Para revisar</option><option value="full">Cupo completo</option></select></label>
+        <label>Plan<select name="plan"><option value="">Todos</option>${Object.entries(plans).map(([id,[label]])=>`<option value="${id}">${label}</option>`).join('')}</select></label>
+        <button type="reset" class="btn btn-secondary">Limpiar filtros</button>
+      </form><p role="status" data-count></p>
       ${accounts.map((row,i)=>`<article class="sc-account">
         <div><b>${esc(row.name)}</b><p>${row.internal?'Empresa propia':'Empresa'} · ${Number(row.users)===1?'1 integrante':Number(row.users)+' integrantes'} · ${esc(row.status==='active'?'Activa':row.status==='suspended'?'Suspendida':'Archivada')}</p>
-          <small>Activos · ${esc(names(row.modules))}</small></div>
+          <small>Activos · ${esc(names(row.modules))}</small>
+          ${atCapacity(row)?'<strong class="sc-flag">Cupo completo</strong>':''}
+          ${row.review_on&&row.review_on<=today?'<strong class="sc-flag">Revisión pendiente</strong>':''}</div>
         ${row.internal?'<strong>Uso interno</strong>':row.status==='archived'?'':`<form data-index="${i}">
           <label>Plan de ${esc(row.name)}<select name="plan">${Object.entries(plans).map(([id,[label,included]])=>
           `<option value="${id}" ${id===row.plan?'selected':''} ${id==='pilot'||row.modules.some(key=>!included.includes(key))?'disabled':''}>${label}</option>`).join('')}</select></label>
           <button type="submit" class="btn btn-secondary" disabled>Aplicar plan</button>
           <small aria-live="polite">${esc(names(plans[row.plan][1]))}</small>
-        </form>${subscription(row,i,esc,today)}`}</article>`).join('')}
+        </form>${subscription(row,i,esc,today)}`}
+        <details data-history><summary>Historial de cambios · últimos 20</summary><ol aria-live="polite"></ol></details>
+      </article>`).join('')}
       ${accounts.length>1?'<p>Para bajar de plan, primero el propietario debe desactivar los módulos que queden fuera.</p>':''}
     </section>
     <section><h2>Empresas de prueba</h2>${sampleLinks()}</section></div>`;
+  bindAccounts(app,root,accounts,today);
   root.querySelector('[data-own]').onclick=()=>home.id===app.activeOrganization.id?app.setView('dashboard'):app.switchOrganization(home.id);
   root.querySelector('[data-new-company]').onclick=()=>$('newOrganizationBtn').click();
   root.querySelector('[data-reload]').onclick=refresh;

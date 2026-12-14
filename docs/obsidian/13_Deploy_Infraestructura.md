@@ -1,5 +1,9 @@
 # Deploy e Infraestructura
 
+## 2026-12-14 - Primer operador de SC Admin
+
+El propietario autorizó la designación en el proyecto activo. Se aplicó la operación de `scripts/sql/authorize-sc-operator.sql` bajo bloqueo, comprobando que había un único propietario activo coincidente y ningún operador previo. Quedó una sola asignación. Se verificó la presencia del perfil de rubro y de la suscripción de la empresa interna. Conservar `private.sc_operators` en la futura copia. No promover cuentas automáticamente al restaurar.
+
 ## 2026-12-14 - Publicación del ERP y continuidad del servicio
 
 Se aplicaron en la base activa, en orden, `people_operations`, `operating_expenses`, `project_time_reviews`, `employee_positions_photos`, `staff_planning`, `project_costs`, `service_contracts`, `sc_central_governance` y `support_tickets`. Inventario tras el lote de 43 migraciones, 61 tablas, 158 políticas, cuatro buckets y cuatro objetos. Las tablas públicas tienen RLS. SC Admin requiere la designación explícita del primer operador. Ninguna empresa nueva se puede dar de alta mientras quede vacante.

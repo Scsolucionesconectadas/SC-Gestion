@@ -40,8 +40,9 @@ async function mockSession(page,state='active'){
           if(state!=='active')return {data:[]};
           if(name==='sc_accounts')return {data:[
             {...organizations,internal:true,modules:[],users:1,plan:'pilot'},
-            {id:'client',name:'Tienda Sur',status:'active',users:2,modules:['stock'],plan:'retail',revision:1,subscription_revision:2}
+            {id:'client',name:'Tienda Sur',status:'active',users:2,seats:2,modules:['stock'],plan:'retail',revision:1,subscription_revision:2}
           ]};
+          if(name==='sc_account_history'&&payload.target==='client')return {data:[{at:'2026-11-02T12:00:00Z',action:'plan',before:'pilot',after:'retail',actor:'<b>SC</b>'}]};
           (window.writes??=[]).push({name,payload});
           return {data:null};
         },
@@ -118,6 +119,23 @@ test('el operador administra el cupo desde SC y confirma suspensiones',async({pa
   expect(await page.evaluate(()=>window.writes)).toEqual([{name:'sc_change_subscription',
     payload:{target:'client',seat_limit:3,next_review:null,new_status:'suspended',expected_revision:2}}]);
   await expect(page.locator('#organizationSelect')).toHaveValue('company1');
+});
+test('SC Admin filtra por cupo y plan y permite auditar la empresa seleccionada',async({page})=>{
+  await mockSession(page);
+  await page.goto('/?view=platform');
+  const panel=page.locator('#platformView'),filters=panel.locator('[data-account-filters]');
+  await filters.locator('[name=state]').selectOption('full');
+  await expect(panel.locator('.sc-account:visible')).toHaveCount(1);
+  await filters.locator('[name=search]').fill('tiénda');
+  await filters.locator('[name=plan]').selectOption('base');
+  await expect(panel.locator('[data-count]')).toContainText('Sin coincidencias');
+  await filters.locator('[name=plan]').selectOption('retail');
+  const history=panel.locator('.sc-account:visible [data-history]');
+  await history.locator('summary').click();
+  await expect(history.locator('li')).toContainText('Piloto → Comercio · <b>SC</b>');
+  await expect(history.locator('li b')).toHaveCount(0);
+  await filters.getByRole('button').click();
+  await expect(panel.locator('.sc-account:visible')).toHaveCount(2);
 });
 test('propietario conserva la vista de empleados vacía al recargar',async({page})=>{
   await mockSession(page);

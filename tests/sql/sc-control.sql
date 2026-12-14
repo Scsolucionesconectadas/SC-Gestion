@@ -32,6 +32,7 @@ select pg_temp.denied($q$update public.organizations set status='suspended'$q$,'
 select pg_temp.denied($q$update public.organizations set slug='soluciones-conectadas'$q$,'42501');
 select pg_temp.denied($q$select public.sc_change_subscription(md5('b')::uuid,10,null,'active',2)$q$,'42501');
 select pg_temp.denied('select * from private.sc_events','42501');
+select pg_temp.denied($q$select public.sc_account_history(md5('b')::uuid)$q$,'42501');
 reset role;
 insert into public.memberships(organization_id,user_id,role,active) values(md5('b')::uuid,md5('reader')::uuid,'viewer',false);
 select pg_temp.denied($q$update public.memberships set active=true where user_id=md5('reader')::uuid and organization_id=md5('b')::uuid$q$,'23514');
@@ -44,6 +45,9 @@ select pg_temp.check_true((select count(*)=0 from public.organizations),'suspend
 select set_config('request.jwt.claim.sub',md5('owner1')::uuid::text,true);
 select public.sc_change_subscription(md5('b')::uuid,2,null,'active',3);
 select public.sc_set_plan(md5('b')::uuid,'base',0);
+select pg_temp.check_true(jsonb_array_length(public.sc_account_history(md5('b')::uuid))=4,'four changes');
+select pg_temp.check_true(public.sc_account_history(md5('b')::uuid)->0->>'after'='base','most recent plan');
+select pg_temp.check_true(public.sc_account_history(md5('a')::uuid)='[]'::jsonb,'no cross-account history');
 select public.create_guided_organization('Empresa prueba','demo-prueba','ARS','wine','{stock}');
 select pg_temp.check_true(jsonb_array_length(public.sc_accounts())=3,'new account visible');
 select pg_temp.denied($q$select public.create_guided_organization('Inválida','demo-invalid','ARS','wrong','{stock}')$q$,'23514');
@@ -58,6 +62,8 @@ update public.memberships set active=false where user_id=md5('owner1')::uuid and
 set local role authenticated;
 select pg_temp.denied($q$select public.create_organization('Nueva','nueva')$q$,'42501');
 select pg_temp.check_true(public.sc_accounts()='[]'::jsonb,'revocation without changing session');
+select pg_temp.denied($q$select public.sc_account_history(md5('b')::uuid)$q$,'42501');
 set local role anon;
+select pg_temp.denied($q$select public.sc_account_history(md5('b')::uuid)$q$,'42501');
 select pg_temp.denied($q$select public.create_organization('Nueva','nueva')$q$,'42501');
 rollback;

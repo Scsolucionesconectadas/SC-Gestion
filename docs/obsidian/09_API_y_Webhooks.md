@@ -1,5 +1,9 @@
 # API y Webhooks
 
+## 2026-12-14 - Historial de SC Admin
+
+`sc_account_history(target uuid)` devuelve una lista de hasta 20 movimientos ordenada del más reciente al más antiguo. Requiere sesión de operador y pertenencia activa con rol propietario en SC. La respuesta limita los campos a fecha, acción, nombre del actor, plan anterior y nuevo, estado, cupo y revisión.
+
 ## 2026-12-14 - Abonos y soporte internos
 
 - `prepare_service_period(company, contract, expected_start)` devuelve el identificador del comprobante para el inicio solicitado. Repetir la misma fecha conserva el documento. Un período no vigente o con otra revisión pendiente se rechaza.

@@ -6,7 +6,7 @@ import { mountExecution, readExecution, seedDemoStages } from './project-executi
 import { pilotProfile } from './industries.js';
 import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js';
 import { backupOperations } from './operation-data.js';
-import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes } from './platform.js';
+import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes } from './platform.js?v=20261214e';
 import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js';
 import { staffRows } from './people.js';
 import { renderTreasury } from './treasury.js';

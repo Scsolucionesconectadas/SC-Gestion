@@ -1,5 +1,9 @@
 # Base de Datos
 
+## 2026-12-14 - Historial de administración
+
+`sc_account_history` consulta los 20 eventos más recientes de una empresa mediante el índice `sc_events_by_target`. El operador se comprueba en cada petición. Los identificadores del actor y el JSON de detalle completo permanecen privados.
+
 ## 2026-12-14 - Soporte y bolsas de horas
 
 `20261214061500_support_tickets.sql` vincula `support_tickets` con cliente, responsable, proyecto y abono opcionales en la misma empresa. `support_messages` se alimenta por `add_support_message` con control de revisión y bloqueo del ticket. La lectura requiere `tasks.view` y `clients.view`. La escritura agrega `tasks.write`. Vincular proyectos o contratos requiere además poder consultarlos. No se otorgan permisos por el nombre de usuario.

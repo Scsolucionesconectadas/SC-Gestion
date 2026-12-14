@@ -9,7 +9,7 @@
 - [ ] [[17_SaaS_por_rubros]] Probar el piloto con dos empresas en staging, sesiones reales y roles delegados. Comprobar la publicación de Realtime, el respaldo y la restauración.
 - [ ] Preparar registro por invitación, aislamiento de perfiles, límites de uso y facturación SaaS. Validar acceso por plan para los módulos previos del ERP. Revisar por separado la asignación privada de operadores antes de administrar cuentas ajenas.
 - [ ] Validar el organigrama con responsables elegidos por SC. Probar fotos privadas, permisos y baja de cuentas con dos empresas en staging. Comprobar el historial laboral, las jornadas y el calendario con supervisores de prueba. Probar copia y restauración independiente de fotos y legajos.
-- [ ] Confirmar quién recibe el primer permiso de operador de SC Admin y verificar el alta de empresas, planes y suspensiones con esa cuenta. Acordar la transferencia de propiedad y el acceso posterior al alta de cada cliente.
+- [ ] Probar el alta de empresas, cambios de plan y suspensiones en el piloto con el operador designado. Acordar la transferencia de propiedad y el acceso posterior al alta de cada cliente.
 - [ ] Mantener el lector de fichas en pruebas con datos ficticios. Antes de incluir historias clínicas, evaluar accesos por profesional y paciente, auditoría, versiones, documentación y protección de originales.
 - [ ] Agregar reprogramación, ausencias, disponibilidad combinada de sala y profesional y gestión de recursos con identificadores estables. Evaluar privacidad y requisitos locales para el sector salud antes de incluir datos reales.
 - [ ] Agregar compras, caja y devoluciones, lotes con alertas de vencimiento, ajustes y ventas multilínea. Paginar la interfaz y filtrar en servidor antes de usar historiales grandes.
