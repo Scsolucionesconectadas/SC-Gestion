@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self'; connect-src 'self' https://rcvzfzuisnactwepvcup.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+  <title>Portal de clientes · SC Gestión</title>
+  <link rel="icon" href="./assets/img/sc-isotipo-color.webp">
+  <link rel="stylesheet" href="./assets/css/portal.css">
+  <script src="./assets/js/config.js"></script>
+  <script type="module" src="./assets/js/portal.js"></script>
+</head>
+<body>
+  <header><div class="wrap nav">
+    <div class="brand"><img src="./assets/img/sc-isotipo-color.webp" alt="" width="52" height="38">SC Gestión</div>
+    <a id="internal" href="./">Acceso del equipo ↗</a>
+    <button id="leave" type="button" class="secondary" hidden>Cerrar sesión</button>
+  </div></header>
+  <main class="wrap">
+    <section id="login">
+      <div class="cover">
+        <span class="caption">Portal de clientes</span>
+        <h1>Tus proyectos y consultas al día.</h1>
+        <p>Consultá el avance de tus proyectos, el estado de tus solicitudes y los documentos que compartieron con vos.</p>
+      </div>
+      <div class="entry">
+        <form id="credentials" method="post">
+          <h2>Ingresar al portal</h2>
+          <p>Usá el correo que registraste con tu proveedor.</p>
+          <label>Correo electrónico<input type="email" id="email" autocomplete="username" required maxlength="254" placeholder="nombre@empresa.com"></label>
+          <label>Contraseña<input type="password" id="password" autocomplete="current-password" required></label>
+          <button type="submit" disabled>Ingresar →</button>
+        </form>
+        <form id="verify" hidden method="post">
+          <h2>Verificá tu identidad</h2>
+          <p>Ingresá el código de tu aplicación de autenticación.</p>
+          <label>Código de seis dígitos<input id="code" type="text" autocomplete="one-time-code" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6"></label>
+          <button type="submit">Verificar código</button>
+        </form>
+        <p id="message" role="status">Preparando el acceso…</p>
+        <small>Si todavía no tenés acceso, pedile al responsable de tu cuenta que lo habilite.</small>
+      </div>
+    </section>
+    <section id="workspace" hidden aria-label="Mis registros">
+      <div class="toolbar">
+        <div><span class="caption">Portal de clientes</span><h1 id="title" tabindex="-1">Mi cuenta</h1></div>
+        <label id="selector" hidden>Cuenta<select id="accounts"></select></label>
+        <button id="refresh" type="button" class="secondary">Actualizar</button>
+      </div>
+      <p id="feedback" role="status"></p>
+      <div id="records"></div>
+    </section>
+    <noscript>Activá JavaScript para ingresar.</noscript>
+  </main>
+</body>
+</html>

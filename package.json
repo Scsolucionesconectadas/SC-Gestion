@@ -8,7 +8,7 @@
     "check": "node --check assets/js/app.js && node --check assets/js/workspace.js && node --check assets/js/quotes.js && node --check assets/js/conversion.js && node --check assets/js/project-execution.js && node --check assets/js/customer360.js && node --check assets/js/agents.js && node --check scripts/create-users.mjs",
     "check:industries": "node --check assets/js/industries.js && node --check assets/js/industry-settings.js && node --check assets/js/operation-data.js && node --check assets/js/operations.js",
     "lint": "npm run check && npm run check:industries && npm run lint:html",
-    "lint:html": "html-validate index.html agents.html 404.html",
+    "lint:html": "html-validate index.html agents.html 404.html portal.html",
     "test": "npm run test:e2e",
     "test:e2e": "playwright test",
     "users:create": "node scripts/create-users.mjs"

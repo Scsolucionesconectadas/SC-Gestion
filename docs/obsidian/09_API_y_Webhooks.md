@@ -1,5 +1,11 @@
 # API y Webhooks
 
+## 2026-12-14 - Acceso del cliente
+
+- `manage_client_portal(team,customer,operation,expected,recipient,features,days)` acepta `status`, `grant` o `revoke` con rol propietario activo. La operación de escritura requiere la versión vigente del acceso, o nulo en la primera alta. Un cambio concurrente devuelve `40001`. Validación `23514` y denegación `42501`. No hay reintentos automáticos de escritura.
+- `client_portal()` deriva el usuario de Auth sin identificadores del navegador. Devuelve cuentas habilitadas y hasta 30 registros por sección autorizada. Las demás devuelven nulo. Solo expone nombres, fechas, estados, avances y totales de comprobantes internos emitidos y presupuestos vinculados, sin costos, notas, adjuntos ni mensajes internos. Los totales no representan saldos.
+- Sesión de portal aislada en memoria con comprobación TOTP cuando corresponda. Al fallar la actualización se vacía la vista. La consulta se interrumpe a los 12 segundos.
+
 ## 2026-12-14 - Historial de SC Admin
 
 `sc_account_history(target uuid)` devuelve una lista de hasta 20 movimientos ordenada del más reciente al más antiguo. Requiere sesión de operador y pertenencia activa con rol propietario en SC. La respuesta limita los campos a fecha, acción, nombre del actor, plan anterior y nuevo, estado, cupo y revisión.

@@ -1,5 +1,9 @@
 # Plan operativo de SC Gestión
 
+## 2026-12-14 - SC Admin y portal de consulta
+
+Se designó el primer operador. Se incorporaron filtros de empresas y consulta del historial. El propietario puede conceder acceso de solo lectura por ficha a una cuenta externa confirmada. La siguiente validación requiere una cuenta externa de prueba con autorización. Quedan pendientes el alta por invitación y las respuestas de tickets desde el portal. El siguiente módulo operativo es Compras, comenzando por proveedores, solicitudes y aprobación antes de registrar recepciones.
+
 Actualización del 14 de diciembre de 2026. El ciclo de operación cubre gastos, horas, costos históricos, abonos y mesa de ayuda. Administración prepara a pedido un borrador interno por período. Cliente 360° computa las horas aprobadas contra la bolsa del período emitido y separa los excedentes. Siguen pendientes la comparación con el costo planificado, la validación con usuarios reales y la recuperación de contraseña.
 
 Revisión del 1 de diciembre de 2026. El punto de partida es el recorrido ya disponible en el ERP: oportunidad, presupuesto versionado, aceptación y conversión asistida en cliente, proyecto y tareas. La facturación de este plan es interna y no fiscal.

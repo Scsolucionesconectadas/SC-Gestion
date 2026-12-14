@@ -4,9 +4,10 @@ import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 
 const minimum={
-  'schema.migrations':34,'schema.tables':48,'schema.policies':134,'schema.triggers':48,'schema.realtime':1,
+  'schema.migrations':45,'schema.tables':62,'schema.policies':158,'schema.triggers':65,'schema.realtime':1,
+  'private.sc_operators':1,'private.sc_subscriptions':1,
   'auth.users':3,'auth.identities':3,'public.profiles':3,'public.memberships':3,'public.organizations':1,
-  'public.prospects':65,'public.interactions':66,'storage.buckets':3,'storage.objects':4
+  'public.prospects':65,'public.interactions':66,'storage.buckets':4,'storage.objects':4
 };
 
 function validate(input){

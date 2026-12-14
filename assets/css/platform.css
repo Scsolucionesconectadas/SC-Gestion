@@ -41,3 +41,12 @@ body.session-loading :is(#authShell,#appShell),#authShell[hidden],#appShell[hidd
 .sc-account [data-history] summary{cursor:pointer;padding:7px 0;font-weight:600}
 .sc-account [data-history] ol{margin:0;padding-inline-start:20px}
 .sc-account [data-history] li{padding:6px 0}
+.portal-access summary{cursor:pointer;font-size:15px;font-weight:700}
+.portal-access p,.portal-access a{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.portal-access a{display:inline-block;margin-top:12px;color:inherit;text-decoration:underline}
+.portal-access :is(form,fieldset):not([hidden]){display:grid;min-width:0;gap:10px;margin:12px 0 0}
+.portal-access fieldset,.portal-access select{border:1px solid var(--line);border-radius:10px;padding:10px;color:inherit;background:var(--panel)}
+.portal-access label{display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:14px}
+.portal-access label input[type=checkbox]{width:18px;height:18px;accent-color:var(--sc-blue)}
+.portal-access [hidden]{display:none}
+.portal-access button.btn{height:auto;white-space:normal;min-height:42px}

@@ -1,5 +1,9 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Portal de clientes
+
+`portal.html` y `portal.css` presentan un acceso separado, controles etiquetados, navegación con teclado, estados de error y tarjetas por sección. La vista se adapta de dos columnas a una y respeta movimiento reducido. En Cliente 360° el propietario revisa el correo, marca las secciones compartidas y confirma la vigencia o revocación. Se verificó el diseño entre 320 y 1440 px.
+
 ## 2026-12-14 - Administración central
 
 En `platform.js`, la búsqueda admite tildes y se combina con plan y estado. Cupo completo y revisión pendiente tienen avisos de texto. Los filtros se adaptan al ancho y el contador anuncia resultados. Cada cuenta carga su historial solo al desplegarlo. Los formularios mantienen su empresa original al filtrar.

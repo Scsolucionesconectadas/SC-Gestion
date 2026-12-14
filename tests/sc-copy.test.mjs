@@ -4,8 +4,15 @@ import {compare} from '../scripts/compare-sc-copy.mjs';
 
 const names=['schema.migrations','schema.tables','schema.policies','schema.triggers','schema.realtime','auth.users',
   'auth.identities','public.profiles','public.memberships','public.organizations','public.prospects','public.interactions',
-  'storage.buckets','storage.objects','public.clients'];
-const fixture=()=>({version:1,disabled_rls:0,checked:Object.fromEntries(names.map(name=>[name,[155,'f'.repeat(64)]]))});
+  'storage.buckets','storage.objects','public.clients','private.sc_operators','private.sc_subscriptions'];
+const fixture=()=>({version:1,disabled_rls:0,checked:Object.fromEntries(names.map(name=>[name,[200,'f'.repeat(64)]]))});
+
+test('la copia debe conservar al operador y las autorizaciones existentes del portal',()=>{
+  const source=fixture(),dest=fixture();
+  delete dest.checked['private.sc_operators'];
+  source.checked['private.portal_access']=[1,'a'.repeat(64)];
+  assert.deepEqual(compare(source,dest),['private.sc_operators','otra relación']);
+});
 
 test('admite JSON de la CLI y del editor SQL',()=>{
   assert.deepEqual(compare([{sc_manifest:JSON.stringify(fixture())}],{rows:[{sc_manifest:fixture()}]}),[]);

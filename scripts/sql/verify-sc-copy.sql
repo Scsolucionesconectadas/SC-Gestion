@@ -2,6 +2,8 @@
 -- the original schema and before applying subsequent ERP migrations.
 -- Exposes only counts and aggregate digests, never rows or credential values.
 with rows_to_check as (
+  select 'private.portal_access' as relation, to_jsonb(t) as payload from private.portal_access t
+  union all
   select 'private.sc_events' as relation, to_jsonb(t) as payload from private.sc_events t
   union all
   select 'private.sc_subscriptions' as relation, to_jsonb(t) as payload from private.sc_subscriptions t

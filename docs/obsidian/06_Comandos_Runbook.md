@@ -1,5 +1,13 @@
 # Comandos y Runbook
 
+## 2026-12-14 - Alta y baja de acceso al portal
+
+1. Confirmar la identidad del destinatario y el correo de su ficha. Debe existir una cuenta externa con correo confirmado en Supabase Auth y perfil activo, sin membresías internas ni cambio de contraseña pendiente. No marcar manualmente como verificado un correo sin validar la identidad. No compartir credenciales. El portal no crea usuarios ni envía mensajes.
+2. Como propietario de la empresa abrir Clientes → Cliente 360° → Portal del cliente. Confirmar el correo y seleccionar solo las secciones necesarias. Elegir 7, 30 o 90 días y comprobar la fecha resultante.
+3. El cliente accede por `/portal.html` con correo y contraseña. Si tiene un segundo factor TOTP, completa la verificación. Compartir la dirección por un canal autorizado. La URL por sí sola no otorga acceso.
+4. Revocar desde la misma ficha. Al revocar, las consultas siguientes quedan bloqueadas. El navegador vuelve a consultar al recuperar visibilidad y cada minuto mientras está abierto. Una copia vista o descargada anteriormente no puede retirarse.
+5. Validación local con `npx playwright test tests/client-portal.spec.js tests/session-employees.spec.js` y `tests/sql/client-portal.sql` en la base aislada. El ensayo requiere esquemas de Auth con correo confirmado, factores y `auth.jwt()`.
+
 ## 2026-12-14 - Validar la migración de Supabase
 
 Ejecutar `scripts/sql/verify-sc-copy.sql` como administrador en el editor SQL del origen y, una vez restaurada la misma versión, en el destino. Es una consulta de lectura para el volumen actual. Compara huellas agregadas de las tablas del ERP, UUID de Auth, metadatos de archivos, políticas, disparadores, Realtime e historial. Usar la misma zona horaria y rol en ambos extremos. Conservar los JSON en un directorio privado fuera del repositorio.

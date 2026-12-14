@@ -1,5 +1,9 @@
 # Deploy e Infraestructura
 
+## 2026-12-14 - Historial y portal de clientes
+
+Publicar las migraciones `sc_account_history` y `client_portal` en ese orden antes del frontend. Comprobar permisos de las funciones y que no se haya otorgado acceso a clientes durante el despliegue. Probar `/portal.html` y el enlace de ingreso desde `/`. En un traslado, ajustar también `connect-src` de `portal.html` al dominio verificado del proyecto de destino y comparar `private.portal_access`. En caso de retirada del portal, revocar primero la ejecución a `authenticated` de las funciones públicas y privadas de consulta y administración del portal, mediante una migración revisada. Conservar las autorizaciones y el historial para su revisión.
+
 ## 2026-12-14 - Primer operador de SC Admin
 
 El propietario autorizó la designación en el proyecto activo. Se aplicó la operación de `scripts/sql/authorize-sc-operator.sql` bajo bloqueo, comprobando que había un único propietario activo coincidente y ningún operador previo. Quedó una sola asignación. Se verificó la presencia del perfil de rubro y de la suscripción de la empresa interna. Conservar `private.sc_operators` en la futura copia. No promover cuentas automáticamente al restaurar.

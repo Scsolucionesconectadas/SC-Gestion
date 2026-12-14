@@ -20,6 +20,7 @@ async function mockSession(page,state='active'){
       const organizations={id:'company1',name:'Empresa ficticia',status:'active',slug:'soluciones-conectadas',default_currency:'ARS',settings:{}};
       const member={organization_id:'company1',user_id:'user1',active:true,role:state==='reader'?'viewer':'owner',organizations};
       const tables={profiles:[user],memberships:[member],industry_profiles:[{organization_id:'company1',sectors:[],modules:[],included:[],revision:0}]};
+      if(location.search.includes('view=clients'))tables.clients=[{organization_id:'company1',id:'fixture',business_name:'Cuenta piloto',email:'pilot@example.invalid',status:'active',updated_at:'2026-12-10'}];
       return {
         auth:{onAuthStateChange(){},getSession:async()=>{
           if(state==='active'&&location.search.includes('view=settings')){
@@ -44,6 +45,8 @@ async function mockSession(page,state='active'){
           ]};
           if(name==='sc_account_history'&&payload.target==='client')return {data:[{at:'2026-11-02T12:00:00Z',action:'plan',before:'pilot',after:'retail',actor:'<b>SC</b>'}]};
           (window.writes??=[]).push({name,payload});
+          if(name==='manage_client_portal'&&payload.operation==='grant')
+            return {data:{active:true,id:'grant',expires_at:'2027-01-01',sections:payload.features}};
           return {data:null};
         },
         functions:{invoke:async(name,{body})=>{
@@ -136,6 +139,29 @@ test('SC Admin filtra por cupo y plan y permite auditar la empresa seleccionada'
   await expect(history.locator('li b')).toHaveCount(0);
   await filters.getByRole('button').click();
   await expect(panel.locator('.sc-account:visible')).toHaveCount(2);
+});
+test('el propietario comparte solo las secciones elegidas de Cliente 360 y revoca el acceso',async({page})=>{
+  await mockSession(page);
+  await page.goto('/?view=clients');
+  await page.locator('[data-client-open="fixture"]:visible').first().click();
+  const panel=page.locator('.portal-access');
+  await panel.locator('summary').click();
+  await expect(panel.locator('[data-state]')).toContainText('Sin acceso');
+  await panel.getByRole('button',{name:'Habilitar acceso'}).click();
+  await expect(panel.locator('[data-state]')).toContainText('Elegí al menos una sección');
+  await panel.getByLabel('Proyectos').check();
+  await panel.getByLabel('Vigencia').selectOption('30');
+  page.once('dialog',d=>d.accept());
+  await panel.locator('[type=submit]').click();
+  await expect(panel.locator('[data-state]')).toContainText('Habilitado hasta');
+  page.once('dialog',d=>d.accept());
+  await panel.locator('[data-revoke]').click();
+  await expect(panel.locator('[data-state]')).toContainText('revocado');
+  expect(await page.evaluate(()=>window.writes.filter(w=>w.name==='manage_client_portal').map(w=>w.payload))).toEqual([
+    {team:'company1',customer:'fixture',operation:'status',expected:null},
+    {team:'company1',customer:'fixture',operation:'grant',expected:null,features:['projects'],recipient:'pilot@example.invalid',days:30},
+    {team:'company1',customer:'fixture',operation:'revoke',expected:'grant'}
+  ]);
 });
 test('propietario conserva la vista de empleados vacía al recargar',async({page})=>{
   await mockSession(page);

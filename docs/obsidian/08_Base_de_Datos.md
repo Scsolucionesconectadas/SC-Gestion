@@ -1,5 +1,11 @@
 # Base de Datos
 
+## 2026-12-14 - Acceso externo por ficha
+
+`client_portal` crea `private.portal_access`, protegida por RLS, sin lecturas ni escrituras directas para roles web. La clave compuesta mantiene el cliente dentro de su empresa. El índice parcial garantiza una autorización sin revocar por ficha. Un segundo índice permite consultar por usuario y vencimiento. Las renovaciones sustituyen al permiso anterior bajo bloqueo y preservan el historial mientras exista la ficha. Cambiar el correo de la ficha, desactivarla o unificarla cierra la autorización.
+
+Cada consulta verifica cuenta, perfil, correo confirmado, vigencia, empresa activa, ausencia de membresías internas y segundo factor si corresponde. `scripts/sql/verify-sc-copy.sql` incluye esta tabla. El comparador exige también la conservación del operador y las suscripciones.
+
 ## 2026-12-14 - Historial de administración
 
 `sc_account_history` consulta los 20 eventos más recientes de una empresa mediante el índice `sc_events_by_target`. El operador se comprueba en cada petición. Los identificadores del actor y el JSON de detalle completo permanecen privados.

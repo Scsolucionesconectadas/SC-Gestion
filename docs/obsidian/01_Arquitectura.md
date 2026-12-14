@@ -1,5 +1,9 @@
 # Arquitectura
 
+## 2026-12-14 - Portal externo
+
+`portal.html` y `assets/js/portal.js` forman una entrada de consulta independiente. Usan la configuración pública de Supabase y una sesión propia en memoria. No cargan el cliente interno del ERP. El propietario configura el acceso en Cliente 360° mediante `assets/js/portal-access.js`. Las consultas devuelven proyecciones explícitas por ficha, con límite de 30 filas por sección. Ver [[08_Base_de_Datos]] y [[09_API_y_Webhooks]].
+
 ## 2026-12-14 - Separación de empresa, equipo y operación
 
 - `platform.js` obtiene las cuentas desde `sc_accounts`. La organización de origen del operador se valida en PostgreSQL. El nombre comercial, el rol local o el enlace de la vista por sí solos no habilitan SC Admin.
