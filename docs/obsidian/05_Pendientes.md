@@ -6,13 +6,16 @@
 
 ## Pendientes activos
 
+- [ ] [[19_Navegacion_y_modulos]] Unificar catálogo, activación, parámetros y permisos de los módulos anteriores en demos y empresas conectadas. Revisar accesos directos y exportaciones por plan, rol y empresa.
+- [ ] Validar Aplicaciones, Mi día y Favoritos con los cuatro perfiles. Renovar navegación, formularios, tablas, fichas y acciones de los 26 destinos según su proceso y verificar uso móvil y teclado.
+
 - [ ] [[17_SaaS_por_rubros]] Probar el piloto con dos empresas en staging, sesiones reales y roles delegados. Comprobar la publicación de Realtime, el respaldo y la restauración.
 - [ ] Habilitar invitaciones para cuentas externas y probar el ciclo de alta, segundo factor y revocación con una identidad externa autorizada. El portal actual requiere un usuario ya confirmado. Validar los módulos previos del ERP por plan y definir la facturación SaaS.
 - [ ] Validar el organigrama con responsables elegidos por SC. Probar fotos privadas, permisos y baja de cuentas con dos empresas en staging. Comprobar el historial laboral, las jornadas y el calendario con supervisores de prueba. Probar copia y restauración independiente de fotos y legajos.
 - [ ] Probar el alta de empresas, cambios de plan y suspensiones en el piloto con el operador designado. Acordar la transferencia de propiedad y el acceso posterior al alta de cada cliente.
 - [ ] Mantener el lector de fichas en pruebas con datos ficticios. Antes de incluir historias clínicas, evaluar accesos por profesional y paciente, auditoría, versiones, documentación y protección de originales.
 - [ ] Agregar reprogramación, ausencias, disponibilidad combinada de sala y profesional y gestión de recursos con identificadores estables. Evaluar privacidad y requisitos locales para el sector salud antes de incluir datos reales.
-- [ ] Completar órdenes de compra con varias líneas, devoluciones y conciliación de diferencias entre lo acordado y la factura. Agregar catálogo de depósitos con responsables y filtros de inventario en servidor.
+- [ ] Validar las compras por artículo con dos empresas de staging y roles delegados. Resolver notas de crédito para mercadería ya facturada, catálogo de depósitos con responsables y filtros en servidor.
 - [ ] Validar caja en dos empresas en staging con roles delegados. Planificar devolución parcial, retiros e ingresos extraordinarios, búsqueda paginada en servidor de productos y turnos, y conciliación con Tesorería. Validar un lector físico antes de ofrecer compatibilidad por dispositivo.
 
 - [ ] Completar la configuración del correo de [[16_Plan_Operativo_SC]] y ejecutar una recuperación real autorizada con una cuenta de prueba.
@@ -48,6 +51,8 @@
 - [ ] IA: límites por rol, aprobación humana por agente, consumo visible y políticas de herramientas por empresa.
 
 ## Resueltos
+
+- [x] Compras con varias líneas, devolución de mercadería sin facturar y conciliación de precios y cantidades antes de crear deuda. Primera tienda configurable para seis módulos operativos. 2026-12-14.
 
 - [x] En local, administración central de altas y cupos, catálogos laborales, fotos y cuentas vinculadas, legajos, licencias, revisión de partes y Tesorería con vencimientos a 90 días - 2026-12-14.
 

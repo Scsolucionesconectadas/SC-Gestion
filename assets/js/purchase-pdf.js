@@ -1,5 +1,5 @@
 import {jsPDF} from 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm';
-import {ordered,addDays,lineTotal} from './purchase-data.js';
+import {ordered,addDays,lineTotal,bidPrices,bidTotal} from './purchase-data.js?v=20261214j';
 
 export async function downloadOrder(org,order,bid,live){
   const doc=new jsPDF({unit:'mm',format:'a4',compress:true});
@@ -26,18 +26,37 @@ export async function downloadOrder(org,order,bid,live){
   text('PROVEEDOR',22,85,9,true);
   text(vendor.name,22,94,12,true,164);
   text([vendor.tax_id,vendor.phone].filter(Boolean).join(' · '),22,113,10,false,164);
-  text('CONCEPTO',17,137,9,true);
-  text(order.subject,17,147,12,false,172);
-  text('Cantidad',17,175,10,true);text('Precio unitario',80,175,10,true);text('Subtotal',193,175,10,true,40,'right');
-  const total=amount(lineTotal(bid.unit_price,order.quantity));
-  text(order.quantity,17,184);
-  text(amount(bid.unit_price),80,184);
-  text(total,193,184,11,false,58,'right');
-  doc.line(17,194,193,194);
-  text('Total acordado',17,207,13,true);text(total,193,207,15,true,95,'right');
-  text('Entrega prevista · '+date(addDays(order.approved_on,bid.lead_days)),17,230);
-  text('Condición de pago · '+(bid.terms_days?bid.terms_days+' días':'Contado'),17,240);
-  doc.line(17,265,193,265);
-  text('SC Gestión · Orden interna de compra sin validez fiscal',17,275,9);
+  const prices=bidPrices(bid);
+  let y=135;
+  function header(){
+    doc.setFillColor('#e8f2fc');doc.roundedRect(17,y-6,176,10,1,1,'F');
+    text('CONCEPTO',19,y,9,true);text('UDS.',108,y,9,true,20,'right');
+    text('UNITARIO',149,y,9,true,40,'right');text('SUBTOTAL',191,y,9,true,40,'right');
+    y+=12;
+  }
+  function nextPage(){
+    doc.addPage();text(ordered(order)+' · '+org.name,17,17,11,true,175);y=34;
+  }
+  header();
+  order.lines.forEach((line,i)=>{
+    doc.setFont('helvetica','normal');doc.setFontSize(10);
+    const height=doc.splitTextToSize(line.subject,70).length*4.4+7;
+    if(y+height>254){nextPage();header()}
+    text(line.subject,19,y,10,false,70);
+    text(String(line.quantity),108,y,9,false,19,'right');
+    text(amount(prices[i]),149,y,8.5,false,40,'right');
+    text(amount(lineTotal(prices[i],line.quantity)),191,y,8.5,true,40,'right');
+    y+=height;doc.line(17,y-6,193,y-6);
+  });
+  if(y+42>260)nextPage();
+  text('Total acordado',17,y+5,13,true);text(amount(bidTotal(order,bid)),193,y+5,13,true,90,'right');
+  text('Entrega prevista · '+date(addDays(order.approved_on,bid.lead_days)),17,y+19);
+  text('Condición de pago · '+(bid.terms_days?bid.terms_days+' días':'Contado'),17,y+28);
+  const pages=doc.getNumberOfPages();
+  for(let i=1;i<=pages;i++){
+    doc.setPage(i);doc.line(17,265,193,265);
+    text('SC Gestión · Orden interna de compra sin validez fiscal',17,275,9);
+    text(i+' / '+pages,193,275,9,false,24,'right');
+  }
   if(live())doc.save(ordered(order)+'.pdf');
 }

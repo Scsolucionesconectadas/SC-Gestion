@@ -120,3 +120,32 @@ body.dark .industry{color-scheme:dark}
 @media(prefers-reduced-motion:reduce){
   .industry *{transition:none!important;animation:none!important}
 }
+#appShell :is(.nav button,.global-search,[data-view-jump],#quickInteractionBtn)[hidden]{display:none!important}
+.industry-options{align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr))}
+.module-tile{
+  --tone:var(--accent);border:1px solid var(--line);border-radius:16px;
+  min-width:0;background:var(--panel);transition:border-color .18s ease,box-shadow .18s ease
+}
+.module-tile[data-module-card=agenda],.module-tile[data-module-card=pos]{--tone:#0c9488}
+.module-tile[data-module-card=stock],.module-tile[data-module-card=purchases]{--tone:#8261ca}
+.module-tile:has(:checked){border-color:color-mix(in srgb,var(--tone) 52%,var(--line))}
+.module-tile:focus-within,.module-tile:hover{box-shadow:0 7px 18px color-mix(in srgb,var(--tone) 10%,transparent)}
+.industry .module-tile .industry-option{border:none;border-radius:15px 15px 0 0;overflow-wrap:anywhere}
+.industry .module-tile .industry-option input{accent-color:var(--tone)}
+.industry .module-tile .industry-option svg{
+  width:36px;height:36px;padding:8px;border-radius:11px;background:color-mix(in srgb,var(--tone) 12%,transparent);color:var(--tone)
+}
+.module-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:3px 14px;border-top:1px solid var(--line)}
+.module-footer small{font-weight:700}
+.module-footer button{display:flex;align-items:center;gap:6px;color:var(--accent);font-size:13px;font-weight:650;
+  min-height:40px;border:0;background:transparent;cursor:pointer}
+.module-footer button:hover,.module-footer button[aria-expanded=true]{text-decoration:underline;text-underline-offset:4px}
+.module-footer button svg{width:16px;height:16px}
+.module-fields:not([hidden]){display:grid;gap:12px;padding:8px 16px 16px}
+.industry .module-fields input{width:100%;min-width:0}
+@media(min-width:1101px) and (min-height:760px){
+  #industryForm .industry-preview{position:sticky;top:88px}
+}
+@media(max-width:360px){
+  #appShell #viewTitle{font-size:14px;white-space:normal;line-height:1.2;overflow-wrap:anywhere}
+}

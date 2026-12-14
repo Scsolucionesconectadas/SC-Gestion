@@ -2,6 +2,13 @@ import {test,expect} from '@playwright/test';
 
 test('compras sin stock para una consultoría y cancelación definitiva',async({page})=>{
   await page.goto('/?sandbox=practice&view=purchases');
+  await expect(page.locator('#dashboardView')).toBeVisible();
+  await expect(page.locator('[data-view=purchases]')).toBeHidden();
+  await page.locator('[data-view=settings]').click();
+  await page.locator('[data-settings-tab=industry]').click();
+  await page.locator('#industryForm [value=purchases]').check();
+  await page.locator('#industryForm [type=submit]').click();
+  await page.locator('[data-view=purchases]').click();
   const panel=page.locator('#purchasesView'),dialog=panel.locator('dialog');
   await panel.locator('[data-po-action=request]').click();
   await dialog.locator('[name=subject]').fill('Mantenimiento mensual');

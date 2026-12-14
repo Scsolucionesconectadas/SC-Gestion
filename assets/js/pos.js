@@ -307,7 +307,7 @@ export async function renderPos(app,host,status,current,write){
     }
     if(pos==='history'){history=!history;paint()}
     if(pos?.startsWith('ticket-'))receipt(find(data.tickets,pos.slice(7)));
-    if(pos==='open'&&write&&!shift)show('Abrir caja',`<label>Nombre de caja<input name="register" maxlength="50" value="Mostrador" required></label>
+    if(pos==='open'&&write&&!shift)show('Abrir caja',`<label>Nombre de caja<input name="register" maxlength="50" value="${esc(app.data.industry.pos_register??'Mostrador')}" required></label>
       ${moneyField('opening','Fondo inicial en '+esc(cur),0)}<small>${name(user)} · Un turno abierto por caja y vendedor.</small>`,
       'Confirmar apertura',f=>record('open',{register:f.register.trim(),currency:cur,opening:cents(f.opening)},'Turno abierto.'));
     if(pos==='close'&&shift&&!cart.size)closeShift();

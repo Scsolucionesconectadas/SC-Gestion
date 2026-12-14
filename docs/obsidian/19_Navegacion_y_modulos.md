@@ -1,0 +1,120 @@
+# SC Gestión · Navegación y mejoras por módulo
+
+Propuesta del 14 de diciembre de 2026 para el ERP multiempresa. La referencia de la captura de Odoo es la grilla de aplicaciones. SC conserva identidad, permisos, rutas y flujos propios.
+
+## Qué hay hoy y qué se propone
+
+En este bloque la tienda operativa cubre Agenda, Órdenes de trabajo, Inventario, Ventas, Punto de venta y Compras. El resto de esta nota es una propuesta de producto. Las 26 fichas son destinos de navegación, incluidos submódulos y vistas existentes que comparten datos. Por ejemplo, Oportunidades y Pipeline usan los mismos registros. No se crean dos aplicaciones de CRM, ni se ofrecen 26 licencias independientes.
+
+## Tres maneras de entrar
+
+| Inicio | Primera pantalla y recorrido | Para quién | Riesgo y medida |
+|---|---|---|---|
+| Aplicaciones | Grilla con iconos, búsqueda por acción, filtro por área y estrella. Compras → Recepciones → Registrar remito. | Empresas nuevas y usuarios que rotan de función. | Demasiados iconos. Mostrar solo lo habilitado y agrupar vistas relacionadas. |
+| Mi día | Cola que abre el registro y su siguiente acción. Seguimiento vencido → Registrar contacto → Agendar próximo paso. | SC, coordinadores, recepción y responsables. | Alertas excesivas. Priorizar por fecha y responsable, separar vencidos y permitir posponer. |
+| Favoritos | Accesos fijados y últimos módulos autorizados. Caja → Continuar turno. | Puestos repetitivos o uso en teléfono. | Accesos vencidos. Revalidar al cambiar de empresa, plan o rol. |
+
+**Recomendación**. Ofrecer las tres entradas con un selector personal por empresa. En SC iniciar en Mi día con oportunidades sin próximo paso, propuestas por vencer, horas por aprobar y cobros pendientes según permisos. El botón Aplicaciones siempre abre la grilla. Al ingresar con enlace directo o recargar, conservar la pantalla solicitada si continúa autorizada. No imponer un nuevo inicio a quien ya eligió el suyo.
+
+### Perfiles de ejemplo
+
+| Empresa | Entrada sugerida | Accesos destacados | Comprobación |
+|---|---|---|---|
+| Soluciones Conectadas | Mi día | CRM, presupuestos, proyectos, tareas, soporte y administración | Una propuesta aceptada abre su proyecto sin duplicar el cliente. SC Admin queda reservado al operador designado. |
+| Consultorio | Agenda del día | Agenda, contactos, tareas y administración autorizada | No aparece Caja ni Compras de inicio. La agenda no almacena historia clínica. |
+| Estética con tienda | Agenda por profesional | Agenda, clientes, productos, ventas y caja | Una cita se puede completar sin venta. Si hay cobro se descuenta el producto una sola vez. |
+| Vinoteca | Favoritos de mostrador | Punto de venta, inventario, compras y ventas | Con caja abierta volver al turno, alertar sobre faltantes y evitar doble registro. |
+
+Los perfiles ilustran prioridades, no límites rígidos. En una empresa de varios rubros, sumar sugerencias sin perder las elecciones explícitas. El prototipo permite simular los cambios sin guardar datos ni enviar solicitudes. La tienda ampliada y los tres inicios se evalúan antes de reemplazar la navegación publicada.
+
+## Reglas comunes de diseño
+
+- **Barra superior**. Selector de empresa visible, lanzador de aplicaciones, buscador de registros y acciones, una acción principal según contexto, notificaciones y perfil. En móvil pasar acciones secundarias a un menú y conservar título y empresa legibles.
+- **Dentro de cada módulo**. Mostrar el nombre, las vistas útiles, filtros y la acción principal en una sola cabecera. Recordar búsqueda, página, vista y posición al abrir una ficha y volver. Mantener los enlaces actuales. En pantallas amplias usar ficha lateral para consultas breves y página propia para formularios largos.
+- **Datos**. Indicadores que abren la lista que los compone, filtros removibles, tablas con encabezado fijo, paginación y fila compacta opcional. En teléfono priorizar nombre, situación y siguiente paso. No depender de arrastrar tarjetas, del color ni del puntero.
+- **Identidad**. Azul profundo para navegación, superficies claras, tipografía del ERP, iconos propios por área y un solo color de acción. Usar contraste también en tema oscuro, etiquetas completas, ayudas junto al campo y estados vacío, cargando, guardando, error con reintento y guardado.
+- **Interacción**. Transiciones CSS de 140 a 200 ms para foco, panel lateral y cambio de vista. Mostrar un único resultado por acción. Ofrecer deshacer solo en cambios reversibles, confirmar operaciones que afecten stock, dinero o permisos y respetar movimiento reducido.
+
+## Tienda y configuración de cada módulo
+
+1. SC Admin fija el catálogo que incluye el plan. El rubro recomienda un conjunto inicial. El propietario revisa dependencias, activa o pausa dentro del plan y ajusta parámetros. El rol de cada integrante limita la consulta y las acciones.
+2. Mostrar por separado el estado de contratación, la recomendación, la activación y las restricciones. Indicar por qué una acción está bloqueada. Permitir ver cómo quedará el menú para un rol antes de guardar.
+3. Validar la misma decisión en la aplicación y en el servidor, incluida la entrada por URL, los reportes, la búsqueda, la exportación y las acciones rápidas. Una tarjeta oculta no protege los datos.
+4. Antes de pausar mostrar impacto, dependencias y operaciones abiertas. Conservar historial y configuración. Al reactivar, recuperar registros y accesos permitidos sin crear duplicados. Aplicar cambios con control de revisión y registrar autor, fecha y empresa.
+5. Exigir para cada módulo un apartado en Configuración, valores iniciales, validación, ayuda, efecto sobre los formularios y permisos para editar. Diferenciar preferencias personales de políticas de empresa y de límites del plan.
+6. Reutilizar el catálogo tanto en pruebas como en empresas conectadas. Mantener las pruebas locales aisladas y con datos ficticios. Validar con dos empresas de staging antes de dar por comprobada la paridad.
+
+## Fichas de entrada propuestas
+
+Las fichas combinan capacidades actuales y ampliaciones. Se describen como objetivo de diseño para cada pantalla.
+
+### Comercial
+
+| Destino | Primera vista y pestañas | Acción principal | Parámetros | Mejora funcional y visual |
+|---|---|---|---|---|
+| Oportunidades | Bandeja de oportunidades · Hoy, Cartera, Sin asignar | Nueva oportunidad | Origen, responsable inicial y campos obligatorios | Ficha lateral, control de duplicados y siguiente acción al guardar |
+| Pipeline | Tablero por etapa · Tablero, Lista, Pronóstico | Mover oportunidad | Etapas, probabilidad y días sin actividad | Columnas con altura limitada, mover con teclado, registrar motivo de pérdida y recuperar filtros |
+| Seguimientos | Agenda de contactos · Vencidos, Hoy, Próximos | Agendar contacto | Canales, prioridades y plazos de aviso | Reprogramar desde la fila y registrar resultado sin perder el contexto |
+| Presupuestos | Propuestas por estado · Borradores, Enviados, Aceptados | Crear presupuesto | Plantillas por concepto, validez, moneda y topes | Comparar versiones, revisar costos y abrir el proyecto desde una propuesta aceptada |
+| Clientes | Directorio y ficha 360° · Directorio, Actividad, Documentos | Nuevo contacto | Tipos de contacto, etiquetas y datos mínimos | Mostrar próximos pasos, detectar duplicados y vincular proyectos y cobros con permisos |
+| Comunicaciones | Bandeja de mensajes · Borradores, Enviados, Incidencias | Redactar borrador | Remitentes autorizados, firmas y plantillas | Vista previa, historial por contacto y reintentos controlados sin duplicar envíos |
+
+### Trabajo
+
+| Destino | Primera vista y pestañas | Acción principal | Parámetros | Mejora funcional y visual |
+|---|---|---|---|---|
+| Proyectos | Cartera por avance · Cartera, Hitos, Horas | Crear proyecto | Etapas, tarifas y responsables de aprobación | Mostrar bloqueos, margen previsto y desvíos de horas junto al hito afectado |
+| Tareas | Mis tareas de hoy · Hoy, Tablero, Calendario | Crear tarea | Prioridades, estados, recurrencias y avisos | Subtareas, dependencias y delegación con historial de comentarios |
+| Mesa de ayuda | Tickets por vencimiento · Cola, Asignados, Resueltos | Abrir ticket | Canales, horarios y plazos de respuesta | Señalar próximo vencimiento y descontar horas del abono con confirmación |
+| Documentos | Archivos por expediente · Recientes, Carpetas, Vencimientos | Adjuntar archivo | Categorías, acceso, vencimientos y conservación | Previsualizar versiones y avisar faltantes sin exponer archivos restringidos |
+
+### Operación
+
+| Destino | Primera vista y pestañas | Acción principal | Parámetros | Mejora funcional y visual |
+|---|---|---|---|---|
+| Agenda y reservas | Calendario por recurso · Día, Semana, Lista de espera | Reservar turno | Duración, jornadas, feriados y tolerancias | Ver huecos disponibles, confirmar asistencia y reprogramar con control de cruces |
+| Órdenes de trabajo | Tablero de órdenes · Recepción, En curso, Entrega | Abrir orden | Tipos, duración, estados y listas de control | Asignar técnico, registrar materiales y cerrar con evidencia de entrega |
+| Inventario | Existencias y alertas · Existencias, Reposición, Movimientos | Registrar movimiento | Depósito, mínimos y alertas por lote | Escaneo de códigos, conteo guiado y propuesta de reposición por proveedor |
+| Ventas | Pedidos de venta · Pedidos, Entregas, Historial | Nueva venta | Cantidad, listas de precio y descuentos | Reservar existencias, preparar entrega parcial y distinguir venta de cobro |
+| Punto de venta | Caja y catálogo táctil · Caja, Tickets, Arqueo | Abrir caja | Nombre de caja, medios de pago y topes de descuento | Accesos táctiles, favoritos y devoluciones parciales con control de caja y stock |
+| Compras | Solicitudes y recepciones · Órdenes, Proveedores, Precios | Nueva solicitud | Plazo, cantidad mínima de ofertas y topes por moneda | Comparar por artículo, conciliar diferencias y gestionar notas de crédito por devolución facturada |
+
+### Finanzas
+
+| Destino | Primera vista y pestañas | Acción principal | Parámetros | Mejora funcional y visual |
+|---|---|---|---|---|
+| Administración | Comprobantes por vencer · Pendientes, Cobros, Historial | Crear comprobante | Numeración interna, moneda, vencimientos y plantillas | Vista previa de PDF interno, saldos parciales y trazabilidad hasta el cobro |
+| Tesorería | Caja prevista y saldos · Flujo, Por cobrar, Por pagar | Registrar movimiento | Cuentas, categorías, medios y autorizaciones | Calendario de caja por moneda, conciliación y alertas de pagos repetidos |
+| Abonos | Renovaciones del mes · Renovaciones, Consumos, Historial | Crear abono | Periodicidad, horas incluidas y preaviso | Proyectar renovaciones y mostrar horas consumidas desde cada ticket |
+
+### Personas
+
+| Destino | Primera vista y pestañas | Acción principal | Parámetros | Mejora funcional y visual |
+|---|---|---|---|---|
+| Empleados | Directorio y organigrama · Directorio, Estructura, Ausencias | Crear legajo | Puestos, áreas, jornadas y licencias | Ficha con foto y usuario, ausencias en calendario y cobertura del equipo |
+| Equipo | Personas y accesos · Integrantes, Roles, Historial | Vincular usuario | Roles por empresa y excepciones individuales | Previsualizar permisos efectivos y revisar bajas sin eliminar legajos |
+
+### Gestión
+
+| Destino | Primera vista y pestañas | Acción principal | Parámetros | Mejora funcional y visual |
+|---|---|---|---|---|
+| Reportes | Indicadores por rol · Resumen, Tendencias, Detalle | Guardar vista | Indicadores, períodos, moneda y exportaciones | Abrir el listado filtrado desde cada cifra y comparar con el período anterior |
+| Agentes IA | Asistentes disponibles · Agentes, Borradores, Ejecuciones | Preparar consulta | Modelos autorizados, herramientas y revisión humana | Probar con datos ficticios, mostrar cuenta disponible y revisar fuentes antes de aplicar cambios |
+| Portal de clientes | Accesos compartidos · Accesos, Secciones, Actividad | Preparar invitación | Secciones visibles, vigencia y revocación | Vista previa de lo que verá cada cliente y registro de accesos externos |
+| Configuración | Centro de configuración · Empresa, Módulos, Auditoría | Buscar parámetro | Empresa, rubros, idioma y preferencias | Buscar por nombre de parámetro, restaurar valores y revisar el impacto antes de aplicar |
+| SC Admin | Empresas y planes · Empresas, Planes, Historial | Preparar alta | Planes, cupos y provisión por rubro | Asistente de alta con vista previa del menú y auditoría de cambios, exclusivo del operador de SC |
+
+## Plan de entrega y validación
+
+| Orden | Trabajo | Cómo comprobarlo |
+|---|---|---|
+| 1 | Catálogo único de módulos, configuración por empresa y permisos efectivos para funciones anteriores al sistema de rubros | Cambiar plan y rol en dos empresas. El menú, las rutas y los datos coinciden. Una caja abierta impide desactivar Ventas. Reactivar conserva la actividad. |
+| 2 | Lanzador, Mi día y favoritos con preferencia de inicio, accesos recientes y enlaces compartibles | Desde Inicio se llega a la acción frecuente en dos pasos. Volver recupera los filtros. Recargar mantiene contexto sin mostrar otra empresa. |
+| 3 | Recorrido comercial de SC, desde la oportunidad hasta el proyecto | Probar con más de 60 contactos en una columna. Mover con teclado, aceptar una propuesta y abrir el proyecto una sola vez. |
+| 4 | Rediseño operativo por rubro, agenda, órdenes, inventario, caja y compras | Probar simultaneidad de turnos, venta del último artículo, devoluciones parciales y recepción con diferencias. No duplicar cobros ni stock. |
+| 5 | Administración, tesorería, contratos, personal y soporte | Desde una cifra volver a sus movimientos. Revisar monedas, saldos, horas y ausencias con roles diferentes. |
+| 6 | Portal, comunicaciones, agentes, reportes y acceso central | Revisar revocaciones, auditoría, privacidad de archivos y confirmación humana antes de operaciones externas. |
+
+**Validación transversal**. Probar a 320, 390, 768, 1366 y 1920 px, teclado completo, zoom al 200 %, modo oscuro y movimiento reducido. Comprobar estados vacíos, reintentos de red y acciones simultáneas. Medir tiempo y cantidad de pasos para encontrar un registro, crear una operación y retomar un pendiente antes y después de cada rediseño.
+
+**Candidatos posteriores**. Evaluar un calendario compartido que reúna citas, entregas y vencimientos, reglas de automatización con vista previa e historial y un centro de aprobaciones que reutilice las autorizaciones actuales. La historia clínica y el reconocimiento de documentos siguen como iniciativa separada con datos ficticios, revisión humana obligatoria y controles específicos antes de manejar información real.

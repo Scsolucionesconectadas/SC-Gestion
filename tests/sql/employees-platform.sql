@@ -24,6 +24,7 @@ select pg_temp.denied($q$select public.sc_set_plan(md5('a')::uuid,'base',0)$q$,'
 select public.sc_set_plan(md5('b')::uuid,'services',0);
 select pg_temp.denied($q$select public.sc_set_plan(md5('b')::uuid,'base',0)$q$,'23514');
 select pg_temp.check_true(public.create_guided_organization('Empresa C','pilot-c','ARS','practice',array['agenda']) is not null,'guided creation');
+select pg_temp.check_true(exists(select from public.industry_profiles where sectors='{practice}' and not purchases_enabled and not pos_enabled),'practice starts without purchasing or checkout');
 select pg_temp.check_true(exists(select 1 from public.industry_profiles where sectors='{practice}' and modules='{agenda}'),'guided settings');
 insert into public.employees(organization_id,full_name,department,job_title)
 values(md5('a')::uuid,'Uno','Dirección','Gerencia');

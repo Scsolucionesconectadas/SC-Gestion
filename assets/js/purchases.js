@@ -1,5 +1,5 @@
 import {allowed} from './industries.js';
-import {purchaseBackup,purchaseData,savePurchase,purchaseError,ordered,dayOf,addDays,lineTotal,openQty} from './purchase-data.js?v=20261214h';
+import {purchaseBackup,purchaseData,savePurchase,purchaseError,ordered,dayOf,addDays,lineTotal,bidTotal,bidPrices,unbilled,matchPrices} from './purchase-data.js?v=20261214j';
 export {purchaseBackup};
 const root=()=>document.getElementById('purchasesView');
 let revision=0;
@@ -54,7 +54,7 @@ export async function renderPurchases(app,options={}){
   const fmt=(value,currency)=>esc(money(value,currency));
   const option=(value,text)=>`<option value="${esc(value)}">${esc(text)}</option>`;
   const subject=item=>[item.name,item.sku,item.lot&&'Lote '+item.lot,item.depot||'Principal'].filter(Boolean).join(' · ');
-  const total=po=>lineTotal(quotes.get(po.quote_id).unit_price,po.quantity);
+  const total=po=>bidTotal(po,quotes.get(po.quote_id));
   const summary=po=>po.number?ordered(po):'Solicitud';
   const orderedRows=orders.filter(row=>row.number&&row.status!=='cancelled');
   const filterValues=Object.entries(stages).map(([key,text])=>option(key,text)).join('');
@@ -62,17 +62,17 @@ export async function renderPurchases(app,options={}){
     ['Entregas pendientes',orders.filter(pending).length],['Proveedores activos',vendors.filter(v=>v.active).length]];
   node.innerHTML=`<div class="purchase-area">
     <section class="panel po-head"><div class="po-line">
-      <div><h2>Compras y proveedores</h2><p>Compará ofertas y controlá entregas y pagos.</p></div>
+      <div><h2>Compras y proveedores</h2><p>Compará precios y conciliá cada artículo con su entrega y factura.</p></div>
       <div class="po-tools">${write?button('supplier','Nuevo proveedor')+button('request','Nueva solicitud',true):''}</div></div>
       <div class="po-stats">${metrics.map(([label,n])=>`<div><span>${label}</span><strong>${n}</strong></div>`).join('')}</div>
     </section>
     <section class="panel"><div class="po-line">
       <div class="po-tools" role="group" aria-label="Secciones de compras">
         <button type="button" data-tab="orders">Órdenes</button><button type="button" data-tab="vendors">Proveedores</button>
-        <button type="button" data-tab="report">Análisis</button>
+        <button type="button" data-tab="prices">Historial de precios</button><button type="button" data-tab="report">Análisis</button>
       </div>
       <div class="po-tools">${owner?button('limits','Límites de aprobación'):''}${button('reload','Actualizar')}</div></div>
-      <div class="po-search"><label>Buscar<input type="search" placeholder="Concepto, orden o proveedor"></label>
+      <div class="po-search"><label>Buscar<input type="search" placeholder="Artículo, orden o proveedor"></label>
       <label data-filter>Estado<select><option value="">Todos</option>${filterValues}</select></label></div>
       <p role="status" data-count></p><div class="po-list"></div><div class="po-tools" data-pager></div>
     </section>
@@ -87,7 +87,7 @@ export async function renderPurchases(app,options={}){
     const expected=po.number?addDays(po.approved_on,quotes.get(po.quote_id).lead_days):po.required_on;
     const late=pending(po)&&expected<today;
     return `<article class="po-row"><div><span class="po-label">${summary(po)} · ${po.quantity} u.</span>
-      <h3>${esc(po.subject)}</h3><p>${supplier?esc(supplier):offers(po).length+(offers(po).length===1?' oferta':' ofertas')} · ${po.number?'Entrega':'Se necesita'} ${esc(fmtDate(expected))}</p></div>
+      <h3>${esc(po.subject)}${po.lines.length>1?' + '+(po.lines.length-1)+' más':''}</h3><p>${supplier?esc(supplier):offers(po).length+(offers(po).length===1?' oferta':' ofertas')} · ${po.number?'Entrega':'Se necesita'} ${esc(fmtDate(expected))}</p></div>
       <div><span class="po-badge ${state}">${stages[state]}</span>${late?'<b class="po-alert">Entrega atrasada</b>':''}
       ${po.number?`<p>${fmt(total(po),po.currency)} · ${po.received}/${po.quantity} recibidas</p>`:''}</div>
       <button class="btn btn-secondary" type="button" data-order="${po.id}">Ver detalle →</button></article>`;
@@ -107,26 +107,52 @@ export async function renderPurchases(app,options={}){
       const row=totals.get(key);
       row.count++;row.full+=Number(po.status==='received');
       row.sum+=Math.round(total(po)*100);
-      row.received+=Math.round(bid.unit_price*100)*po.received;
+      row.received+=Math.round(bidTotal(po,bid,'received')*100);
     }
     return [...totals.values()].sort((a,b)=>a.currency.localeCompare(b.currency)||b.sum-a.sum);
+  }
+  function priceHistory(){
+    const seen=new Map(),history=[];
+    const sorted=bids.slice().sort((a,b)=>a.created_at.localeCompare(b.created_at));
+    for(const bid of sorted){
+      const po=orderMap.get(bid.order_id);
+      if(!po||po.status==='cancelled')continue;
+      const supplier=suppliers.get(bid.supplier_id)?.name;
+      const prices=bidPrices(bid);
+      po.lines.forEach((line,i)=>{
+        const key=[bid.supplier_id,po.currency,line.item_id||line.subject.trim().toLowerCase()].join('/');
+        const price=Number(prices[i]),last=seen.get(key);
+        const change=last==null?'Primera oferta':price===last?'Sin variación':
+          (price>last?'+':'')+((price/last-1)*100).toLocaleString('es-AR',{maximumFractionDigits:2})+' %';
+        history.push({subject:line.subject,supplier,price,change,po,accepted:po.quote_id===bid.id,date:bid.created_at});
+        seen.set(key,price);
+      });
+    }
+    return history.reverse();
+  }
+  function priceCard(r){
+    return `<article class="po-row"><div><h3>${esc(r.subject)}</h3>
+      <p>${esc(r.supplier)} · ${esc(app.format.fmtDateTime(r.date))}</p></div>
+      <div><b>${r.po.currency} ${fmt(r.price,r.po.currency)} / u.</b><p>${r.change} · ${r.accepted?'Elegida':'Cotizada'}</p></div>
+      <button class="btn btn-secondary" type="button" data-order="${r.po.id}">Ver ${summary(r.po)}</button></article>`;
   }
   function draw(){
     node.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(tab===b.dataset.tab)));
     find('[data-filter]').hidden=tab!=='orders';
     const q=search.value.trim().toLowerCase();
     const match=s=>s.toLowerCase().includes(q);
-    const rows=tab==='orders'?orders.filter(po=>(!filter.value||stage(po)===filter.value)&&match([po.subject,summary(po),po.supplier_snapshot?.name,
+    const rows=tab==='orders'?orders.filter(po=>(!filter.value||stage(po)===filter.value)&&match([...po.lines.map(l=>l.subject),summary(po),po.supplier_snapshot?.name,
       ...offers(po).map(b=>suppliers.get(b.supplier_id)?.name)].join(' '))):tab==='vendors'?
-      vendors.filter(v=>match([v.name,v.contact,v.tax_id,v.email].join(' '))):report().filter(r=>match(r.name));
+      vendors.filter(v=>match([v.name,v.contact,v.tax_id,v.email].join(' '))):tab==='prices'?
+      priceHistory().filter(r=>match([r.subject,r.supplier,summary(r.po),r.po.currency].join(' '))):report().filter(r=>match(r.name));
     const pages=Math.max(1,Math.ceil(rows.length/12));
     page=Math.max(0,Math.min(pages-1,page));
-    find('[data-count]').textContent=tab==='report'?'Importes aprobados por proveedor y moneda, sin órdenes canceladas.':(rows.length===1?'1 registro':rows.length+' registros');
-    list.innerHTML=rows.slice(page*12,page*12+12).map(tab==='orders'?orderCard:tab==='vendors'?supplierCard:
+    find('[data-count]').textContent=tab==='prices'?'Variación respecto de la oferta anterior del mismo proveedor, artículo y moneda.':tab==='report'?'Importes aprobados por proveedor y moneda, sin órdenes canceladas.':(rows.length===1?'1 registro':rows.length+' registros');
+    list.innerHTML=rows.slice(page*12,page*12+12).map(tab==='orders'?orderCard:tab==='vendors'?supplierCard:tab==='prices'?priceCard:
       r=>`<article class="po-row"><div><h3>${esc(r.name)}</h3><p>${r.full} de ${r.count} órdenes completas</p></div>
       <div><b>${r.currency} · ${fmt(r.sum/100,r.currency)}</b><p>Recibido · ${fmt(r.received/100,r.currency)}</p></div></article>`).join('')||
       `<p class="po-empty">${q||filter.value&&tab==='orders'?'Sin coincidencias. Probá con otro filtro.':tab==='report'?'Todavía no hay órdenes aprobadas.':
-        tab==='vendors'?'No hay proveedores registrados.':write?'Creá una solicitud para comparar ofertas y registrar la primera compra.':'Todavía no hay solicitudes.'}</p>`;
+        tab==='prices'?'Todavía no hay precios para comparar.':tab==='vendors'?'No hay proveedores registrados.':write?'Creá una solicitud para comparar ofertas y registrar la primera compra.':'Todavía no hay solicitudes.'}</p>`;
     find('[data-pager]').innerHTML=pages>1?`${page?button('prev','Anterior'):''} Página ${page+1} de ${pages} ${page+1<pages?button('next','Siguiente'):''}`:'';
   }
   search.oninput=filter.onchange=()=>{page=0;draw()};
@@ -151,81 +177,163 @@ export async function renderPurchases(app,options={}){
     if(v)dlg.querySelector('[name=active]').value=v.active?'yes':'no';
   }
   function request(item){
-    const productsField=items.length?`<label class="po-wide">Destino<select name="item_id"><option value="">Servicio o gasto sin stock</option>
-      ${items.map(i=>option(i.id,subject(i))).join('')}</select></label>`:'<p class="po-wide">Compra sin movimiento de stock. Para recibir mercadería, primero cargá el producto en Inventario.</p>';
-    open('Nueva solicitud',form('request',productsField+input('subject','Concepto',120,'',true)+num('quantity','Cantidad')+
-      date('required_on','Se necesita el',today)+`<label>Moneda<select name="currency"><option>ARS</option><option>USD</option></select></label>`+
-      (can('projects.view')?`<label class="po-wide">Proyecto<select name="project_id"><option value="">Sin proyecto</option>${app.data.projects.map(p=>option(p.id,p.name)).join('')}</select></label>`:''),
-      'Crear solicitud'));
-    const f=dlg.querySelector('form').elements;
-    f.currency.value=org.default_currency||'ARS';
-    if(f.item_id){
-      f.item_id.onchange=()=>{
-        const selected=products.get(f.item_id.value);
-        f.subject.value=selected?subject(selected).slice(0,120):'';
-        f.quantity.value=selected?Math.max(1,selected.minimum-selected.units):1;
-      };
-      if(item){f.item_id.value=item;f.item_id.onchange()}
-    }
+    open('Nueva solicitud',form('request',
+      date('required_on','Se necesita el',addDays(today,app.data.industry?.purchase_days??0))+
+      `<label>Moneda<select name="currency"><option>ARS</option><option>USD</option></select></label>`+
+      (can('projects.view')?`<label class="po-wide">Proyecto<select name="project_id"><option value="">Sin proyecto</option>${app.data.projects.map(p=>option(p.id,p.name)).join('')}</select></label>`:'')+
+      '<div class="po-wide" data-request-lines></div><div class="po-wide po-line">'+button('add-line','＋ Agregar artículo o servicio')+
+      '<small data-line-count></small></div>','Crear solicitud'));
+    dlg.querySelector('[name=currency]').value=org.default_currency||'ARS';
+    addLine(item);
   }
+  function refreshLines(){
+    const rows=dlg.querySelectorAll('[data-request-line]');
+    rows.forEach((row,i)=>{
+      row.querySelector('legend').textContent='Concepto '+(i+1);
+      row.querySelector('button').hidden=rows.length===1;
+    });
+    dlg.querySelector('[data-line-count]').textContent=rows.length+' de 40 conceptos';
+    dlg.querySelector('[data-po-action=add-line]').disabled=rows.length>=40;
+  }
+  function addLine(id){
+    const root=dlg.querySelector('[data-request-lines]');
+    if(root.children.length>=40)return;
+    const row=document.createElement('fieldset');
+    row.dataset.requestLine='';
+    row.innerHTML=`<legend></legend><div class="po-line-grid">
+      ${items.length?`<label class="po-wide">Destino<select name="item_id"><option value="">Servicio o gasto sin stock</option>
+        ${items.map(i=>option(i.id,subject(i))).join('')}</select></label>`:'<small class="po-wide">Servicio sin stock. Para recibir mercadería, cargá primero el producto en Inventario.</small>'}
+      ${input('subject','Concepto',120,'',true)}${num('quantity','Cantidad')}${button('remove-line','Quitar')}</div>`;
+    root.append(row);
+    const select=row.querySelector('select');
+    if(select){
+      select.onchange=()=>{
+        const selected=products.get(select.value);
+        row.querySelector('[name=subject]').value=selected?subject(selected).slice(0,120):'';
+        row.querySelector('[name=quantity]').value=selected?Math.max(1,selected.minimum-selected.units):1;
+      };
+      if(id){select.value=id;select.onchange()}
+    }
+    refreshLines();
+    if(root.children.length>1)(select||row.querySelector('input')).focus();
+  }
+
   function priceEditor(po){
     const available=vendors.filter(v=>v.active&&!offers(po).some(b=>b.supplier_id===v.id));
     if(!available.length)return '<p>Necesitás un proveedor activo que todavía no haya cotizado esta solicitud.</p>'+button('supplier','Nuevo proveedor');
-    return form('quote',`<label>Proveedor<select name="supplier_id">${available.map(v=>option(v.id,v.name)).join('')}</select></label>`+
-      num('unit_price','Precio unitario final en '+po.currency,'',Math.floor(99999999999999/po.quantity)/100,0.01,0.01)+
+    return form('quote',`<label class="po-wide">Proveedor<select name="supplier_id">${available.map(v=>option(v.id,v.name)).join('')}</select></label>
+      <strong class="po-wide">Precios unitarios finales en ${po.currency}</strong>`+
+      po.lines.map(l=>num('unit_price',esc(l.subject)+' · '+l.quantity+' u.','',999999999999.99,0.01,0.01)).join('')+
       num('lead_days','Entrega en días',1,730,0)+num('terms_days','Días para pagar',available[0].terms_days,365,0)+
       '<output class="po-wide" aria-live="polite"></output>','Agregar oferta');
   }
+  function quantitiesEditor(po,action,available,bid){
+    const billing=action==='bill',returning=action==='return';
+    return po.lines.map((l,i)=>{
+      const max=available[i];
+      if(!max)return '';
+      const line=esc(l.subject);
+      return `<div class="po-wide po-entry" data-index="${i}"><div><strong>${line}</strong>
+        <small>${max} u. ${billing||returning?'sin facturar':'pendientes'} · ${fmt(bidPrices(bid)[i],po.currency)} / u.</small></div>
+        ${num('quantity',billing?'A facturar':returning?'A devolver':'Recibidas',returning?0:max,max,0)}
+        ${billing?num('unit_price','Precio facturado',bidPrices(bid)[i],999999999999.99,0.01,0.01):''}
+        <small class="po-wide po-alert" data-mismatch hidden></small></div>`;
+    }).join('')+input('reference',billing?'Número de comprobante':returning?'Referencia de devolución':'Remito o referencia',60,'',true)+
+      (billing?date('due_on','Vencimiento',addDays(today,bid.terms_days)):returning?input('reason','Motivo',200,'',true):'')+
+      '<output class="po-wide" aria-live="polite"></output>';
+  }
+  function lineFields(editor,po){
+    if(editor.dataset.op==='quote')return {unit_prices:[...editor.querySelectorAll('[name=unit_price]')].map(f=>Number(f.value))};
+    const quantities=po.lines.map(()=>0),unit_prices=[...bidPrices(quotes.get(po.quote_id))];
+    for(const field of editor.querySelectorAll('[data-index]')){
+      const i=Number(field.dataset.index);
+      quantities[i]=Number(field.querySelector('[name=quantity]').value);
+      if(editor.dataset.op==='bill')unit_prices[i]=Number(field.querySelector('[name=unit_price]').value);
+    }
+    return {quantities,unit_prices};
+  }
+  function bindTotals(po,bid){
+    for(const output of dlg.querySelectorAll('output')){
+      const editor=output.form;
+      editor.oninput=()=>{
+        const {quantities,unit_prices}=lineFields(editor,po);
+        const amounts=quantities||po.lines.map(l=>l.quantity);
+        const sum=amounts.reduce((n,q,i)=>n+q*Math.round(100*unit_prices[i]),0);
+        let message='Total · '+po.currency+' '+money(sum/100,po.currency);
+        if(editor.dataset.op==='bill'){
+          const agreed=bidPrices(bid);
+          for(const entry of editor.querySelectorAll('[data-index]')){
+            const i=Number(entry.dataset.index),warning=entry.querySelector('[data-mismatch]');
+            warning.hidden=!quantities[i]||unit_prices[i]===Number(agreed[i]);
+            warning.textContent='Diferencia por unidad · '+money(unit_prices[i]-agreed[i],po.currency);
+          }
+          const ok=matchPrices(quantities,unit_prices,agreed);
+          message+=ok?' · Precios acordados':' · Revisá las diferencias antes de guardar';
+          editor.querySelector('[type=submit]').disabled=!ok;
+        }
+        output.textContent=message;
+      };
+      editor.oninput();
+    }
+  }
   function showOrder(po){
-    const bid=quotes.get(po.quote_id),lines=[...offers(po)].sort((a,b)=>a.unit_price-b.unit_price);
+    const bid=quotes.get(po.quote_id),lines=[...offers(po)].sort((a,b)=>bidTotal(po,a)-bidTotal(po,b));
     const available=lines.filter(b=>suppliers.get(b.supplier_id)?.active);
     const cap=limits?.[po.currency.toLowerCase()];
     const valid=po.status!=='cancelled';
     const showMoney=finance&&valid&&bid;
-    const remaining=openQty(po,expenses);
-    const product=products.get(po.item_id);
-    const canReceive=can('purchases.receive')&&(!po.item_id||allowed(app,'stock','write'));
+    const remaining=unbilled(po,expenses);
+    const incoming=po.lines.map(l=>l.quantity-l.received);
+    const returns=po.lines.map((l,i)=>l.item_id?remaining[i]:0);
+    const canReceive=can('purchases.receive')&&(!po.lines.some(l=>l.item_id)||allowed(app,'stock','write'));
+    const canReturn=canReceive&&can('purchases.return')&&returns.some(q=>q>0);
+    const minimum=app.data.industry?.purchase_offers??1;
+    const enough=available.length>=minimum;
     const canBill=can('billing.write')&&(!po.project_id||can('projects.view'));
     const blocks=lines.map(b=>{
       const selected=po.quote_id===b.id, v=suppliers.get(b.supplier_id);
-      const cost=lineTotal(b.unit_price,po.quantity);
+      const cost=bidTotal(po,b);
       const over=!owner&&cap!=null&&cost>cap;
       return `<article class="po-bid"><div><strong>${esc(selected?po.supplier_snapshot.name:v.name)}</strong>
-        <p>${fmt(b.unit_price,po.currency)} por unidad · Entrega en ${b.lead_days} días · Pago a ${b.terms_days} días</p>
+        <p>Entrega en ${b.lead_days} días · Pago a ${b.terms_days} días</p>
+        <div class="po-costs">${po.lines.map((l,i)=>`<div><span>${esc(l.subject)} · ${l.quantity} × ${fmt(bidPrices(b)[i],po.currency)}</span><b>${fmt(lineTotal(bidPrices(b)[i],l.quantity),po.currency)}</b></div>`).join('')}</div>
         <b>${po.currency} ${fmt(cost,po.currency)}</b> ${selected?'<span class="po-badge received">Elegida</span>':!v.active?'Archivado':
-        po.status==='requested'&&available.length>1&&b.unit_price===available[0].unit_price?'<span class="po-badge">Menor precio</span>':''}</div>
-        ${approve&&v.active&&po.status==='requested'?(over?'<small>Requiere propietario</small>':`<button type="button" class="btn btn-primary" data-approve="${b.id}">Aprobar oferta</button>`):''}</article>`;
+        po.status==='requested'&&available.length>1&&cost===bidTotal(po,available[0])?'<span class="po-badge">Menor precio</span>':''}</div>
+        ${approve&&enough&&v.active&&po.status==='requested'?(over?'<small>Requiere propietario</small>':`<button type="button" class="btn btn-primary" data-approve="${b.id}">Aprobar oferta</button>`):''}</article>`;
     }).join('');
     const deliveries=receipts.filter(r=>r.order_id===po.id).sort((a,b)=>b.created_at.localeCompare(a.created_at));
     const bills=expenses.filter(e=>e.purchase_id===po.id);
+    const itemBreakdown=(qty)=>po.lines.map((l,i)=>qty[i]?l.subject+' × '+qty[i]:null).filter(Boolean).join(' · ');
     open(summary(po)+' · '+po.subject,`
       <div class="po-detail"><span class="po-badge ${stage(po)}">${stages[stage(po)]}</span>
         <b>${po.received} de ${po.quantity} recibidas</b>
-        <p>${po.item_id?esc(product?subject(product):'Producto de inventario'):'Sin stock'} · Se necesita el ${esc(fmtDate(po.required_on))}</p>
+        <p>${po.lines.length} ${po.lines.length===1?'concepto':'conceptos'} · Se necesita el ${esc(fmtDate(po.required_on))}</p>
         ${bid&&valid?`<progress aria-label="Recepción" value="${po.received}" max="${po.quantity}"></progress>${button('pdf','Descargar orden en PDF')}`:''}
-      </div><h3>Ofertas de proveedores</h3>${blocks||'<p>Todavía no hay cotizaciones.</p>'}
+      </div><div class="po-tracking">${po.lines.map((l,i)=>`<article>
+        <div><strong>${esc(l.subject)}</strong><small>${l.item_id?esc(products.has(l.item_id)?subject(products.get(l.item_id)):'Inventario'):'Sin stock'}</small></div>
+        <div><small>Pedido</small><b>${l.quantity}</b></div><div><small>Recibido</small><b>${l.received}</b></div>
+        ${showMoney?`<div><small>Facturado</small><b>${l.received-remaining[i]}</b></div><div><small>Por facturar</small><b>${remaining[i]}</b></div>`:''}
+        </article>`).join('')}</div>
+      <h3>Ofertas de proveedores</h3>
+      ${po.status==='requested'&&!enough?`<p>Se necesitan ${minimum} ofertas de proveedores activos para aprobar. Hay ${available.length}.</p>`:''}${blocks||'<p>Todavía no hay cotizaciones.</p>'}
       ${po.status==='requested'&&write?priceEditor(po):''}
-      ${deliveries.length?'<h3>Recepciones</h3>'+deliveries.map(r=>`<p>${esc(r.reference)} · ${r.quantity} u. · ${esc(app.format.fmtDateTime(r.created_at))}</p>`).join(''):''}
-      ${pending(po)?(canReceive?'<h3>Registrar recepción</h3>'+form('receive',
-        num('quantity','Unidades recibidas',po.quantity-po.received,po.quantity-po.received)+input('reference','Remito o referencia',60,'',true),'Confirmar recepción'):
+      ${deliveries.length?'<h3>Recepciones y devoluciones</h3>'+deliveries.map(r=>`<div class="po-event">
+        <b>${r.is_return?'Devolución':'Remito'} · ${esc(r.reference)}</b><small>${esc(app.format.fmtDateTime(r.created_at))}</small>
+        <p>${esc(itemBreakdown(r.quantities||[r.quantity]))}</p>${r.reason?`<p>${esc(r.reason)}</p>`:''}</div>`).join(''):''}
+      ${pending(po)?(canReceive?'<h3>Registrar recepción</h3>'+form('receive',quantitiesEditor(po,'receive',incoming,bid),'Confirmar recepción'):
         '<p>La recepción requiere permiso de Compras y, para mercadería, escritura en Inventario.</p>'):''}
-      ${showMoney&&po.received?`<h3>Comprobantes del proveedor</h3>
-        ${bills.map(e=>`<p>${esc(e.supplier_reference)} · ${fmt(e.amount,po.currency)} · ${e.voided?'Anulado':e.paid_on?'Pagado':'Pendiente de pago'}</p>`).join('')}
-        ${bills.length?button('cash','Ver en Tesorería'):''}
-        ${remaining>0&&canBill?form('bill',num('quantity','Unidades a facturar',remaining,remaining)+
-          input('reference','Número de comprobante',60,'',true)+date('due_on','Vencimiento',addDays(today,bid.terms_days))+
-          '<output aria-live="polite"></output><small class="po-wide">Se creará un gasto pendiente en Tesorería. No se envía dinero.</small>','Registrar comprobante'):''}`:''}
+      ${canReturn?`<details class="po-return"><summary>Devolver al proveedor</summary><p>Indicá las unidades sin facturar que salen del depósito. Quedarán pendientes de reposición.</p>
+        ${form('return',quantitiesEditor(po,'return',returns,bid),'Confirmar devolución')}</details>`:''}
+      ${showMoney&&bills.length?`<h3>Comprobantes del proveedor</h3>
+        ${bills.map(e=>`<div class="po-event"><b>${esc(e.supplier_reference)} · ${fmt(e.amount,po.currency)} · ${e.voided?'Anulado':e.paid_on?'Pagado':'Pendiente de pago'}</b>
+        <p>${esc(itemBreakdown(e.purchase_quantities||[e.purchase_units]))}</p></div>`).join('')}${button('cash','Ver en Tesorería')}`:''}
+      ${showMoney&&remaining.some(q=>q>0)&&canBill?`<h3>Conciliar factura</h3>
+        <p>Verificá las cantidades recibidas y cargá el precio unitario de la factura. Dejá en cero los artículos que no incluye.</p>
+        ${form('bill',quantitiesEditor(po,'bill',remaining,bid)+'<small class="po-wide">Al confirmar se creará un único gasto pendiente en Tesorería.</small>','Registrar comprobante')}`:''}
       ${approve&&['requested','approved'].includes(po.status)?button('cancel-order','Cancelar compra'):''}`,po);
     const quoteForm=dlg.querySelector('[data-op=quote]');
     if(quoteForm)quoteForm.elements.supplier_id.onchange=()=>{quoteForm.elements.terms_days.value=suppliers.get(quoteForm.elements.supplier_id.value).terms_days};
-    for(const calc of dlg.querySelectorAll('output')){
-      const fields=calc.form.elements;
-      calc.form.oninput=()=>{
-        const price=Number(fields.unit_price?.value??bid?.unit_price),quantity=Number(fields.quantity?.value??po.quantity);
-        calc.textContent='Total · '+po.currency+' '+money(lineTotal(price,quantity),po.currency);
-      };
-      calc.form.oninput();
-    }
+    bindTotals(po,bid);
   }
   const snapshot=()=>({tab,search:search.value,state:filter.value,page});
   const alert=text=>{const el=dlg.querySelector('[role=alert]');el.textContent=text;el.scrollIntoView({block:'nearest'})};
@@ -238,7 +346,7 @@ export async function renderPurchases(app,options={}){
       if(!live())return;
       if(action==='bill')await app.reload();
       if(!live())return;
-      app.notify(({bill:'Comprobante registrado en Tesorería.',vendor:'Proveedor guardado.',request:'Solicitud creada.',limit:'Límites guardados.',receive:'Recepción registrada.',approve:'Orden aprobada.',quote:'Oferta registrada.'})[action]||'Compra actualizada.');
+      app.notify(({bill:'Comprobante registrado en Tesorería.',vendor:'Proveedor guardado.',request:'Solicitud creada.',limit:'Límites guardados.',receive:'Recepción registrada.',return:'Devolución registrada. Stock actualizado.',approve:'Orden aprobada.',quote:'Oferta registrada.'})[action]||'Compra actualizada.');
       if(action==='vendor')return renderPurchases(app,{tab:'vendors'});
       if(action==='request')return renderPurchases(app);
       await renderPurchases(app,{...back,order:action==='cancel'||action==='limit'?null:row?.id});
@@ -253,8 +361,32 @@ export async function renderPurchases(app,options={}){
     if(['subject','name'].some(k=>k in fields&&fields[k].length<2)||('reference' in fields&&!fields.reference))return alert('Completá el concepto, nombre o referencia.');
     for(const k of ['quantity','terms_days','lead_days','unit_price','ars','usd'])if(k in fields)fields[k]=fields[k]===''?null:Number(fields[k]);
     if('active'in fields)fields.active=fields.active==='yes';
-    if(action==='request'){fields.project_id||=null;fields.item_id||=null}
-    if(action==='receive'&&!confirm('¿Confirmar la recepción de '+fields.quantity+' unidades?'+(current.item_id?' Se sumarán al inventario.':'')))return;
+    if(action==='request'){
+      const lines=[...dlg.querySelectorAll('[data-request-line]')].map(r=>({
+        subject:r.querySelector('[name=subject]').value.trim(),item_id:r.querySelector('select')?.value||null,
+        quantity:Number(r.querySelector('[name=quantity]').value)
+      }));
+      const selected=lines.map(l=>l.item_id).filter(Boolean);
+      if(lines.some(l=>l.subject.length<2))return alert('Completá cada concepto con al menos dos caracteres.');
+      if(new Set(selected).size!==selected.length)return alert('Ya agregaste ese producto, lote y depósito. Sumá las cantidades en una línea.');
+      if(lines.reduce((n,l)=>n+l.quantity,0)>1000000)return alert('La orden admite hasta un millón de unidades.');
+      return save(action,{lines,currency:fields.currency,project_id:fields.project_id||null,required_on:fields.required_on});
+    }
+    if(['quote','receive','return','bill'].includes(action)){
+      delete fields.quantity;delete fields.unit_price;
+      Object.assign(fields,lineFields(event.target,current));
+      if(action==='quote'&&bidTotal(current,fields)>=1e12)return alert('El importe total supera el máximo permitido.');
+      if(action!=='quote'){
+        const quantity=fields.quantities.reduce((n,q)=>n+q,0);
+        if(!quantity)return alert('Indicá una cantidad positiva en al menos una línea.');
+        if(action==='return'&&fields.reason.length<3)return alert('Ingresá el motivo de devolución.');
+        if(action==='bill'&&!matchPrices(fields.quantities,fields.unit_prices,bidPrices(quotes.get(current.quote_id))))return alert('Hay diferencias de precio.');
+        if(action!=='bill'){
+          delete fields.unit_prices;
+          if(!confirm(action==='return'?'¿Devolver '+quantity+' unidades y descontarlas del stock?':'¿Confirmar la recepción de '+quantity+' unidades?'))return;
+        }
+      }
+    }
     save(action,fields);
   };
   node.onclick=async event=>{
@@ -266,7 +398,7 @@ export async function renderPurchases(app,options={}){
     if(vendor)return supplier(suppliers.get(vendor));
     if(choice){
       const bid=quotes.get(choice);
-      if(confirm('¿Aprobar la orden para '+suppliers.get(bid.supplier_id).name+' por '+current.currency+' '+money(lineTotal(bid.unit_price,current.quantity),current.currency)+'?'))
+      if(confirm('¿Aprobar la orden para '+suppliers.get(bid.supplier_id).name+' por '+current.currency+' '+money(bidTotal(current,bid),current.currency)+'?'))
         save('approve',{quote_id:choice});
       return;
     }
@@ -280,6 +412,11 @@ export async function renderPurchases(app,options={}){
     if(action==='close')dlg.close();
     if(action==='supplier')supplier();
     if(action==='request')request();
+    if(action==='add-line')addLine();
+    if(action==='remove-line'){
+      b.closest('[data-request-line]').remove();refreshLines();
+      dlg.querySelector('[data-po-action=add-line]').focus();
+    }
     if(action==='cancel-order'&&confirm('¿Cancelar esta compra? No se podrá reabrir.'))save('cancel',{});
     if(action==='cash'){
       const row=current;
@@ -298,7 +435,7 @@ export async function renderPurchases(app,options={}){
       const row=current;
       try{
         b.disabled=true;
-        const {downloadOrder}=await import('./purchase-pdf.js');
+        const {downloadOrder}=await import('./purchase-pdf.js?v=20261214j');
         if(live())await downloadOrder(org,row,quotes.get(row.quote_id),live);
       }catch{if(live())alert('No se pudo generar el documento. Volvé a intentarlo.')}
       finally{b.disabled=false}
@@ -310,4 +447,5 @@ export async function renderPurchases(app,options={}){
   };
   if(options.order&&orderMap.has(options.order))showOrder(orderMap.get(options.order));
   if(options.item&&write&&products.has(options.item))request(options.item);
+  if(options.limits&&owner)find('[data-po-action=limits]')?.click();
 }

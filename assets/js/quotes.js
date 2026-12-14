@@ -52,7 +52,7 @@ function statusPill(status){
 
 function render(){
   const nav=document.querySelector('.nav [data-view="budgets"]');
-  const allowed=app.mode==='demo'||app.hasPermission('quotes.view');
+  const allowed=app.hasPermission('quotes.view');
   if(nav)nav.hidden=!allowed;
   if(!allowed||!$('budgetRows'))return;
   const filter=$('budgetStatusFilter');

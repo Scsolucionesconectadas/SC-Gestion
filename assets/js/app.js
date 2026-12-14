@@ -4,15 +4,15 @@ import Sortable from 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/+esm';
 import dayjs from 'https://cdn.jsdelivr.net/npm/dayjs@1.11.23/+esm';
 import { mountExecution, readExecution, seedDemoStages } from './project-execution.js?v=20261214d';
 import { pilotProfile } from './industries.js';
-import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js?v=20261214i';
+import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js?v=20261214j';
 import { backupOperations } from './operation-data.js?v=20261214i';
-import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes } from './platform.js?v=20261214e';
+import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes } from './platform.js?v=20261214j';
 import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js';
 import { staffRows } from './people.js';
 import { renderTreasury } from './treasury.js';
 import { renderContracts, clearContracts } from './contracts.js';
 import { renderSupport, clearSupport, canSupport } from './support.js';
-import { renderPurchases, clearPurchases, purchaseBackup } from './purchases.js?v=20261214h';
+import { renderPurchases, clearPurchases, purchaseBackup } from './purchases.js?v=20261214j';
 
 const cfg = window.SC_CONFIG || {};
 const initialAuthHash = new URLSearchParams(location.hash.replace(/^#/,''));
@@ -153,7 +153,14 @@ function pipelinePreferences(){
   const staleDays=Math.max(1,Math.min(365,Number(settings.stale_days)||30));
   return {cardLimit,hideEmpty:settings.hide_empty===true,staleDays};
 }
+// The three public samples demonstrate operations rather than the internal SC pipeline.
+const internalDemoViews=new Set(['prospects','pipeline','followups','support','communications','projects','budgets']);
 function hasPermission(code){
+  if(sandbox&&/^(crm|support|communications|quotes|projects)\./.test(code))return false;
+  if(code?.startsWith('purchases.')||code?.startsWith('pos.')){
+    const cfg=data.industry;
+    if(!cfg||cfg.organization_id!==activeOrganization?.id||cfg[code.split('.')[0]+'_enabled']===false)return false;
+  }
   if(currentMembership?.role==='owner')return true;
   const overrides=currentMembership?.permission_overrides||{};
   if(Object.prototype.hasOwnProperty.call(overrides,code))return overrides[code]===true;
@@ -457,6 +464,7 @@ function enterDemo(){
     currentUser={id:currentProfile.id};
     $('trialBanner').hidden=false;
     document.querySelector('.agent-link').hidden=true;
+    document.querySelector('.global-search').hidden=true;
   }
   organizations=[activeOrganization];
   currentMembership={organization_id:activeOrganization.id,user_id:currentUser.id,role:'owner',active:true,permission_overrides:{},notification_preferences:{in_app:true,email:true,daily_digest:false},organizations:activeOrganization};
@@ -498,6 +506,12 @@ function renderOrganizationSwitcher(){
   document.querySelector('[data-view="employees"]').hidden=!canReadEmployees(window.SC_APP)||requiresPasswordChange();
   document.querySelector('[data-view="support"]').hidden=!canSupport(window.SC_APP)||requiresPasswordChange();
   document.querySelector('[data-view="purchases"]').hidden=!hasPermission('purchases.view')||requiresPasswordChange();
+  if(sandbox){
+    document.querySelectorAll('.nav [data-view],[data-view-jump]').forEach(el=>{
+      if(internalDemoViews.has(el.dataset.view||el.dataset.viewJump))el.hidden=true;
+    });
+    $('quickInteractionBtn').hidden=$('newProspectBtn').hidden=$('newProjectBtn').hidden=true;
+  }
   document.querySelectorAll('[data-view="settings"]').forEach(element=>element.hidden=!(hasPermission('organization.manage')||hasPermission('team.manage')));
 }
 
@@ -749,6 +763,7 @@ function loadDemoData(){
 }
 function normalizeDemoData(demo){
   demo.industry ||= pilotProfile(activeOrganization.id);
+  if(sandbox)demo.industry.purchases_enabled??=sandbox!=='practice'||Boolean(demo.purchase_orders?.length);
   demo.profiles=(demo.profiles||[]).map(profile=>({email:'',phone:'',job_title:'',bio:'',avatar_url:null,...profile}));
   ['pipelineStages','prospects','prospectStageHistory','pipelineSavedViews','interactions','tasks','meetings','proposals','proposalSections','proposalItems','proposalVersions','clients','projects','documents','invoices','invoiceItems','payments','taskComments','taskWatchers','notifications','emailMessages','emailTemplates','generatedDocuments','agentDefinitions'].forEach(key=>{
     demo[key]=(demo[key]||[]).map(item=>({...item,organization_id:item.organization_id||activeOrganization.id}));
@@ -801,6 +816,7 @@ function setSidebar(open,{restoreFocus=false}={}){
 }
 
 function setView(view,options){
+  if(sandbox&&internalDemoViews.has(view))view='operations';
   if(!Object.hasOwn(VIEW_META,view))view='dashboard';
   if(view==='support'&&(!canSupport(window.SC_APP)||requiresPasswordChange()))view='dashboard';
   if(view!=='support')clearSupport();
@@ -842,6 +858,7 @@ function setView(view,options){
 }
 
 function renderAll(){
+  document.querySelector('[data-view="purchases"]').hidden=!hasPermission('purchases.view')||requiresPasswordChange();
   renderPriorities(window.SC_APP,activeOrganization?.slug==='soluciones-conectadas');
   if(activeView==='purchases'&&(!hasPermission('purchases.view')||requiresPasswordChange()))setView('dashboard');
   if(activeView==='employees'&&!canReadEmployees(window.SC_APP))setView('dashboard');

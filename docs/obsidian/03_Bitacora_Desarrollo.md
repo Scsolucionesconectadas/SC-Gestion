@@ -1,5 +1,11 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Compras por artículo y tienda por empresa
+
+Se actualizaron Compras, su PDF y el respaldo. Se agregaron las migraciones `purchase_lines` y `module_preferences`, parámetros en Configuración, valores iniciales en Operación, alta guiada y accesos específicos en las tres pruebas locales. Se documentaron tres propuestas de inicio y 26 fichas en [[19_Navegacion_y_modulos]].
+
+PostgreSQL 17 aislado reprodujo 49 migraciones, excluido el cron, y pasó 16 archivos SQL. Edge validó formularios, permisos, parámetros, recepción, devolución, precio discrepante y una sola deuda de dos líneas. Se inspeccionaron la tienda y el diálogo de compra en escritorio y la tienda a 320 px. Pasaron lint y cuatro pruebas de comparación. Falta el piloto de usuarios delegados en dos empresas conectadas.
+
 ## 2026-12-14 - Caja y punto de venta
 
 Se incorporaron `pos.js`, `pos-data.js`, `pos-pdf.js`, `pos.css` y la migración `point_of_sale` con pruebas de interfaz y SQL. Se actualizaron Operación, el respaldo y el comparador de copias. PostgreSQL 17 aislado reprodujo 47 migraciones sin el cron y superó los 14 archivos SQL. Dos cajeros disputando la última unidad registraron una sola venta. Se probaron en Edge el cobro combinado, ticket, devolución, permisos, arqueo y restauración de turno. Revisión visual local entre 320 y 1366 px. Queda el piloto con usuarios delegados en dos empresas.

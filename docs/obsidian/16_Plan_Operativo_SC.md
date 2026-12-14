@@ -1,5 +1,9 @@
 # Plan operativo de SC Gestión
 
+## 2026-12-14 - Bloque 6 · Compras y tienda de módulos
+
+Órdenes multilínea, cotizaciones, entregas y devoluciones por artículo, precios históricos, conciliación y deuda neta. La tienda ya permite ajustar seis módulos por empresa. El siguiente bloque prioriza el catálogo común de derechos y parámetros de los módulos anteriores, seguido del inicio interactivo y la revisión por proceso. Ver [[19_Navegacion_y_modulos]] para alternativas, fichas, orden y criterios de aceptación. Mantener separados el desarrollo clínico y la migración de infraestructura.
+
 ## 2026-12-14 - Bloque 5 · Punto de venta y caja
 
 Turnos por cajero, precios y miniaturas, venta multilínea, descuentos, cobros combinados, ticket interno, devolución total y arqueo con explicación de diferencias. El registro de venta simple sin caja sigue disponible. La caja no genera una segunda entrada en Tesorería. Los cobros y reintegros externos se confirman manualmente. Ver [[06_Comandos_Runbook]].

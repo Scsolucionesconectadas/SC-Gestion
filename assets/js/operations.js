@@ -1,7 +1,7 @@
 import { industries, modules, allowed, healthSectors, templateFor, suggestions } from './industries.js';
 import { addOperation, operationError, readOperations, stepJob, transitions, depotOf, expiry } from './operation-data.js?v=20261214i';
 import {canPos} from './pos-data.js?v=20261214i';
-import {renderPos} from './pos.js?v=20261214i';
+import {renderPos} from './pos.js?v=20261214j';
 
 const $=id=>document.getElementById(id);
 const icon=name=>`<i data-lucide="${name}" aria-hidden="true"></i>`;
@@ -71,7 +71,7 @@ function jobForm(app,key,template,jobs){
     <label>${agenda?template.resource:'Responsable o equipo'}<input list="knownResources" name="resource" required maxlength="64" placeholder="${agenda?'Ej. '+template.resource.split(' o ')[0]+' 1':'Ej. Equipo técnico'}"></label>
     <datalist id="knownResources">${resources.map(text=>`<option value="${esc(text)}"></option>`).join('')}</datalist>
     <div class="job-time"><label>${agenda?'Fecha y hora':'Inicio previsto'}<input type="datetime-local" name="starts_at" required></label>
-    <label>Minutos<input type="number" min="5" max="720" required value="${agenda?30:60}" name="minutes"></label></div>
+    <label>Minutos<input type="number" min="5" max="720" required value="${agenda?(app.data.industry.agenda_minutes??30):(app.data.industry.orders_minutes??60)}" name="minutes"></label></div>
     <small>Hora local de la empresa · ${esc(app.activeOrganization.timezone||'Argentina')}</small>
     <button class="btn btn-primary" type="submit">${agenda?'Reservar turno':'Crear orden'}</button>
   </form>`;
@@ -122,11 +122,11 @@ function inventoryForm(app,key,template,items){
     <form data-form="item">
       <label>Producto<input name="name" required maxlength="100"></label>
       <label>Código SKU<input name="sku" maxlength="40" required></label>
-      <label>Depósito<input name="depot" list="stockDepots" maxlength="60" required value="Principal"></label>
+      <label>Depósito<input name="depot" list="stockDepots" maxlength="60" required value="${esc(app.data.industry.stock_depot??'Principal')}"></label>
       <datalist id="stockDepots">${depots.map(d=>`<option value="${esc(d)}"></option>`).join('')}</datalist>
       ${variantFields(template)}
       <div class="industry-fields"><label>Lote<input name="lot" maxlength="48"></label>
-        <label>Stock mínimo<input name="minimum" type="number" min="0" max="1000000" value="0" required></label></div>
+        <label>Stock mínimo<input name="minimum" type="number" min="0" max="1000000" value="${esc(app.data.industry.stock_minimum??0)}" required></label></div>
       <label>Vencimiento opcional<input name="expires_on" type="date"></label>
       <button class="btn btn-primary" type="submit">Crear producto</button>
     </form></details>`;
@@ -143,7 +143,7 @@ function inventoryForm(app,key,template,items){
      <input type="hidden" name="expected">
      <label hidden>Depósito de destino<input name="destination" list="stockDepots" maxlength="60" required disabled></label>
      <label hidden>Motivo<input name="note" minlength="3" maxlength="160" required disabled></label>`}
-    <label><span data-units>Unidades</span><input name="units" type="number" min="1" max="1000000" value="1" required></label>
+    <label><span data-units>Unidades</span><input name="units" type="number" min="1" max="1000000" value="${sale?esc(app.data.industry.sales_quantity??1):1}" required></label>
     ${sale?'':'<small data-delta aria-live="polite"></small>'}
     ${sale?'<output aria-live="polite"></output><small>Registro interno. Descuenta stock sin emitir factura ni registrar un cobro.</small>':''}
     <button type="submit" class="btn btn-primary">${sale?'Registrar venta':'Guardar movimiento'}</button>

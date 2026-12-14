@@ -59,7 +59,9 @@ export function bindOnboarding(app,form,onCreated){
   const fields=form.elements;
   fields.activity.onchange=()=>{
     fields.accept.checked=false;
-    form.querySelector('[data-setup]').textContent='Módulos iniciales · '+names(suggestions([fields.activity.value]))+
+    const features=suggestions([fields.activity.value]);
+    form.querySelector('[data-setup]').textContent='Módulos iniciales · '+names(features)+
+      (features.includes('stock')?' · Compras':'')+(features.includes('sales')?' · Punto de venta':'')+
       '. Vas a ser propietario. Podés personalizar el perfil después del alta. Sin cargos en el piloto.';
   };
   fields.name.oninput=()=>{

@@ -1,5 +1,9 @@
 # Deploy e Infraestructura
 
+## 2026-12-14 - Entrega de Compras y tienda
+
+Aplicar `purchase_lines` y `module_preferences` en ese orden antes de servir la interfaz `20261214j` en el proyecto activo. El manifiesto espera como mínimo 50 migraciones, 71 tablas, 170 políticas y 68 disparadores. Comprobar RLS, acceso anónimo denegado, historial, configuración, apertura de empresa y menús locales. Conservar el proyecto activo hasta validar la copia integral. Ante un problema con órdenes de varias líneas pausar nuevas operaciones, preservar los movimientos y corregir hacia adelante. La interfaz anterior solo entiende una línea. Evitar volver a usarla para operar sobre órdenes nuevas.
+
 ## 2026-12-14 - Entrega de caja
 
 Aplicar `point_of_sale` antes de la interfaz. El manifiesto completo espera 48 migraciones, 70 tablas, 169 políticas y 66 disparadores. Verificar la lectura restringida y que `anon` no ejecute `pos_step`. Validar la página en vistas de 390 y 1440 px sin generar movimientos reales. Si se retira la interfaz, cerrar los turnos pendientes de forma controlada y conservar tickets, inventario y saldos. No eliminar los vínculos históricos ni cambiar el proyecto de Supabase durante la entrega.

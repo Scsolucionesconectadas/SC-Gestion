@@ -1,5 +1,11 @@
 # Base de Datos
 
+## 2026-12-14 - Detalle de compra y parámetros por empresa
+
+`20261214143053_purchase_lines.sql` crea `purchase_lines` con RLS de lectura por empresa y permiso, secuencia inmutable, lote único por orden y claves compuestas. Copia cada cabecera anterior a su primera línea. `purchase_quotes.unit_prices`, `purchase_receipts.quantities` y `operating_expenses.purchase_quantities` conservan el orden de las líneas. `stock_movements.purchase_receipt_id` identifica el remito o la devolución. La operación transaccional bloquea la orden, valida la revisión y registra los movimientos por producto en orden estable.
+
+`20261214143911_module_preferences.sql` agrega valores iniciales tipados y banderas de Compras y Caja a `industry_profiles` con escritura del propietario y copia de preferencias en `industry_history`. Conserva plan y revisión. El alta guiada decide los valores iniciales, sin reconfigurar empresas existentes. `has_org_permission` exige que el módulo esté habilitado para `purchases.*` y `pos.*`. Los límites de compra también comprueban la activación. Los disparadores validan ofertas activas, apertura y bloqueo de bajas con una caja abierta.
+
 ## 2026-12-14 - Caja y ventas
 
 `20261214141500_point_of_sale.sql` incorpora `pos_catalog` por posición y moneda, `pos_sessions` con exclusividad de cajero y nombre de caja abiertos dentro de la empresa, y `pos_tickets` con líneas históricas, devolución única y medios expresados en centavos. `stock_movements.ticket_id` vincula los movimientos al ticket del mismo tenant. Los permisos de inserción directa en inventario no cubren ese vínculo.

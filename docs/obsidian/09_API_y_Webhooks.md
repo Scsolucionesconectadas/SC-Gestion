@@ -1,5 +1,11 @@
 # API y Webhooks
 
+## 2026-12-14 - Compras por línea
+
+`purchase_step(team,target,expected,action,payload)` conserva su firma. Para `request` usar UUID de orden nuevo, revisión 0, fecha requerida, moneda, proyecto opcional y `lines` con 1 a 40 elementos de concepto `subject`, `quantity` entera e `item_id` opcional. Luego usar la revisión leída. `quote` recibe `unit_prices`, `approve` selecciona `quote_id`, `receive` y `return` reciben `reference` y `quantities` en orden de línea. La devolución requiere `reason`, `purchases.return`, recepción y escritura de inventario. `bill` recibe cantidades, precios acordados por línea, referencia y vencimiento. Los pedidos anteriores de un artículo mantienen el formato escalar. Ante revisión vencida recargar antes de reintentar. Las diferencias bloquean el gasto completo.
+
+`industry_profiles` se modifica con ámbito de empresa y revisión esperada. El alta `create_guided_organization` conserva la firma y toma la selección de Inventario y Ventas para configurar Compras y Punto de venta respectivamente.
+
 ## 2026-12-14 - Operaciones de caja
 
 `pos_step(team,action,shift_id,event_id,expected,payload)` recibe los UUID de empresa, turno y operación, revisión entera y objeto JSON. Requiere Ventas activa con escritura, lectura de Inventario y `pos.use`. Las acciones `price` y `open` usan la moneda vigente y no necesitan turno anterior. `sale` recibe hasta 50 líneas únicas con referencia a la posición, cantidad y precio esperado, porcentaje de descuento entero y montos en centavos para cash, card y transfer. `refund` recibe ticket y motivo. `close` recibe counted y note, obligatoria ante diferencia. Los permisos específicos son `pos.manage`, `pos.discount` y `pos.refund`.

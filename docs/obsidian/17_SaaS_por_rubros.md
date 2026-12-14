@@ -1,5 +1,13 @@
 # SC Gestión por rubro
 
+## 2026-12-14 - Tienda de módulos operativos
+
+El conjunto del plan sigue compuesto por Agenda, Órdenes, Inventario y Ventas. Punto de venta requiere Inventario y Ventas habilitados, además de su interruptor y permisos. Compras es una opción transversal que permite solicitar servicios sin inventario. Las nuevas altas guiadas la activan cuando el perfil incluye Inventario y habilitan Caja con Ventas. El propietario puede cambiarlo y ver el impacto antes de aplicar. Los perfiles existentes conservan ambos interruptores habilitados inicialmente para mantener el servicio.
+
+Parámetros por empresa para duración de turnos y trabajos, depósito y mínimo inicial, cantidad inicial en ventas, nombre de caja, días de entrega y ofertas mínimas de proveedores activos. Los topes de aprobación por moneda se abren desde Compras o su tarjeta de configuración.
+
+En las tres pruebas locales se quitan las entradas comerciales internas de SC, con Agenda para consultorio, operación de tienda para vinoteca y combinación de ambas para estética con tienda. Se conserva Compras en una prueba anterior con órdenes. Esta presentación local no sustituye el control en servidor de los módulos históricos, pendiente en [[19_Navegacion_y_modulos]].
+
 ## 2026-12-14 - Caja en rubros comerciales
 
 Para habilitar Punto de venta se requieren Inventario y Ventas en el plan y en los módulos activos. Sobre esas capacidades, delegar `pos.use` por usuario. La escritura de Ventas habilita operar el turno propio. Gestión de catálogo e historial global, descuentos y devoluciones se delegan por separado. La operación de SC conserva sus módulos elegidos. Únicamente la vinoteca de demostración sin productos ofrece cargar seis ejemplos locales.

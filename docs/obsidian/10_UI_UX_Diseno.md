@@ -1,5 +1,11 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Tienda operativa y navegación propuesta
+
+Configuración → Rubros y módulos presenta seis tarjetas con nombre, estado escrito, dependencia o sugerencia, casilla y botón Configurar. El resumen queda a la vista en escritorios altos. En móvil la grilla pasa a una columna. Los parámetros se conservan al alternar tarjetas. Compras agrupa conceptos con leyendas numeradas, muestra importes por artículo y explica diferencias antes de habilitar la factura. Se reutilizan Lucide, CSS y lectores de PDF existentes.
+
+[[19_Navegacion_y_modulos]] separa la propuesta de inicio, la revisión visual de cada pantalla y las validaciones para las próximas entregas. La grilla general de aplicaciones, Mi día y Favoritos están en evaluación fuera de producción.
+
 ## 2026-12-14 - Punto de venta
 
 La pestaña en Operación combina catálogo filtrable por depósito con carrito y arqueo. El ingreso de un SKU exacto y Enter suma una unidad si existe una sola coincidencia. Una foto JPEG, PNG o WebP se convierte localmente en miniatura JPEG. El catálogo muestra hasta 60 coincidencias y permite acotar por texto. En pantallas estrechas las columnas se apilan y el botón Ver venta muestra el importe y lleva al carrito. Los diálogos nativos mantienen el foco, informan diferencias por texto y reducen movimiento según la preferencia del navegador. Se reutilizan CSS, Lucide y jsPDF del ERP.

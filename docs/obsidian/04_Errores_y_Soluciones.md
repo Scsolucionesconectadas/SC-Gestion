@@ -1,5 +1,11 @@
 # Errores y Soluciones
 
+## 2026-12-14 - Historial de planes y accesos de prueba
+
+El primer ensayo de `module_preferences` falló en `plan history`. Al incorporar preferencias al disparador se habían omitido los campos del plan. Se preservaron `plan_code` e `included` junto a la revisión y se añadieron solo las preferencias tipadas. Reproducir `tests/sql/employees-platform.sql` y `tests/sql/module-preferences.sql` tras modificar el disparador.
+
+En la vinoteca, Presupuestos volvía a mostrarse tras refrescar los datos. `quotes.js` concedía visibilidad por el solo hecho de estar en modo demo. Ahora consulta los permisos de la sesión. `tests/module-store.spec.js` cubre el menú y el enlace directo.
+
 ## 2026-12-14 - La prueba de Empleados se detuvo al comprobar la sesión
 
 **Síntoma**

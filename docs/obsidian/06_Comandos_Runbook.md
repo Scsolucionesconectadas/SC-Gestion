@@ -1,5 +1,11 @@
 # Comandos y Runbook
 
+## 2026-12-14 - Pruebas de compras y configuración
+
+Con el entorno de pruebas instalado, ejecutar `npx playwright test tests/module-store.spec.js tests/purchases.spec.js tests/industries.spec.js tests/point-of-sale.spec.js` y `node --test tests/sc-copy.test.mjs`. En una base de prueba aislada con el esquema completo, ejecutar con `psql -X -v ON_ERROR_STOP=1` los archivos `tests/sql/purchase-lines.sql`, `tests/sql/module-preferences.sql`, `tests/sql/purchasing.sql` y `tests/sql/employees-platform.sql`. Crean datos sintéticos con reversión. No ejecutar esas pruebas en producción.
+
+Desde `?sandbox=wine&view=settings&tab=industry` fijar dos ofertas, abrir Operación y cargar el catálogo ficticio de caja. Crear dos proveedores y una orden de dos artículos. Con una oferta no se puede aprobar. Con dos, aprobar una, recibir, devolver una unidad sin facturar e intentar cambiar un precio en la factura. Verificar el bloqueo, corregir y comprobar una sola deuda por el neto. En `?sandbox=practice` comprobar Agenda sin Compras y activarla con el propietario.
+
 ## 2026-12-14 - Prueba de caja
 
 - En `?sandbox=wine&view=operations&module=pos` usar Cargar productos de ejemplo cuando el inventario está vacío. Abrir Mostrador con fondo inicial. Buscar VIN-01 y pulsar Enter. Agregar otra referencia, aplicar descuento y repartir el total entre efectivo y tarjeta. Descargar el ticket.

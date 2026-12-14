@@ -1,7 +1,7 @@
 import { jsPDF } from 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm';
-import { mountIndustrySettings } from './industry-settings.js';
+import { mountIndustrySettings } from './industry-settings.js?v=20261214j';
 import {canConfigureStaff,mountStaffSettings} from './people.js';
-import { onboarding,bindOnboarding,sampleLinks } from './platform.js';
+import { onboarding,bindOnboarding,sampleLinks } from './platform.js?v=20261214j';
 import { modules as industryModules, moduleIds } from './industries.js';
 
 const app=window.SC_APP;
@@ -72,7 +72,7 @@ function renderQuickCreate(){
     ['budget','Presupuesto','file-spreadsheet','quotes.write'],
     ['project','Proyecto','briefcase-business','projects.write'],['task','Tarea','list-plus','tasks.write'],
     ['invoice','Comprobante','receipt-text','billing.write'],['email','Correo','mail-plus','communications.send']
-  ].filter(item=>app.hasPermission(item[3])||(app.mode==='demo'&&item[3]!=='communications.send'));
+  ].filter(item=>app.hasPermission(item[3])||(app.mode==='demo'&&app.activeOrganization?.id==='demo-sc'&&item[3]!=='communications.send'));
   $('quickCreateMenu').innerHTML='<span class="popover-label">CREAR NUEVO</span>'+options.map(item=>'<button type="button" role="menuitem" data-quick-create="'+item[0]+'"><i data-lucide="'+item[2]+'"></i><span><b>'+item[1]+'</b><small>En '+item[3].split('.')[0]+'</small></span></button>').join('');
 }
 

@@ -8,6 +8,8 @@ with rows_to_check as (
   union all
   select 'public.purchase_orders' as relation, to_jsonb(t) as payload from public.purchase_orders t
   union all
+  select 'public.purchase_lines', to_jsonb(t) from public.purchase_lines t
+  union all
   select 'public.purchase_quotes' as relation, to_jsonb(t) as payload from public.purchase_quotes t
   union all
   select 'public.purchase_receipts' as relation, to_jsonb(t) as payload from public.purchase_receipts t
