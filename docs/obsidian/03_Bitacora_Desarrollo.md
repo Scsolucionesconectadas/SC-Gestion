@@ -1,5 +1,9 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Preparación del traslado a la organización de SC
+
+Inventario del origen consultado con `scripts/sql/verify-sc-copy.sql`. La CLI confirmó que el destino estaba vacío y devolvió 403 para el origen. `scripts/compare-sc-copy.mjs` contrasta informes sin imprimir registros. Pasaron las tres pruebas de `tests/sc-copy.test.mjs`. No se copió información ni se cambió la publicación. Ver [[13_Deploy_Infraestructura]] y [[06_Comandos_Runbook]].
+
 ## 2026-12-14 - Destino de Resend
 
 En `assets/js/workspace.js` el modal deriva el enlace de la URL de Supabase activa y diferencia la existencia de variables de un envío real. [[07_Integraciones]] registra el proyecto publicado. El segundo proyecto de la captura permanece desvinculado. La prueba de `tests/session-employees.spec.js` verificó el destino y una única consulta de estado simulada. Quedan pendientes la configuración privada del remitente y el envío autorizado.

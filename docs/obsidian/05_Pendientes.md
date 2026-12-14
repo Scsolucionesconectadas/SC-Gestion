@@ -1,5 +1,9 @@
 # Pendientes
 
+## Migración de Supabase
+
+- [ ] Unificar acceso administrativo del origen y del destino. Validar la región y la ventana sin escrituras. Completar [[13_Deploy_Infraestructura]] y comprobar usuarios, datos, archivos, cron y funciones antes del cambio de conexión. El destino aún no sirve al ERP.
+
 ## Pendientes activos
 
 - [ ] [[17_SaaS_por_rubros]] Probar el piloto con dos empresas en staging, sesiones reales y roles delegados. Comprobar la publicación de Realtime, el respaldo y la restauración.

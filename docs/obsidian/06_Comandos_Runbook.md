@@ -1,5 +1,16 @@
 # Comandos y Runbook
 
+## 2026-12-14 - Validar la migración de Supabase
+
+Ejecutar `scripts/sql/verify-sc-copy.sql` como administrador en el editor SQL del origen y, una vez restaurada la misma versión, en el destino. Es una consulta de lectura para el volumen actual. Compara huellas agregadas de las tablas del ERP, UUID de Auth, metadatos de archivos, políticas, disparadores, Realtime e historial. Usar la misma zona horaria y rol en ambos extremos. Conservar los JSON en un directorio privado fuera del repositorio.
+
+```powershell
+node --test tests/sc-copy.test.mjs
+node scripts/compare-sc-copy.mjs "$env:USERPROFILE\origen.json" "$env:USERPROFILE\destino.json"
+```
+
+Los códigos de salida son 0 para coincidencia, 1 para diferencias y 2 para informe inválido o RLS deshabilitada. Los mínimos corresponden al inventario del 14 de diciembre. Verificar que los informes sean recientes, de proyectos distintos y que el origen esté sin escrituras. Si hubo bajas legítimas, revalidar los mínimos. La prueba no demuestra la integridad binaria de los archivos, la vigencia de contraseñas, el contenido de las funciones ni la configuración de los proveedores. Seguir [[13_Deploy_Infraestructura]].
+
 ## 2026-12-14 - Pruebas del lote de personal y gestión interna
 
 1. Ejecutar `npm run lint` y `node --check` sobre `assets/js/people.js`, `assets/js/employee-photos.js`, `assets/js/employees.js`, `assets/js/platform.js` y `assets/js/treasury.js`. Ejecutar `npm run test:e2e -- --workers=2` con Edge instalado.

@@ -1,5 +1,9 @@
 # Integraciones
 
+## 2026-12-14 - Proyectos de Supabase
+
+El destino elegido es [SC-Gestion](https://supabase.com/dashboard/project/qawfzhkljxietwxgnchs) de la organización `zesldbfvrmerqcwruzan`. La conexión efectiva se determina con `SUPABASE_URL` en la aplicación publicada. Hasta el corte, Resend para el ERP actual corresponde al proyecto original. Una clave de base de datos no sirve para enviar correos. Los secretos se cargan de forma privada por proyecto. Ver [[13_Deploy_Infraestructura]].
+
 ## 2026-12-14 - Correo de SC Gestión
 
 El frontend publicado y el conector de Supabase identifican el proyecto `sc-crm-comercial` en la organización `Sc Soluciones Conectadas`. Ir a [Edge Functions → Secrets](https://supabase.com/dashboard/project/rcvzfzuisnactwepvcup/functions/secrets) desde una cuenta con acceso a [la organización original](https://supabase.com/dashboard/org/sdhtlrjzecvdabajxgyt). Una cuenta de GitHub con una organización nueva puede necesitar una invitación al equipo original. No crear un segundo backend para cargar una clave.

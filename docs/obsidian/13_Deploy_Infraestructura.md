@@ -1,5 +1,19 @@
 # Deploy e Infraestructura
 
+## 2026-12-14 - Cambio de proyecto de Supabase solicitado por SC
+
+Producción sigue en `sc-crm-comercial` (São Paulo). SC eligió `SC-Gestion` (Oregón) de su organización como destino. El inicio de sesión en Supabase con GitHub habilita acceso según la membresía. No migra la aplicación ni su base. El conector actual consulta el origen y carece de acceso al destino. La CLI de SC ve el destino y recibe 403 en el origen. Resolver el acceso en el equipo del origen o con soporte. Evitar modificar el destino vacío antes de tener un respaldo recuperable. No enviar credenciales por chat.
+
+### Procedimiento de migración
+
+1. Verificar acceso de administración a ambos proyectos. Revisar la región elegida y la continuidad de los respaldos. Congelar escrituras en la ventana acordada, incluyendo tareas automáticas. Mantener el origen recuperable y tomar un inventario con [[06_Comandos_Runbook]].
+2. Seguir la [guía oficial de respaldo y restauración](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore) en un entorno administrativo protegido fuera del repositorio. Conservar roles, esquema, datos e historial `supabase_migrations`. Restringir el acceso al respaldo, que incluye información privada de Auth. Verificar Vault y cifrado antes de copiar. En la revisión inicial no había entradas de Vault. No reutilizar claves de servicio.
+3. Restaurar en el destino vacío con transacción y parada ante error. Comprobar `btree_gist` y `pg_cron`, trigger de alta de perfiles en Auth, políticas de Storage y publicación `supabase_realtime` para `industry_profiles`. Recrear la tarea `sc-overdue-task-notifications` una sola vez y mantenerla detenida hasta el corte. No reproducir todas las migraciones sobre una restauración. Los identificadores de las tres primeras versiones del repositorio difieren de los remotos.
+4. Transferir también los archivos con la API oficial de Storage. Preservar rutas, propietarios, privacidad y permisos. Comparar contenido binario y probar lectura autorizada y denegada. La copia de PostgreSQL solo cubre metadatos. Revisar referencias absolutas al dominio anterior. Confirmar la igualdad del inventario antes de aplicar mejoras posteriores.
+5. Reconfigurar Auth, URL del sitio, redirecciones, restricciones de alta, proveedor de correo y secretos del destino en su panel privado. Revisar las cuatro funciones `account-recovery`, `ai-agent`, `chatgpt-oauth` y `communications`, respetar `verify_jwt` de `supabase/config.toml` y verificar callbacks. Revisar secretos por nombre y finalidad. Ninguna prueba debe disparar mensajes reales sin autorización.
+6. En un entorno de ensayo validar login, renovación, aislamiento, datos históricos, Storage, Realtime y funciones. Hacer el corte con URL y clave publicable **del mismo destino** en `assets/js/config.js`. Programar nueva autenticación en los clientes. Validar antes de habilitar escrituras y cron. No tocar DNS por este cambio.
+7. Si falla antes de admitir escrituras, restablecer ambos valores del frontend y la tarea original. Si hubo escrituras, aislar ambos extremos y reconciliar primero los cambios. Conservar la base anterior hasta la aceptación. Las mejoras locales posteriores a `employee_directory` tienen un ciclo de entrega independiente.
+
 ## 2026-12-14 - Lote local pendiente de staging
 
 Las cinco migraciones descritas en [[08_Base_de_Datos]] se prueban en orden antes del frontend. Comprobar copia recuperable, permisos de Storage, operador designado en entorno de ensayo, altas por ambas rutas y dos usuarios de empresas distintas. El alta quedará bloqueada si falta autorizar el operador. Probar la renovación de enlaces de fotos, la concurrencia de cupos y Realtime con el servicio real.
