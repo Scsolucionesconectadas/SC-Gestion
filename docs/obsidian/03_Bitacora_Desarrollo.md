@@ -1,5 +1,9 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Servidor de pruebas de navegador
+
+`scripts/serve-tests.py` reutiliza conexiones locales. Tras un error de red en la prueba de Empleados pasaron dos repeticiones individuales. Se comprobó el transporte de HTML y módulos por una conexión y la restricción de directorios. El cambio se limita a las pruebas. Ver [[04_Errores_y_Soluciones]].
+
 ## 2026-12-14 - Publicación por etapas en el dominio del ERP
 
 Se publicó `b2305ca` y se preparó `11bdfc7` para la segunda entrega sobre la misma base. Las nueve migraciones de [[13_Deploy_Infraestructura]] quedaron aplicadas. La verificación del inventario conservó los totales de usuarios, membresías, oportunidades y objetos. Se comprobaron RLS y permisos anónimos de soporte. Pasaron diez suites SQL locales, tres pruebas del comparador y las pruebas dirigidas de ambas entregas. Se actualizaron [[00_Contexto_Proyecto]], [[05_Pendientes]] y [[16_Plan_Operativo_SC]]. Siguen pendientes la asignación del operador, el ensayo con usuarios reales y la copia al destino.

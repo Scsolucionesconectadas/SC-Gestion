@@ -1,5 +1,19 @@
 # Errores y Soluciones
 
+## 2026-12-14 - La prueba de Empleados se detuvo al comprobar la sesión
+
+**Síntoma**
+
+Playwright agotó 30 segundos al esperar el catálogo. La traza indicó `ERR_NO_BUFFER_SPACE` al pedir `employee-photos.js` en 127.0.0.1. El módulo principal quedó sin inicializar. Dos repeticiones aisladas pasaron.
+
+**Solución aplicada**
+
+`scripts/serve-tests.py` usa HTTP/1.1 y un tiempo de espera de 10 segundos para reutilizar conexiones durante las pruebas paralelas. Se verificó la descarga de la página y dos módulos por un único socket, las longitudes de respuesta y la denegación de acceso a `/docs/`.
+
+**Cómo evitarlo**
+
+Ante una espera en el inicio, revisar primero descargas fallidas en la traza y repetir la suite completa. No aumentar el plazo de la prueba para ocultar una carga incompleta.
+
 ## 2026-12-14 - Alta de empresas fuera de SC
 
 **Síntoma**
