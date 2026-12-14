@@ -1,5 +1,9 @@
 # Errores y Soluciones
 
+## 2026-12-14 - El prototipo no abría desde el enlace compartido
+
+La copia inicial existía en una ruta local de Windows. El ERP no servía una URL para verla. Se añadió `/prototipo.html` en el mismo dominio, con recursos propios y una prueba por HTTP en `tests/prototipo.spec.js`. Comprobar el código HTTP y abrirlo sin sesión después de publicar.
+
 ## 2026-12-14 - Historial de planes y accesos de prueba
 
 El primer ensayo de `module_preferences` falló en `plan history`. Al incorporar preferencias al disparador se habían omitido los campos del plan. Se preservaron `plan_code` e `included` junto a la revisión y se añadieron solo las preferencias tipadas. Reproducir `tests/sql/employees-platform.sql` y `tests/sql/module-preferences.sql` tras modificar el disparador.

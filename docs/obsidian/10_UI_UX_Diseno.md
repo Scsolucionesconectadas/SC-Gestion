@@ -1,5 +1,9 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Comparar tres inicios
+
+[Prototipo de navegación](https://erp.scsolucionesconectadas.com.ar/prototipo.html). Cambiar de empresa, probar Aplicaciones, Mi día y Favoritos y simular activaciones en Tienda. El contenido es ficticio. Se restablece al recargar. Las fichas muestran objetivos de diseño de [[19_Navegacion_y_modulos]]. No modifica el inicio del ERP. La política de la página bloquea las conexiones de datos.
+
 ## 2026-12-14 - Tienda operativa y navegación propuesta
 
 Configuración → Rubros y módulos presenta seis tarjetas con nombre, estado escrito, dependencia o sugerencia, casilla y botón Configurar. El resumen queda a la vista en escritorios altos. En móvil la grilla pasa a una columna. Los parámetros se conservan al alternar tarjetas. Compras agrupa conceptos con leyendas numeradas, muestra importes por artículo y explica diferencias antes de habilitar la factura. Se reutilizan Lucide, CSS y lectores de PDF existentes.

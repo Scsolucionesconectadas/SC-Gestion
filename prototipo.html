@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SC Gestión · Tres formas de empezar</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./assets/css/prototipo.css?v=1">
+</head>
+<body>
+<header>
+<div class="brand">
+<span class="mark">SC</span>SC Gestión <small>Prototipo</small>
+</div>
+<div class="line">
+<select id="company" aria-label="Empresa de ejemplo">
+<option value="sc">Soluciones Conectadas</option>
+<option value="wine">Vinoteca</option>
+<option value="practice">Consultorio</option>
+<option value="beauty">Estética y tienda</option>
+</select>
+<button type="button" data-mode="store">Tienda</button>
+</div>
+</header>
+<main>
+<noscript>Para probar los tres inicios, abrí esta dirección en tu navegador con JavaScript habilitado.</noscript>
+<div class="bar">
+<div>
+<h1 id="title">Aplicaciones</h1>
+<p id="intro">
+</p>
+</div>
+<nav aria-label="Comparar inicios">
+<button type="button" data-mode="apps">Aplicaciones</button>
+<button type="button" data-mode="today">Mi día</button>
+<button type="button" data-mode="pins">Favoritos</button>
+</nav>
+</div>
+<div class="tools">
+<input type="search" id="query" aria-label="Buscar" placeholder="Buscar módulo o acción…">
+<select id="group" aria-label="Área">
+<option value="">Todas las áreas</option>
+</select>
+<span id="count" aria-live="polite">
+</span>
+</div>
+<div id="notice" role="status">
+</div>
+<section id="out" aria-label="Vista previa">
+</section>
+</main>
+<footer>SC Gestión · Propuesta interactiva con datos ficticios · Los cambios duran hasta recargar.</footer>
+<script src="./assets/js/prototipo.js?v=1">
+</script>
+</body>
+</html>

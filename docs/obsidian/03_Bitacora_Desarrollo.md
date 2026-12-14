@@ -1,5 +1,9 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Acceso al prototipo de navegación
+
+Se separaron el HTML, los estilos y el script del prototipo en `prototipo.html` y `assets`. El servidor de pruebas admite la ruta. `tests/prototipo.spec.js` comprobó las tres entradas, tienda, teclado, anchos entre 320 y 1440 px y ausencia de peticiones al ERP. El selector de empresa solo alterna ejemplos ficticios.
+
 ## 2026-12-14 - Compras por artículo y tienda por empresa
 
 Se actualizaron Compras, su PDF y el respaldo. Se agregaron las migraciones `purchase_lines` y `module_preferences`, parámetros en Configuración, valores iniciales en Operación, alta guiada y accesos específicos en las tres pruebas locales. Se documentaron tres propuestas de inicio y 26 fichas en [[19_Navegacion_y_modulos]].
