@@ -1,5 +1,11 @@
 # Comandos y Runbook
 
+## 2026-12-14 - Bloque 13
+
+- `npm run lint`, `node --test tests/sc-copy.test.mjs` y `npx playwright test tests/insights.spec.js tests/context-help.spec.js`. Para el recorrido completo usar `npm test`.
+- Solo en una base desechable con las migraciones aplicadas, ejecutar `psql -X -v ON_ERROR_STOP=1 -f tests/sql/insights.sql` con la conexión local seleccionada. Los datos de prueba se revierten al terminar. Verificar el proyecto antes de ejecutar.
+- Para revisión manual, ejecutar `python scripts/serve-tests.py` y abrir `http://127.0.0.1:4173/?sandbox=services&view=reports`. Seguir [[19_Navegacion_y_modulos]].
+
 ## 2026-12-14 - Personas y portal
 
 - `npm run lint` y `node --test tests/sc-copy.test.mjs`.

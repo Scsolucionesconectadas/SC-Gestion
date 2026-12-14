@@ -2,6 +2,10 @@
 -- the original schema and before applying subsequent ERP migrations.
 -- Exposes only counts and aggregate digests, never rows or credential values.
 with rows_to_check as (
+  select 'private.insight_rules' as relation, to_jsonb(t) as payload from private.insight_rules t
+  union all
+  select 'private.insight_events' as relation, to_jsonb(t) as payload from private.insight_events t
+  union all
   select 'private.team_invitations' as relation, to_jsonb(t) as payload from private.team_invitations t
   union all
   select 'public.navigation_preferences' as relation, to_jsonb(t) as payload from public.navigation_preferences t

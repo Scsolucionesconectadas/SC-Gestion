@@ -1,5 +1,13 @@
 # Base de Datos
 
+## 2026-12-14 - Bloque 13
+
+La migración `20261214230000_insight_catalog.sql` crea `private.insight_rules` con clave empresa y tema, revisión, umbral, período, efecto y último editor. `private.insight_events` registra empresa, actor, tema, operación, fecha, período, página, cantidad y efecto. Los índices sirven al historial por tema y al límite por minuto. Ambas tablas tienen RLS y acceso directo denegado a los clientes. El manifiesto de copia incluye las dos.
+
+`public.company_insight` y `private.insight_rows` trabajan con las políticas de las tablas de origen. `private.insight_allowed` comprueba sesión, MFA cuando corresponde, pertenencia activa y permisos. `private.insight_check_limit` serializa por empresa y actor antes del cálculo. `private.insight_control` limita el historial al actor y la edición al propietario, con bloqueo por empresa y tema para comparar revisiones. Mantener `private` fuera de los esquemas expuestos.
+
+Los importes pendientes se calculan por moneda a partir de documentos internos emitidos, débitos y pagos de la misma empresa. Se excluyen borradores, créditos y documentos anulados. La fecha de referencia de cada fuente usa el calendario de la empresa. Una fecha ausente cuenta en el total sin filtro. Faltan métricas de carga y una decisión de retención para los eventos.
+
 ## 2026-12-14 - Coberturas e invitaciones
 
 - `staff_coverage` agrega `industry_profiles.coverage_required` inicialmente desactivado y `staff_days.replacement_id` con referencia compuesta a la misma organización. La exclusión GiST cubre un intervalo inclusivo por reemplazante, incluso pendiente. Se bloquean las fichas en orden de ID para controlar también ausencias cruzadas. Se prohíbe archivar a quien debe cubrir una ausencia vigente o futura o tiene una solicitud sin resolver.

@@ -1,5 +1,22 @@
 # Errores y Soluciones
 
+## 2026-12-14 - Bloque 13
+
+**Síntoma**
+Al pasar de escritorio a móvil los gráficos de Reportes generaban desplazamiento horizontal. Una empresa de prueba de consultorio sin turnos mostraba un aviso de datos incompletos.
+
+**Causa**
+El panel del gráfico conservaba el ancho mínimo del lienzo. Las colecciones de operaciones de prueba se crean al registrar el primer movimiento.
+
+**Solución aplicada**
+Permitir que el panel se reduzca y acotar el lienzo. Para la simulación, tratar una colección de operaciones aún sin inicializar como vacía. Si faltan cobros o se recibe una respuesta incompleta del servidor se mantiene el aviso de error.
+
+**Cómo evitarlo**
+Probar cambios de ancho con el gráfico ya dibujado, consultorios vacíos y errores de sincronización.
+
+**Archivos relacionados**
+`assets/css/insights.css`, `assets/js/insight-data.js`, `tests/insights.spec.js` y `tests/context-help.spec.js`.
+
 ## 2026-12-14 - Cobertura simultánea y alta externa
 
 **Síntoma** El calendario solo permitía controlar las fechas del solicitante. La ficha del cliente mostraba un error si todavía no existía una cuenta externa.

@@ -1,4 +1,6 @@
-import {workflow,showWorkflow} from './workflow-guide.js?v=20261214u';
+import {workflow,showWorkflow} from './workflow-guide.js?v=20261214v';
+import {catalog,available,matches} from './insight-data.js?v=20261214v';
+import {mountInsight} from './insights.js?v=20261214v';
 import {setupResults,guideAccess} from './help-results.js?v=20261214n';
 import {allowed} from './industries.js';
 import {setupLauncher} from './launcher.js?v=20261214n';
@@ -7,7 +9,6 @@ import {viewAllowed} from './module-store.js?v=20261214k';
 const keys={prospects:'crm',followups:'follow',budgets:'quotes',communications:'mail',documents:'docs',
   purchases:'buy',employees:'hr',platform:'admin'};
 const byId=id=>document.getElementById(id);
-const normalize=text=>text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,'');
 const scope=app=>{
   const org=app.activeOrganization?.id, user=app.currentUser?.id, member=app.currentMembership;
   return org&&user&&member?.active&&member.user_id===user&&member.organization_id===org&&
@@ -45,12 +46,24 @@ export function setupHelp(app,canOpen,today){
   const strip=byId('helpStrip'),guide=byId('moduleGuide'),toggle=byId('guideToggle');
   const dialog=byId('helpDialog'),search=byId('helpQuery'),list=byId('helpTopics'),answer=byId('helpAnswer');
   let stamp='',operation=null,ready=app.mode==='demo',current='';
+  const panel=byId('insightPanel');
+  let stopReport,stopAnswer;
+  function clearReport(){
+    stopReport?.();stopReport=null;panel.replaceChildren();
+  }
+  function clearAnswer(){
+    stopAnswer?.();stopAnswer=null;answer.replaceChildren();
+  }
   const results=setupResults(app);
   const topicsForView=()=>ready||app.mode==='demo'?questions(app,app.activeView==='operations'?operation:null,today()):[];
   const followQuestion=q=>{
     const live=topicsForView().find(t=>t.key===q.key);
     if(!live||!canOpen())return;
-    reset();results.show(live,scope(app));render();
+    reset();
+    if(app.mode!=='demo'){
+      current=q.key;dialog.showModal();drawTopics();return;
+    }
+    results.show(live,scope(app));render();
   };
   const launcher=setupLauncher(app,topicsForView,followQuestion);
   const openGuide=open=>{
@@ -60,18 +73,25 @@ export function setupHelp(app,canOpen,today){
   const reset=()=>{
     launcher.clear();
     dialog.close();
-    search.value='';list.replaceChildren();answer.replaceChildren();current='';
+    search.value='';list.replaceChildren();clearAnswer();current='';
   };
   const render=()=>{
     const profile=app.data.industry;
     const key=app.activeView==='operations'?operation?.key:keys[app.activeView]||app.activeView;
     const context=scope(app);
     if(!context||!key||!canOpen()||!viewAllowed(app,app.activeView)){
-      reset();strip.hidden=true;guide.replaceChildren();results.hide();stamp='';return;
+      reset();clearReport();strip.hidden=true;guide.replaceChildren();results.hide();stamp='';return;
     }
     const next=context+'/'+key;
     if(stamp!==next){
-      reset();openGuide(false);stamp=next;
+      reset();clearReport();openGuide(false);stamp=next;
+    }
+    if(key==='reports'&&!stopReport){
+      if(ready||app.mode==='demo')stopReport=mountInsight(app,panel,()=>scope(app)===context&&app.activeView==='reports'&&canOpen());
+      else{
+        byId('commercialReports').hidden=true;
+        panel.textContent='Falta sincronizar el espacio. Actualizá para consultar los informes.';
+      }
     }
     const stages=key==='pipeline'?app.pipelineStages():[];
     const flow=workflow(key,profile,stages);
@@ -92,14 +112,13 @@ export function setupHelp(app,canOpen,today){
     launcher.refresh();
   };
   function drawTopics(){
-    list.replaceChildren();answer.replaceChildren();
+    list.replaceChildren();clearAnswer();
     if(!ready&&app.mode!=='demo'){
       list.textContent='Esperá a que termine la sincronización. Si hay advertencias, recargá la página.';
       return;
     }
-    const words=normalize(search.value).split(/ +/).filter(Boolean);
-    const topics=questions(app,app.activeView==='operations'?operation:null,today())
-      .filter(q=>words.every(w=>normalize(q.title+' '+q.source).includes(w)));
+    const topics=Object.entries(catalog).filter(([key,q])=>available(app,key,'help')&&matches(q,search.value))
+      .map(([key,q])=>({...q,key})).sort((a,b)=>Number(b.view===app.activeView)-Number(a.view===app.activeView));
     if(!topics.length)list.textContent='Sin coincidencias entre tus consultas disponibles. Probá con otro término o abrí la guía.';
     for(const q of topics){
       const button=document.createElement('button');
@@ -108,11 +127,18 @@ export function setupHelp(app,canOpen,today){
       button.onclick=()=>{
         current=q.key;drawTopics();
         list.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+        answer.scrollIntoView({block:'nearest'});
       };
       list.append(button);
       if(current===q.key){
+        const context=scope(app);
+        const local=app.mode==='demo'&&topicsForView().find(item=>item.key===q.key);
+        if(!local||q.view==='operations'){
+          stopAnswer=mountInsight(app,answer,()=>scope(app)===context&&current===q.key&&dialog.open&&canOpen(),q.key,reset);
+          continue;
+        }
         const summary=document.createElement('strong'),go=document.createElement('button');
-        summary.textContent='Resultado · '+q.count();
+        summary.textContent='Resultado · '+local.count();
         go.type='button';go.textContent='Ver resultados de '+q.source+' →';
         go.onclick=()=>followQuestion(q);
         answer.append(summary,document.createTextNode('Fuente · '+q.source+' de '+app.activeOrganization.name+' · Registros cargados en esta vista de la empresa.'),go);
@@ -124,13 +150,17 @@ export function setupHelp(app,canOpen,today){
     render();
     if(strip.hidden)return;
     byId('helpScope').textContent=app.activeOrganization.name+' · '+(app.mode==='demo'?'Datos de prueba':'Solo lectura');
-    drawTopics();dialog.showModal();search.focus();
+    dialog.showModal();drawTopics();search.focus();
   };
   byId('helpGuide').onclick=()=>{reset();openGuide(true);toggle.focus()};
   byId('helpClose').onclick=reset;
   dialog.addEventListener('cancel',reset);
   search.oninput=()=>{current='';drawTopics()};
-  window.addEventListener('sc:workspace',()=>{
+  search.onkeydown=e=>{
+    if(e.key==='Enter'&&list.children.length===1){e.preventDefault();list.firstElementChild.click()}
+  };
+  window.addEventListener('sc:workspace',event=>{
+    if(event.detail?.type==='data')clearReport();
     if(app.activeView!=='operations')operation=null;
     render();
   });
@@ -140,7 +170,7 @@ export function setupHelp(app,canOpen,today){
       if(app.activeView!=='operations')return;
       operation={key,...rows};render();
     },
-    sync(ok){ready=ok;if(!ok){reset();results.hide()}},
-    clear(){results.clear();ready=false;operation=null;stamp='';strip.hidden=true;guide.replaceChildren();reset()}
+    sync(ok){ready=ok;if(!ok){clearReport();reset();results.hide();byId('commercialReports').hidden=true}},
+    clear(){clearReport();results.clear();ready=false;operation=null;stamp='';strip.hidden=true;guide.replaceChildren();reset()}
   };
 }

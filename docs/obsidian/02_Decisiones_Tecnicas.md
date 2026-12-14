@@ -1,5 +1,22 @@
 # Decisiones Técnicas
 
+## 2026-12-14 - Bloque 13 y consultas autorizadas
+
+**Decisión**
+Usar claves de consulta predefinidas. Ejecutar la lectura con los permisos y las políticas del usuario. Reservar la configuración de reglas a los propietarios. Cada regla actúa en la pantalla de quien consulta.
+
+**Motivo**
+Las colecciones que carga el navegador pueden estar incompletas. La comparación y el detalle deben corresponder a la misma consulta y respetar el alcance de cada sesión.
+
+**Impacto**
+La búsqueda filtra palabras en el dispositivo. El servidor recibe una clave, calcula los totales y registra metadatos. Las reglas evaluadas en pantalla no producen envíos ni escrituras comerciales.
+
+**Alternativas consideradas**
+Se descartó calcular saldos a partir de una página y se pospuso el uso de un modelo conversacional.
+
+**Archivos relacionados**
+`assets/js/insight-data.js`, `assets/js/insights.js` y `supabase/migrations/20261214230000_insight_catalog.sql`.
+
 ## 2026-12-14 - Separar reemplazo, identidad y permiso
 
 **Decisión** Registrar una cobertura por ausencia. La empresa elige si es obligatoria al aprobar. Mantener invitaciones independientes para personal y clientes.

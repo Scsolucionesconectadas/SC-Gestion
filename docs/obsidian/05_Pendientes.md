@@ -15,7 +15,8 @@
 - [ ] Bloque 11. Validar el piloto con dos empresas, dos perfiles y comprobantes de ensayo. Revisar permisos de lectura, comparar recibos con los registros y verificar la actualización de los saldos al cambiar de empresa.
 - [ ] Administración. Vincular créditos de clientes a comprobantes específicos y definir cómo autorizar los excedentes de soporte. Los créditos ya reducen el emitido neto. La imputación a una deuda y el cobro de horas extra quedan pendientes.
 - [ ] Verificar permisos de tienda y portal, sesiones concurrentes, cambios de plan y exportación de archivos en dos empresas de ensayo. Revisar los parámetros pendientes y los rediseños de las 26 fichas de [[19_Navegacion_y_modulos]].
-- [ ] Ampliar las preguntas predefinidas con consultas de servidor paginadas, acotadas y auditables. Probar el acceso por rol antes de conectar un modelo conversacional.
+- [ ] Bloque 13. Validar la RPC desde PostgREST con dos empresas de ensayo, dos sesiones y perfiles distintos. Medir el tiempo de respuesta con volumen, definir retención de eventos y verificar revocación, cambios concurrentes y límites antes de publicar.
+- [ ] Bloque 14. Ejecutar pilotos completos por rubro según [[20_Plan_Maestro_SC]]. Evaluar el asistente conversacional cuando exista una integración oficial habilitada. Mantener datos clínicos y acciones externas fuera de Ayuda.
 
 - [ ] [[17_SaaS_por_rubros]] Probar el piloto con dos empresas en staging, sesiones reales y roles delegados. Comprobar la publicación de Realtime, el respaldo y la restauración.
 - [ ] Bloque 12.2. Probar entrega y recepción reales con destinatarios de ensayo autorizados, segundo factor y revocación con dos sesiones. Confirmar el vencimiento y la sustitución del enlace de cliente. Comprobar que una cuenta externa nunca figura en Equipo. Validar roles y límites del plan.
@@ -61,6 +62,7 @@
 
 ## Resueltos
 
+- [x] 2026-12-14. Bloque 13 en local. Consultas paginadas, registro de actividad, comparación de períodos y reglas de presentación con simulación. Ver [[09_API_y_Webhooks]] y [[10_UI_UX_Diseno]].
 - [x] 2026-12-14. Tienda de gestión por empresa, dependencias, excepciones de SC Admin y pruebas de pausa, reactivación, exportación y conversión.
 - [x] 2026-12-14. Inicio personalizable y sincronización de favoritos. Organigrama con dirección compartida e intención de acceso sin credenciales.
 - [x] 2026-12-14. Primera navegación compartida, favoritos locales, guías, centro de ayuda de lectura y prototipo de 26 fichas con ejemplos aislados.

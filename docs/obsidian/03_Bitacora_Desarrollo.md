@@ -1,5 +1,23 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Bloque 13
+
+**Cambios realizados**
+- Nueve consultas con comprobación de acceso por empresa, permisos de origen, paginación, límite por actor y registro de eventos. Ayuda reconoce términos de búsqueda locales.
+- Reportes compara períodos, muestra fechas ausentes y desglosa saldos por moneda. El propietario puede simular, confirmar y desactivar una regla visual.
+
+**Archivos modificados**
+- `index.html`, `assets/css/insights.css` y los módulos de Ayuda, Reportes y Configuración de `assets/js/`.
+- `20261214230000_insight_catalog.sql`, pruebas de navegador y SQL, verificación de copias y notas de Obsidian.
+
+**Validaciones realizadas**
+- 87 pruebas de Playwright en Edge. Tras los ajustes finales se repitieron las 7 de Ayuda y Reportes. Revisión de escritorio y móvil con la demo de servicios y el consultorio de prueba.
+- PostgreSQL 17 aislado, 60 migraciones sin cron y 23 archivos de pruebas. Se repitió `insights.sql` con acceso a cobros sin permiso del directorio, revocación de la membresía y desactivación de la regla.
+- `npm run lint` y las cuatro pruebas de `sc-copy` pasaron. La prueba del cliente usa una RPC simulada y la de PostgreSQL ejecuta la función real en local.
+
+**Pendientes detectados**
+- Pilotear con PostgREST y dos sesiones en ensayo. Quedan pendientes la publicación de los bloques 12.2 y 13 y la integración conversacional. Ver [[20_Plan_Maestro_SC]].
+
 ## 2026-12-14 - Bloque 12.2. Personas y portal
 
 **Cambios realizados**

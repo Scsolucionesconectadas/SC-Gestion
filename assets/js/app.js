@@ -8,7 +8,7 @@ import {cents,invoiceBalances,normalizeReference} from './financials.js?v=202612
 import { pilotProfile } from './industries.js';
 import {baseApps,dataModules,moduleAvailable,viewAllowed,initialPauses} from './module-store.js?v=20261214k';
 import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js?v=20261214q';
-import {setupHelp} from './context-help.js?v=20261214u';
+import {setupHelp} from './context-help.js?v=20261214v';
 import { backupOperations } from './operation-data.js?v=20261214q';
 import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes } from './platform.js?v=20261214r';
 import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js?v=20261214u';
@@ -1343,13 +1343,13 @@ function renderBilling(){
   ];
   $('billingKpis').innerHTML=metrics.map(metric=>'<article class="kpi"><div class="kpi-top"><span class="kpi-label">'+metric[0]+'</span><span class="kpi-icon"><i data-lucide="'+metric[2]+'"></i></span></div><strong class="money-kpi">'+esc(metric[1])+'</strong><small>'+metric[3]+'</small></article>').join('');
   $('invoiceRows').innerHTML=rows.length?rows.map(invoice=>{
-    return '<tr><td><span class="row-main"><b>'+esc(invoice.internal_number)+'</b><small>'+esc(invoice.is_fiscal?'Fiscal':'Interno no fiscal')+'</small></span></td>'+
+    return '<tr data-invoice-source="'+esc(invoice.id)+'"><td><span class="row-main"><b>'+esc(invoice.internal_number)+'</b><small>'+esc(invoice.is_fiscal?'Fiscal':'Interno no fiscal')+'</small></span></td>'+
       '<td>'+esc(clientById(invoice.client_id)?.business_name||'—')+'</td><td>'+esc(labelFrom(invoice.document_type))+'</td><td>'+invoiceAmounts(invoice)+'</td>'+
       '<td>'+businessPill(invoice.status,INVOICE_STATUS_LABELS)+'</td><td>'+fmtDate(invoice.due_date)+'</td><td>'+
       invoiceActions(invoice)+'</td></tr>';
   }).join(''):'<tr><td colspan="7">'+emptyState('Todavía no hay comprobantes internos.','receipt-text')+'</td></tr>';
   $('mobileInvoices').innerHTML=rows.length?rows.map(invoice=>
-    '<article class="mobile-card"><div class="mobile-card-top"><b>'+esc(invoice.internal_number)+'</b>'+businessPill(invoice.status,INVOICE_STATUS_LABELS)+'</div><p>'+esc(clientById(invoice.client_id)?.business_name||'Sin cliente')+'</p>'+invoiceAmounts(invoice)+invoiceActions(invoice)+'</article>'
+    '<article class="mobile-card" data-invoice-source="'+esc(invoice.id)+'"><div class="mobile-card-top"><b>'+esc(invoice.internal_number)+'</b>'+businessPill(invoice.status,INVOICE_STATUS_LABELS)+'</div><p>'+esc(clientById(invoice.client_id)?.business_name||'Sin cliente')+'</p>'+invoiceAmounts(invoice)+invoiceActions(invoice)+'</article>'
   ).join(''):emptyState('Todavía no hay comprobantes internos.','receipt-text');
 }
 function renderTeam(){
@@ -1367,6 +1367,11 @@ function renderTeam(){
 }
 function renderReports(){
   charts.forEach(c=>c.destroy());charts=[];
+  $('commercialReports').hidden=!viewAllowed(window.SC_APP,'reports')||!viewAllowed(window.SC_APP,'prospects');
+  if($('commercialReports').hidden){
+    $('reportKpis').replaceChildren();$('sectorReportRows').replaceChildren();
+    return;
+  }
   const p=data.prospects,total=p.length||1,rep=p.filter(isReply).length,opp=p.filter(isOpportunity).length,clients=p.filter(x=>stageType(x.status)==='won').length;
   const metrics=[
     ['Tasa de respuesta',Math.round(rep/total*100)+'%','message-circle-reply',rep+' de '+p.length],

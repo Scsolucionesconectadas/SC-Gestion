@@ -1,5 +1,18 @@
 # API y Webhooks
 
+## 2026-12-14 - Bloque 13
+
+`POST /rest/v1/rpc/company_insight` requiere sesión autenticada. Ejemplo de parámetros para un informe de 30 días en su primera página.
+
+```json
+{"org":"00000000-0000-0000-0000-000000000001","subject":"billing","op":"report","span":30,"idx":0}
+```
+
+- `subject` admite `today`, `follow`, `tasks`, `clients`, `quotes`, `billing`, `agenda`, `orders` y `stock`. Se exige acceso a la fuente. `help` solo admite el período general. `report`, `history`, `preview` y `save` requieren además `reports.view`.
+- `span` acepta 0, 7, 30 o 90. `idx` va de 0 a 199 con seis filas por página. El resultado trae `day`, `total`, `previous`, `undated`, `money`, `rows`, `rule` y `effect`. `history` devuelve hasta 20 eventos del actor para esa empresa y tema.
+- Solo propietarios pueden simular y guardar. Pasar `threshold` entre 1 y 10000, `behavior` entre `off`, `highlight` y `expand` y `expected` igual a la revisión observada. La UI pide una vista previa antes de guardar. El servidor controla permisos y revisión en ambas operaciones.
+- Se admiten 60 operaciones registradas por minuto por persona y empresa. El historial se consulta aparte. Manejar `42501`, `22023`, `40001` e `insight_limit`. El navegador cancela a los 12 segundos. No se reintenta una escritura automáticamente. Si se interrumpe un guardado, volver a consultar su revisión.
+
 ## 2026-12-14 - Accesos
 
 - `manage_client_portal` mantiene status, grant y revoke. Agrega history e invite. Requiere propietario, sesión apta y verificación adicional cuando corresponde. Secciones disponibles según plan y pausa. Permisos por 7, 30 o 90 días desde el otorgamiento, activación en 24 horas, hasta 20 invitaciones externas por empresa en una hora.

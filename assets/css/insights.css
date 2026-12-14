@@ -1,0 +1,72 @@
+#insightPanel,#commercialReports{min-width:0;margin-bottom:20px}
+#commercialReports>.page-subtitle{margin:24px 0 14px}
+#commercialReports .charts-grid>.panel{min-width:0}
+#commercialReports canvas{max-width:100%}
+.insights{
+  --ins-accent:#075eaf;--ins-tint:#edf6ff;--ins-muted:#49617a;--ins-line:#dae5ef;
+  --ins-bg:#fff;--ins-text:#14273f;
+  font-size:14px;line-height:1.5;color:var(--ins-text);min-width:0;
+  overflow-wrap:anywhere;font-variant-numeric:tabular-nums;container-type:inline-size
+}
+body.dark .insights{
+  --ins-accent:#89cbff;--ins-tint:#193453;--ins-muted:#b2c9df;--ins-line:#344e69;
+  --ins-bg:#152334;--ins-text:#eef7ff
+}
+#insightPanel .insights{border:1px solid var(--ins-line);border-radius:16px;background:var(--ins-bg);box-shadow:0 6px 22px #152a4607}
+.insights :is(h2,h3,p){margin:0;color:inherit}
+.insights :is(h2,h3){font-size:18px;line-height:1.3;letter-spacing:-.02em}
+.insights h2{margin-right:auto}
+.insights :is(select,input){width:auto;max-width:100%;min-width:0;min-height:40px;color:var(--ins-text);background-color:var(--ins-bg);border:1px solid var(--ins-line);border-radius:8px;padding:8px 28px 8px 11px;font-size:14px}
+.ins-bar,.ins-meta,.ins-pager,.ins-row,.ins-confirm,.ins-rule form{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ins-bar{padding:15px 20px;border-bottom:1px solid var(--ins-line)}
+.ins-bar select:first-of-type{font-weight:650}
+.insights .ins-link,#helpDialog .insights .ins-link{
+  display:inline-flex;justify-content:center;align-items:center;background:transparent;
+  color:var(--ins-accent);border:0;border-radius:7px;padding:7px 10px;cursor:pointer;font-weight:650;font-size:13px;min-height:38px
+}
+.insights .ins-link:hover,#helpDialog .insights .ins-link:hover{background:var(--ins-tint)}
+.insights .ins-link:disabled{color:var(--ins-muted);opacity:.65;cursor:default}
+.insights :focus-visible{outline:2px solid var(--ins-accent);outline-offset:2px}
+.ins-body{display:grid;gap:12px;padding:16px 20px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.ins-body[aria-busy=true]{color:var(--ins-muted);min-height:134px;align-content:center}
+.ins-meta,.ins-pager,.ins-confirm{justify-content:space-between}
+.ins-meta,.ins-body small,.ins-pager{color:var(--ins-muted);font-size:13px}
+.ins-numbers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:16px;align-items:center}
+.ins-numbers>div:first-child{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px;color:var(--ins-muted)}
+.ins-numbers strong,#helpAnswer .ins-numbers strong{font-size:36px;line-height:1.1;color:var(--ins-text);letter-spacing:-.03em}
+.ins-numbers>div>b{flex-basis:100%;color:var(--ins-accent);font-size:17px}
+.ins-bars>div{display:grid;grid-template-columns:109px 1fr auto;align-items:center;gap:6px;font-size:13px;margin-block:4px}
+.ins-bars i{height:9px;border-radius:2px;background:var(--ins-accent);transform-origin:left}
+.ins-bars>div+div i{background:#849ab5}
+.insights details{border-top:1px solid var(--ins-line);min-width:0}
+.insights summary{padding-top:12px;color:var(--ins-accent);font-weight:650;cursor:pointer;min-height:38px}
+.insights details[open] summary{margin-bottom:10px}
+.ins-rule form{align-items:end;margin-block:14px}
+.ins-rule label{display:grid;gap:5px;font-size:13px;font-weight:650}
+.ins-rule input{width:140px}
+.ins-alert,.ins-confirm{background:var(--ins-tint);color:var(--ins-accent);border-left:3px solid var(--ins-accent);padding:12px;border-radius:4px}
+.ins-row{padding-block:12px;border-top:1px solid var(--ins-line);gap:8px 16px}
+.ins-row>:first-child{flex:1 1 180px;min-width:0}
+.ins-row small{display:block}
+.ins-row span{font-size:13px;color:var(--ins-muted)}
+#helpAnswer:has(.insights){padding:0;background:transparent}
+#helpAnswer .ins-body{background:var(--ins-bg);border:1px solid var(--ins-line);border-radius:10px}
+[data-invoice-source]:focus{outline:2px solid #2194db;outline-offset:-3px}
+@container (max-width:660px){
+  .ins-bar,.ins-body{padding:14px}
+  .ins-bar h2,.ins-bar select:first-of-type{flex-basis:100%}
+  .ins-bar{gap:6px}
+  .ins-rule label,.ins-rule input,.ins-rule .btn{width:100%}
+  .ins-row>div{flex-basis:100%}
+  .ins-row span{margin-right:auto}
+  .ins-bar select{flex:1 1 170px}
+}
+@container (max-width:470px){
+  .ins-bar select{flex-basis:100%}
+  .ins-bar .ins-link{flex:1}
+}
+@media(prefers-reduced-motion:no-preference){
+  .ins-bars i{animation:ins-bar-in .2s ease-out}
+  .ins-link{transition:background .15s ease}
+  @keyframes ins-bar-in{from{transform:scaleX(0)}}
+}

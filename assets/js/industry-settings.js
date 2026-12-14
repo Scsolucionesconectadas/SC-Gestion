@@ -154,6 +154,7 @@ export function mountIndustrySettings(app,root) {
         ${included?`<button type="button" data-config="${key}" aria-label="Configurar ${item.title}" aria-controls="settings-${key}" aria-expanded="${open.has(key)}">${icon('sliders-horizontal')}Configurar</button>`:''}</div>
         ${included?`<div class="module-fields" id="settings-${key}" ${open.has(key)?'':'hidden'}>
           ${(fields[key]||[]).map(inputField).join('')}
+          ${key==='reports'&&checked&&app.currentMembership.role==='owner'?'<button type="button" class="btn btn-secondary" data-report-rules>Reglas de informes ↗</button>':''}
           ${item.tab?`<button type="button" class="btn btn-secondary" data-settings-link="${item.tab}">${({commercial:'Plantillas y condiciones',staff:'Puestos y jornadas',integrations:'Conexión de agentes'})[item.tab]} ↗</button>`:''}
           ${key==='purchases'&&saved.purchases_enabled!==false?'<button type="button" class="btn btn-secondary" data-limits>Límites de aprobación ↗</button>':''}
         </div>`:''}</article>`;
@@ -208,6 +209,11 @@ export function mountIndustrySettings(app,root) {
       if(!submit.disabled)message.textContent='Aplicá los cambios antes de abrir otra sección.';
       else if(tab&&!tab.hidden)tab.click();
       else message.textContent='Primero activá el módulo y revisá tus permisos.';
+      return;
+    }
+    if(event.target.closest('[data-report-rules]')){
+      if(submit.disabled)app.setView('reports');
+      else message.textContent='Aplicá los cambios antes de editar reglas.';
       return;
     }
     if(event.target.closest('[data-limits]')){

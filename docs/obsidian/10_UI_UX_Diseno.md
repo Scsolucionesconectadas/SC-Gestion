@@ -1,5 +1,13 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Bloque 13
+
+Reportes separa el análisis operativo de los gráficos comerciales. El selector ofrece solo fuentes permitidas. La comparación muestra cifras además de barras, fechas ausentes y saldos por moneda. El detalle se abre con teclado y pagina de seis en seis. Los propietarios tienen un editor con vista previa y confirmación. Cambiar el umbral invalida la simulación.
+
+Ayuda filtra preguntas por términos frecuentes sin enviar el texto escrito. Indica empresa, fuente y modo. Agenda y Órdenes muestran horario y duración. No se incluyen nombres de pacientes ni títulos de turnos. Los estados vacíos y los errores de datos se distinguen.
+
+`assets/css/insights.css` usa el ancho del contenedor, foco visible y barras con una transición CSS de 200 ms si se admite movimiento. No se agregan dependencias. Comprobar el panel y los gráficos a 320, 390, 768 y 1366 px.
+
 ## 2026-12-14 - Empleados, Equipo y portal
 
 El organigrama permite plegar ramas y filtrar por cuenta. La ficha lleva a Equipo para las altas pendientes. El calendario combina mes, área y cobertura. En el legajo, el selector de reemplazo solo aparece en licencias y vacaciones. Los estados usan texto y las acciones de aprobación piden confirmación.

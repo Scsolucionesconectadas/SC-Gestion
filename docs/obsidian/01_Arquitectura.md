@@ -1,5 +1,9 @@
 # Arquitectura
 
+## 2026-12-14 - Bloque 13
+
+`context-help.js` gestiona la sesión del panel de Ayuda y del informe. `insights.js` muestra resultados, historial y reglas. `insight-data.js` limita las claves según la empresa, el módulo y el permiso. En modo conectado delega el cálculo en `company_insight`. Se cancela la consulta al cerrar, cambiar de vista o sincronizar y se comprueba de nuevo el contexto antes de dibujar. Una respuesta inválida muestra un error. Solo las empresas de prueba calculan sobre colecciones locales y guardan metadatos en el navegador.
+
 ## 2026-12-14 - Invitaciones del bloque 12
 
 Equipo y Clientes comparten el transporte de correo y la página de activación. Cada circuito tiene su propio registro privado, prueba y disparador de aceptación. El servidor determina la dirección a partir del registro. Para el portal también genera el enlace, que solo recibe el destinatario. Una identidad confirmada sin membresías accede a proyecciones acotadas mediante RPC. Los legajos y archivos de Storage quedan fuera de ese circuito. Ver [[08_Base_de_Datos]] y [[09_API_y_Webhooks]].

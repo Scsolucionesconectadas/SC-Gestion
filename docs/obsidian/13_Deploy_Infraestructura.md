@@ -1,5 +1,11 @@
 # Deploy e Infraestructura
 
+## 2026-12-14 - Bloque 13
+
+Entrega local. Antes de servir los recursos `20261214v`, validar el bloque 12.2 y aplicar `20261214230000_insight_catalog.sql` en ensayo con autorización. Comprobar el esquema privado, el acceso desde PostgREST y la revocación de permisos en otra sesión. El manifiesto completo espera al menos 61 migraciones, 76 tablas, 177 políticas y 74 disparadores. La reproducción local omite la tarea cron.
+
+Para revertir la interfaz, restaurar el paquete web anterior y conservar las tablas privadas de reglas e historial. Si se requiere suspender la RPC, retirar su permiso de ejecución a `authenticated` mediante una migración de contingencia autorizada. No eliminar datos de auditoría. La conexión del ERP y la migración de proyecto son decisiones separadas.
+
 ## 2026-12-14 - Bloque 12.2
 
 En el proyecto de origen, aplicar `staff_coverage` y `portal_invitations` en ese orden. Actualizar `activate-team` con verificación por enlace y publicar `send-access` con verificación JWT antes de servir `20261214u`. El manifiesto esperado tiene 60 migraciones, 74 tablas, 177 políticas y 74 disparadores. No cambiar el proyecto, DNS ni las credenciales en esta entrega.

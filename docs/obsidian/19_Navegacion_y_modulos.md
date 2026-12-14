@@ -1,5 +1,12 @@
 # SC Gestión · Navegación y mejoras por módulo
 
+## 2026-12-14 - Bloque 13
+
+1. Desde Servicios de prueba, abrir Reportes → Saldos por cobrar. Verificar los dos comprobantes, el saldo parcial y el enlace al documento en Administración.
+2. Elegir Clientes activos, comparar 7, 30 y 90 días y revisar el detalle. Se agrupan registros por su fecha de referencia y estado actual. Los períodos anteriores no reconstruyen el estado histórico.
+3. Como propietario entrar por Configuración → Rubros y módulos → Gestión → Reportes comerciales → Configurar → Reglas de informes. Simular un mínimo, cambiarlo, volver a simular y confirmar. Revisar Mi actividad, recargar y probar la desactivación. La regla solo se evalúa al consultar el informe con el período elegido.
+4. En Ayuda escribir «qué clientes tienen pagos pendientes» o «turnos por confirmar». Probar con permisos revocados, otros rubros y otra empresa. El enlace de fuente abre el módulo. La ficha individual depende de que el registro esté disponible en la vista del usuario.
+
 ## 2026-12-14 - Bloque 12.2
 
 1. En [Empleados de prueba](https://erp.scsolucionesconectadas.com.ar/?sandbox=wine&view=employees) usar el filtro de cuenta o desplegar un equipo. Abrir Legajo y asistencia, registrar una licencia con reemplazo y consultar el calendario por área. El propietario decide en Configuración → Empleados si el reemplazo es obligatorio al aprobar.
