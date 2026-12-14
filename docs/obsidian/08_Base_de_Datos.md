@@ -1,5 +1,13 @@
 # Base de Datos
 
+## 2026-12-14 - Bloque 10. Reservas y saldos
+
+- `20261214200000_schedule_approval.sql` amplía `industry_profiles` y sus instantáneas. `service_jobs` usa hora local de la empresa. Dos exclusiones GiST por organización impiden cruces de recurso y profesional en intervalos semiabiertos. Los bloqueos tienen una sola dimensión y carecen de cliente. El disparador exige agenda válida, revisa estados y aumenta la revisión. La marca de inasistencia acompaña la cancelación de un turno confirmado.
+- `private.portal_access.sections` añade `orders` por selección expresa. El cliente ve título y horario, sin recurso interno. Solo `review_order` cambia la decisión con usuario, fecha y revisión. Un trabajo pendiente o rechazado no puede iniciarse.
+- `depot_leads` identifica depósito por organización y nombre normalizado y vincula la membresía de la misma empresa. Lectura por Inventario, administración por propietario con acceso de escritura. Se incluye en respaldo y verificación de copia.
+- `20261214202500_trade_balances.sql` reemplaza la unicidad de `pos_tickets.refund_of` por un índice y conserva los reintegros previos. El ticket original guarda cantidades por producto y medios acumulados en `returned`. Se bloquean caja y ticket original antes de validar. El precio neto proviene del ticket y los cálculos usan centavos.
+- `operating_expenses` mantiene importe bruto y pago original. `purchase_quantities` indica las unidades facturadas netas. `credit_notes` y `credited_amount` permiten reconstruir cantidades e importes. Una devolución fallida revierte también el crédito. La fecha y autor del pago se mantienen cuando se agrega una nota. El costo del proyecto usa el neto.
+
 ## 2026-12-14 - Bloque 9. Vistas y seguimientos
 
 `20261214192000_commercial_workspace.sql` conserva `pipeline_saved_views`. La clave opcional `filters.layout` admite `board`, `list` y `forecast`. La vista predeterminada pertenece a la persona dentro de la empresa. `organizations.settings.pipeline.layout` da el valor inicial si falta una preferencia.

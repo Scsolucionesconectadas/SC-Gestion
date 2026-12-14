@@ -1,5 +1,11 @@
 # Deploy e Infraestructura
 
+## 2026-12-14 - Bloque 10
+
+Aplicar `schedule_approval` y `trade_balances` antes de publicar los recursos `20261214q`. Comprobar permisos de las funciones nuevas, 57 migraciones en el origen, 74 tablas, 177 políticas y 71 disparadores en el manifiesto. Verificar la comparación con `scripts/sql/verify-sc-copy.sql`. Este cambio mantiene el proyecto Supabase en uso y las autorizaciones existentes.
+
+Para retirar la interfaz, preservar las notas y devoluciones ya registradas. La versión anterior de caja y tesorería desconoce los saldos parciales. Suspender la escritura en esos circuitos antes de volver a un cliente antiguo. Priorizar corrección hacia adelante y conciliar el historial antes de reabrirlos.
+
 ## 2026-12-14 - Orden de publicación de Equipo
 
 Aplicar `20261214184000_team_invitations.sql` antes de la función `activate-team` y publicar finalmente el sitio con `activar.html`. Comprobar que el origen de CORS, la política de conexión de la página y el proyecto del ERP coinciden. La función se ejecuta antes del login y autentica por invitación. No cambiar la verificación de las otras funciones.

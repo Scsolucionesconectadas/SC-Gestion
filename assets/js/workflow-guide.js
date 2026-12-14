@@ -74,19 +74,19 @@ export function workflow(key,profile={},stages=[]){
     agenda:[
       ['Identificá al '+person,medical?'Verificá los datos administrativos. Sin información clínica.':'Buscá el contacto para la reserva.'],
       [context.id==='practice'?'Elegí consultorio':'Elegí el recurso',context.resource+' · '+context.example+'.'],
-      ['Confirmá el turno','Revisá fecha y disponibilidad para '+minutes+' min.'],
+      ['Confirmá el turno','Revisá profesional y recurso para '+minutes+' min. Si hay una ausencia, bloqueá el horario o reprogramá.'],
       [medical?'Registrá la atención':'Finalizá la reserva',medical?'Registrá la llegada y finalizá el turno.':'Al terminar el servicio marcá el turno como finalizado.']
     ],
     orders:[
       ['Recibí el pedido','Detallá el trabajo y el compromiso de entrega.'],
-      ['Iniciá el trabajo','Estimación inicial de '+(profile.orders_minutes??60)+' min.'],
+      ['Iniciá el trabajo','Si requiere aprobación, esperá la respuesta del cliente en su portal. Duración inicial de '+(profile.orders_minutes??60)+' min.'],
       ['Marcá como lista','Confirmá que se completó el trabajo.'],
       ['Entregá','Registrá la entrega para cerrar la orden.']
     ],
     stock:[
       ['Identificá el artículo',context.variant+'.'],
       ['Registrá existencias','Depósito inicial · '+(profile.stock_depot||'Principal')+'.'],
-      ['Controlá los lotes','Verificá unidades y vencimientos.'],
+      ['Controlá los lotes','Verificá saldos, vencimientos y el responsable de cada depósito.'],
       ['Reponé','Revisá alertas. Mínimo inicial de '+(profile.stock_minimum??0)+' unidades.']
     ],
     sales:[
@@ -98,13 +98,13 @@ export function workflow(key,profile={},stages=[]){
       ['Abrí la caja',profile.pos_register||'Mostrador'],
       ['Armá la venta','Revisá cantidades y precios. '+context.variant+'.'],
       ['Cobrá','Verificá el medio de pago y el total.'],
-      ['Cerrá la caja','Contá el efectivo y revisá diferencias.']
+      ['Cerrá la caja','Desde el ticket podés devolver parte de la venta. Revisá los medios de cobro y contá el efectivo.']
     ],
     buy:[
       ['Prepará la solicitud','Cargá cantidades y fecha esperada por artículo.'],
       ['Compará ofertas','Mínimo para aprobar · '+offers+(offers===1?' oferta.':' ofertas.')],
       ['Autorizá y recibí','Respetá los límites y registrá lo recibido por línea.'],
-      ['Conciliá','Contrastá la factura con las entregas y devoluciones.']
+      ['Conciliá','Si devolvés mercadería ya facturada, registrá la nota de crédito en el comprobante del proveedor.']
     ],
     billing:[
       ['Elegí el cliente','Verificá datos y moneda del comprobante interno.'],

@@ -3,19 +3,19 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import Chart from 'https://cdn.jsdelivr.net/npm/chart.js@4.5.1/auto/+esm';
 import Sortable from 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/+esm';
 import dayjs from 'https://cdn.jsdelivr.net/npm/dayjs@1.11.23/+esm';
-import { mountExecution, readExecution, seedDemoStages } from './project-execution.js?v=20261214d';
+import { mountExecution, readExecution, seedDemoStages } from './project-execution.js?v=20261214q';
 import { pilotProfile } from './industries.js';
 import {baseApps,dataModules,moduleAvailable,viewAllowed,initialPauses} from './module-store.js?v=20261214k';
-import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js?v=20261214n';
-import {setupHelp} from './context-help.js?v=20261214p';
-import { backupOperations } from './operation-data.js?v=20261214i';
+import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js?v=20261214q';
+import {setupHelp} from './context-help.js?v=20261214q';
+import { backupOperations } from './operation-data.js?v=20261214q';
 import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes } from './platform.js?v=20261214k';
 import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js?v=20261214n';
 import { staffRows } from './people.js?v=20261214n';
-import { renderTreasury } from './treasury.js';
+import { renderTreasury } from './treasury.js?v=20261214q';
 import { renderContracts, clearContracts } from './contracts.js';
 import { renderSupport, clearSupport, canSupport } from './support.js?v=20261214k';
-import { renderPurchases, clearPurchases, purchaseBackup } from './purchases.js?v=20261214j';
+import { renderPurchases, clearPurchases, purchaseBackup } from './purchases.js?v=20261214q';
 
 const cfg = window.SC_CONFIG || {};
 const initialAuthHash = new URLSearchParams(location.hash.replace(/^#/,''));

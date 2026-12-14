@@ -1,5 +1,11 @@
 # Errores y Soluciones
 
+## 2026-12-14 - Cruces de profesional y saldos parciales
+
+La validación anterior se limitaba al nombre del recurso. Se añadió exclusión por profesional además del control de sala. La prueba comprueba salas distintas, horarios contiguos y un bloqueo por ausencia. La ayuda excluye los bloqueos al contar turnos sin confirmar.
+
+La unicidad de `refund_of` permitía una única devolución. Se controla ahora el saldo de cada línea y medio de cobro con bloqueo del ticket. Una nota de crédito posterior al pago conserva el pago real y distingue el crédito a favor. Las pruebas de SQL y navegador comparan existencias y saldos finales.
+
 ## 2026-12-14 - Pipeline extenso y duplicados aparentes
 
 Con muchas oportunidades en una etapa, el tablero alargaba el recorrido y los filtros demoraban el acceso en celular. Se limitó la altura por columna, se compactaron los controles y se añadió una alternativa en lista. Se conserva el texto si cambia la oportunidad durante un cierre.

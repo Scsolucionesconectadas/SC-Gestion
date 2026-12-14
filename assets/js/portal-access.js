@@ -1,4 +1,4 @@
-const sections={projects:'Proyectos',quotes:'Presupuestos vinculados',billing:'Comprobantes internos',support:'Tickets de soporte'};
+const sections={projects:'Proyectos',quotes:'Presupuestos vinculados',billing:'Comprobantes internos',support:'Tickets de soporte',orders:'Ver y decidir órdenes de trabajo'};
 
 export function mountPortalAccess(app,client,aside){
   if(!aside||app.mode!=='supabase'||app.currentMembership?.role!=='owner'||client.status!=='active'||client.merged_into_id)return;
@@ -6,7 +6,7 @@ export function mountPortalAccess(app,client,aside){
   const host=document.createElement('section');
   host.className='portal-access';
   host.innerHTML=`<details><summary>Portal del cliente</summary>
-    <p>Acceso de consulta con una cuenta externa de correo confirmado. No se envía una invitación.</p>
+    <p>Cuenta externa con correo confirmado. Solo Órdenes permite aprobar o rechazar trabajos. El acceso se habilita sin enviar correos.</p>
     <p role="status" data-state></p>
     <form hidden>
       <fieldset><legend>Información visible</legend>

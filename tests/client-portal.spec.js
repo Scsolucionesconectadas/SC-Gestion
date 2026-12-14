@@ -18,10 +18,15 @@ async function openPortal(page){
           }
         },
         rpc:(name,...args)=>({abortSignal:async()=>{
+          if(name==='review_order'){
+            window.decision=args[0];
+            return {error:null};
+          }
           if(name!=='client_portal'||args.length)throw Error();
           window.reads++;
           return {data:window.revoked?[]:[
-            {client:'Contacto',company:'Estudio',expires_at:'2027-01-01',projects:[{title:'<b>Diseño</b>',progress:60,status:'in_progress'}],support:[]},
+            {client:'Contacto',company:'Estudio',expires_at:'2027-01-01',projects:[{title:'<b>Diseño</b>',progress:60,status:'in_progress'}],support:[],
+              orders:[{id:'a',revision:2,title:'Entrega',time:'14:30',minutes:45,status:window.decision?'approved':'pending'}]},
             {client:'Tienda',company:'Vinoteca',expires_at:'2027-01-01',billing:[{title:'DOC-35',amount:320,currency:'ARS',status:'paid'}]}
           ]};
         }})
@@ -52,6 +57,11 @@ test('portal con MFA, cambio de cuenta, aislamiento de sesión y revocación',as
   await expect(records).toContainText('60%');
   await expect(records).toContainText('Todavía no hay registros');
   await expect(records).not.toContainText('DOC-35');
+  page.once('dialog',dialog=>dialog.accept());
+  await records.getByRole('button',{name:'Aprobar'}).click();
+  await expect(records).toContainText('Aprobada');
+  expect(await page.evaluate(()=>window.decision)).toEqual({job:'a',expected:2,accept:true});
+  await expect(records.getByRole('button',{name:'Aprobar'})).toHaveCount(0);
   for(const width of [1440,820,390,320]){
     await page.setViewportSize({width,height:850});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0);

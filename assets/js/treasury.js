@@ -27,7 +27,13 @@ export function renderTreasury(app,canWrite,balances){
   const old=panel.querySelector('form');
   const prev=old?.dataset.org===org.id?Object.fromEntries(new FormData(old)):{};
   const projects=app.hasPermission('projects.view')?store.projects:[];
-  const expenses=store.expenses||[];
+  // A credit after payment is a claim against the supplier, not cash received.
+  const expenses=(store.expenses||[]).map(row=>{
+    if(!Number(row.credited_amount))return row;
+    const claim=(row.credit_notes||[]).reduce((sum,n)=>sum+(n.after_payment?cents(n):0),0);
+    const balance=cents(row)-Math.round(row.credited_amount*100)+claim;
+    return {...row,amount:balance/100,claim:claim/100,credited:!row.paid_on&&balance===0};
+  });
   const byInvoice=new Map(store.invoices.map(i=>[i.id,i.project_id]));
   panel.innerHTML=`<div class="cash-head"><div><h2>Tesorería</h2><p>Movimientos internos según la fecha de cobro o pago.</p></div>
     ${canWrite?'<button type="button" class="btn btn-primary" data-expense>+ Nuevo gasto</button>':''}</div>
@@ -72,7 +78,7 @@ export function renderTreasury(app,canWrite,balances){
     if(!month){numbers.textContent='Seleccioná un mes.';list.replaceChildren();return}
     numbers.innerHTML=[['Cobros',total(received)],['Gastos pagados',total(paid)],['Flujo neto',total(received)-total(paid)]]
       .map(([title,amount])=>`<div>${title}<b>${esc(money(amount/100,currency))}</b></div>`).join('');
-    const pending=selected.filter(row=>!row.paid_on&&!row.voided);
+    const pending=selected.filter(row=>!row.paid_on&&!row.voided&&!row.credited);
     const projection=cashProjection(today,balances.filter(i=>matches(i,i.project_id)),pending);
     const net=projection.slice(1,4).reduce((sum,b)=>sum+b.incoming-b.outgoing,0);
     const price=amount=>esc(money(amount/100,currency));
@@ -85,7 +91,7 @@ export function renderTreasury(app,canWrite,balances){
     const supplier=search.value.trim().toLowerCase();
     const state=find('[data-state][aria-pressed=true]').dataset.state;
     const matchState=row=>state==='all'||(state==='paid'?Boolean(row.paid_on):
-      !row.paid_on&&!row.voided&&(state==='pending'||row.due_on<today));
+      !row.paid_on&&!row.voided&&!row.credited&&(state==='pending'||row.due_on<today));
     const visible=selected.filter(row=>matchState(row)&&row.supplier.toLowerCase().includes(supplier)&&
       ((!row.paid_on&&!row.voided)||(row.paid_on||row.due_on).startsWith(month)))
       .sort((a,b)=>groupName(a).localeCompare(groupName(b),'es')||
@@ -99,9 +105,11 @@ export function renderTreasury(app,canWrite,balances){
         <div><b>${esc(row.supplier)}</b><p>${esc(row.description)}</p>
           <small>${esc(projectName(row))} · Vence ${esc(fieldDate(row.due_on))}</small></div>
         <div><b>${esc(money(row.amount,currency))}</b>
-        <p>${row.voided?'Anulado':row.paid_on?'Pagado el '+esc(fieldDate(row.paid_on)):row.due_on<today?'Vencido':'Pendiente'}</p></div>
-        ${canWrite&&!row.voided&&!row.paid_on?`<div class="sc-actions" data-row="${esc(row.id)}">
-          <button type="button" class="btn btn-secondary" data-void>Anular</button>
+        <p>${row.credited?'Acreditado':row.voided?'Anulado':row.paid_on?'Pagado el '+esc(fieldDate(row.paid_on)):row.due_on<today?'Vencido':'Pendiente'}</p>
+        ${row.credit_notes?.length?`<small>Notas de crédito · ${esc(money(row.credited_amount,currency))}</small>`:''}
+        ${row.claim?`<p>A favor con el proveedor · ${esc(money(row.claim,currency))}</p>`:''}</div>
+        ${canWrite&&!row.voided&&!row.paid_on&&!row.credited?`<div class="sc-actions" data-row="${esc(row.id)}">
+          ${row.credit_notes?.length?'':'<button type="button" class="btn btn-secondary" data-void>Anular</button>'}
           <button type="button" class="btn btn-secondary" data-paid>Registrar pago de gasto</button></div>`:''}
       </article>`).join('')||'<p>Sin gastos para esta selección.</p>'}`;
   }
@@ -150,12 +158,12 @@ export function renderTreasury(app,canWrite,balances){
     try{
       const insert={...patch,id,organization_id:org.id};
       if(app.mode==='demo'){
-        if(row)Object.assign(row,patch);
+        if(row)Object.assign(store.expenses.find(e=>e.id===row.id),patch);
         else (store.expenses??=[]).push(insert);
         app.saveDemo();
       }else{
         const table=app.supabase.from('operating_expenses');
-        const query=row?table.update(patch).eq('organization_id',org.id).eq('id',id).eq('voided',false).is('paid_on',null):table.insert(insert);
+        const query=row?table.update(patch).eq('organization_id',org.id).eq('id',id).eq('credited_amount',row.credited_amount||0).eq('voided',false).is('paid_on',null):table.insert(insert);
         const result=await query.select('id').maybeSingle();
         if(result.error||!result.data)throw Error('stale');
         if(app.currentUser?.id===actor&&app.activeOrganization?.id===org.id)await app.reload();

@@ -1,0 +1,38 @@
+.schedule-calendar{background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:12px;margin:14px 0}
+.schedule-calendar>div:first-child,.time-slots,.depot-panel form,.industry .order-check{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.schedule-calendar strong{font-size:13px;margin-right:auto}
+.schedule-calendar button,.time-slots button{cursor:pointer;color:var(--accent);background:var(--panel);border:1px solid var(--line);border-radius:9px;min-height:38px;padding:6px 10px;font-size:13px;font-weight:650}
+.schedule-calendar button:hover,.time-slots button:hover,.calendar-days .today{border-color:var(--accent)}
+.calendar-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:10px}
+.calendar-days button{display:grid;gap:3px;padding:7px 0;color:var(--muted)}
+.calendar-days b{font-size:17px;color:var(--text)}
+.calendar-days button[aria-pressed=true],.calendar-days button[aria-pressed=true] b{background:var(--accent);color:white}
+.time-slots small{width:100%}
+.time-slots:empty,.ops-body [hidden]{display:none!important}
+.industry .order-check input{width:18px;min-height:18px;height:18px}
+.schedule-block,.depot-panel{margin:14px 0;border-top:1px solid var(--line);padding-top:8px}
+.depot-panel>div>div{display:grid;gap:8px;border-bottom:1px solid var(--line);font-size:14px;padding:10px 0}
+.depot-panel form{align-items:end}
+.depot-panel label{flex:1 1 170px}
+.ops-list [data-job]{position:relative;overflow-wrap:anywhere;border-inline-start:4px solid var(--accent)}
+.ops-list [data-state=confirmed],.ops-list [data-state=ready]{border-inline-start-color:#098875}
+.ops-list [data-state=done],.ops-list [data-state=cancelled]{border-inline-start-color:var(--line)}
+.ops-list [data-state=block]{border-inline-start-color:#bc6c12;background:var(--panel-2)}
+.job-review{font-weight:650;color:var(--accent)}
+.industry [data-form=job] :is(input,select),.ops-body [data-professional],.industry .schedule-block input{min-width:0;width:100%}
+.industry .ops-body section,.ops-body label,.ops-body [data-job]{min-width:0}
+.industry .job-filters{flex-wrap:wrap}
+@media(max-width:540px){
+  .calendar-days{gap:3px}
+  .calendar-days button{font-size:11px}
+  .calendar-days b{font-size:14px}
+  .schedule-calendar{padding:7px}
+  .schedule-calendar strong{order:-1;flex-basis:100%}
+  .schedule-calendar>div:first-child{justify-content:space-between}
+  .ops-body .ops-actions button{flex:auto}
+}
+@media(prefers-reduced-motion:no-preference){
+  .schedule-calendar button,.time-slots button{transition:background-color .15s,color .15s,border-color .15s}
+  .schedule-block[open]>form,.depot-panel>div:not([hidden]){animation:ops-open .16s ease-out}
+  @keyframes ops-open{from{opacity:0;transform:translateY(-4px)}}
+}

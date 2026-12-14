@@ -1,5 +1,12 @@
 # API y Webhooks
 
+## 2026-12-14 - Bloque 10. Contratos de operación
+
+- El cliente autorizado por `manage_client_portal` con sección `orders` puede llamar a `review_order(job, expected, accept)` con UUID, revisión y decisión booleana. El servidor comprueba identidad, acceso vigente, empresa, ficha, módulo y estado. Solo se admite la primera decisión. Ante una respuesta perdida, volver a consultar `client_portal()`.
+- `pos_step` con acción `refund` recibe ticket, motivo, lista `quantities` en el orden original y `prior` con el acumulado visible. Un reintegro total anterior al cambio sigue siendo válido si no hubo devoluciones previas. El servidor recalcula el precio descontado y distribuye el reintegro por tarjeta, transferencia y efectivo hasta agotar el saldo original de cada medio.
+- `credit_purchase(team,target,expected,payload)` exige acceso a Compras, devoluciones, recepción, Inventario y Administración. El cuerpo contiene `expense_id`, `paid_on`, `quantities`, `reference` y `reason`. Registra una nota interna y reutiliza la devolución de mercadería de la orden en una transacción.
+- Las funciones expuestas usan permisos del invocador y delegan operaciones atómicas a funciones privadas con validación de identidad y permisos. Acceso anónimo revocado. Ante `40001` actualizar, ante `23514` revisar estado o saldos y ante `42501` comprobar permisos. Los cruces de agenda devuelven `23P01`. No reintentar pagos o devoluciones automáticamente.
+
 ## 2026-12-14 - Seguimientos y filtros comerciales
 
 - `save_pipeline_view(p_organization_id, p_name, p_filters, p_is_default)` conserva los filtros anteriores y acepta `layout`. Requiere `crm.view`. La pantalla restaura la opción guardada para la empresa.

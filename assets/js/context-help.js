@@ -1,4 +1,4 @@
-import {workflow,showWorkflow} from './workflow-guide.js?v=20261214p';
+import {workflow,showWorkflow} from './workflow-guide.js?v=20261214q';
 import {setupResults,guideAccess} from './help-results.js?v=20261214n';
 import {allowed} from './industries.js';
 import {setupLauncher} from './launcher.js?v=20261214n';
@@ -28,7 +28,7 @@ export function questions(app,operation,today){
   if(op==='stock'&&allowed(app,op))
     add('stock','¿Cuántos lotes llegaron al mínimo de stock?','operations','Inventario',operation.items,r=>r.units<=r.minimum);
   if(op==='agenda'&&allowed(app,op))
-    add('agenda','¿Cuántos turnos esperan confirmación?','operations','Agenda',operation.jobs,r=>r.kind===op&&r.status==='new');
+    add('agenda','¿Cuántos turnos esperan confirmación?','operations','Agenda',operation.jobs,r=>r.kind===op&&!r.blocked&&r.status==='new');
   if(op==='orders'&&allowed(app,op))
     add('orders','¿Cuántas órdenes están listas para entregar?','operations','Órdenes',operation.jobs,r=>r.kind===op&&r.status==='ready');
   add('tasks','¿Cuántas tareas tengo pendientes?','tasks','Tareas',app.data.tasks,

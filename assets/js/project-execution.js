@@ -1,4 +1,4 @@
-import {mountCosts,priceDemo} from './project-costs.js';
+import {mountCosts,priceDemo} from './project-costs.js?v=20261214q';
 
 const formatHours = value => new Intl.NumberFormat('es-AR', {maximumFractionDigits: 2}).format(value) + ' h';
 const sameProject = (row, project) => row.project_id === project.id && row.organization_id === project.organization_id;

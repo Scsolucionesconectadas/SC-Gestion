@@ -1,5 +1,5 @@
-import {readPos,savePos,canPos,methods,netPrice,expectedCash,cents,receiptCode,posError,limit,loadWineSamples} from './pos-data.js?v=20261214i';
-import {depotOf,expiry} from './operation-data.js?v=20261214i';
+import {readPos,savePos,canPos,methods,netPrice,expectedCash,cents,receiptCode,posError,limit,loadWineSamples,refundable,refundBreakdown} from './pos-data.js?v=20261214q';
+import {depotOf,expiry} from './operation-data.js?v=20261214q';
 
 const icon=name=>`<i data-lucide="${name}" aria-hidden="true"></i>`;
 const button=(action,label,main=false,disabled=false)=>`<button type="button" class="btn btn-${main?'primary':'secondary'}" data-pos="${action}" ${disabled?'disabled':''}>${label}</button>`;
@@ -249,7 +249,9 @@ export async function renderPos(app,host,status,current,write){
       $('.pos-history').innerHTML=data.sessions.filter(s=>!seller.value||s.cashier===seller.value).map(s=>{
         const cash=expectedCash(s),net=s.cash+s.card+s.transfer;
         const receipts=byShift.get(s.id)||[];
+        const matches=['cash','card','transfer'].every(k=>receipts.reduce((v,t)=>v+(t.refund_of?-1:1)*t[k],0)===s[k]);
         return `<details><summary>${esc(s.register)} · ${name(s.cashier)} · ${esc(fmtDateTime(s.opened_at))} · ${s.closed_at?'Cerrada':'Abierta'} · Neto ${money(net,s.currency)}</summary>
+          <p>${matches?'Tickets y medios de cobro conciliados':'Revisá los importes de los tickets'} · ${receipts.filter(t=>t.refund_of).length} devoluciones</p>
           <div class="pos-summary"><div>Fondo inicial · ${money(s.opening,s.currency)}${breakdown(s)}</div>
           <div>Efectivo esperado · ${money(cash,s.currency)}${s.closed_at?`<p>Contado · ${money(s.counted,s.currency)}</p>
             <strong>Diferencia · ${money(s.counted-cash,s.currency)}</strong><p>${esc(s.note)} · ${esc(fmtDateTime(s.closed_at))}</p>`:''}</div></div>
@@ -261,13 +263,13 @@ export async function renderPos(app,host,status,current,write){
   }
   function receipt(t){
     if(!t)return focusError('Actualizá el historial para consultar el ticket.');
-    const returned=data.tickets.find(other=>other.refund_of===t.id);
-    const canReturn=!t.refund_of&&!t.refunded_at&&!returned&&shift&&shift.currency===t.currency&&write&&canPos(app,'refund');
+    const balance=refundable(t);
+    const canReturn=!t.refund_of&&balance.some(n=>n>0)&&shift&&shift.currency===t.currency&&write&&canPos(app,'refund');
     const session=find(data.sessions,t.session_id);
     const title=receiptCode(t);
     show(title,`<small>${esc(session.register)} · ${name(t.cashier)} · ${esc(fmtDateTime(t.created_at))}</small>
       ${t.refund_of?`<strong>Devolución de ${receiptCode({id:t.refund_of})} · ${esc(t.reason)}</strong>`:''}
-      ${returned?`<strong>Devuelto · ${receiptCode(returned)}</strong>`:t.refunded_at?'<strong>Venta devuelta</strong>':''}
+      ${t.refunded_at?'<strong>Venta devuelta</strong>':!t.refund_of&&t.returned?.card!=null?'<strong>Devolución parcial · '+balance.reduce((a,b)=>a+b,0)+' unidades disponibles</strong>':''}
       <div>${t.lines.map(l=>`<div class="pos-line"><span>${l.units} × ${esc(l.name)}<small>${esc(detail(l))}</small></span><b>${money(l.units*l.price,t.currency)}</b></div>`).join('')}</div>
       ${t.discount?`<small>Descuento aplicado · ${t.discount} %</small>`:''}
       <div>${breakdown(t)}</div><strong>${t.refund_of?'Reintegro':'Total'} · ${money(t.total,t.currency)}</strong>
@@ -282,10 +284,22 @@ export async function renderPos(app,host,status,current,write){
       finally{btn.disabled=false}
     };
     if(canReturn)$('[data-pos=refund]').onclick=()=>{
-      show('Devolver '+title,`<strong>Reintegro total · ${money(t.total,t.currency)}</strong>
-        <p>Verificá la devolución de los productos y el reintegro por los medios originales. Se repondrán todas las unidades. Este registro no envía dinero.</p>
+      const quantities=()=>balance.map((n,i)=>n?form.elements['qty'+i].valueAsNumber:0);
+      const form=show('Devolver '+title,`<p>Elegí las cantidades. Solo esas unidades vuelven al depósito. Registrá el reintegro por separado en el medio de pago.</p>
+        ${t.lines.map((l,i)=>balance[i]?`<label>${esc(l.name)} · hasta ${balance[i]} u. de ${money(l.price)}
+        <input type="number" name="qty${i}" min="0" max="${balance[i]}" value="${balance[i]}" required></label>`:'').join('')}
+        <output aria-live="polite"></output>
         <label>Motivo<input name="note" required minlength="3" maxlength="240"></label>`,
-        'Confirmar devolución',f=>record('refund',{ticket:t.id,note:f.note.trim()},'Devolución registrada. Stock repuesto.'));
+        'Confirmar devolución',f=>record('refund',{ticket:t.id,note:f.note.trim(),quantities:quantities(),prior:t.returned||{}},'Devolución registrada. Stock repuesto.'));
+      form.oninput=()=>{
+        const submit=form.querySelector('[type=submit]'),out=form.querySelector('output');
+        try{
+          const {ticket}=refundBreakdown(t,quantities());
+          out.innerHTML=`<b>Reintegro · ${money(ticket.total)}</b>${breakdown(ticket)}`;
+          submit.disabled=false;
+        }catch{out.textContent='Revisá las cantidades a devolver.';submit.disabled=true}
+      };
+      form.oninput();
     };
   }
   host.onclick=e=>{

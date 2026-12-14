@@ -30,6 +30,28 @@ select pg_temp.denied($q$insert into public.stock_items(organization_id,sku,name
 update public.industry_profiles set sectors='{beauty,cosmetics,wine}', modules='{agenda,orders,stock,sales}' where revision=0;
 update public.industry_profiles set modules='{}' where revision=0;
 select pg_temp.check_true((select count(*)=1 and max(revision)=1 from public.industry_history),'history and stale config');
+savepoint calendar;
+update public.industry_profiles set agenda_open=8,agenda_close=18,agenda_days='5',agenda_people='Ana,Pedro',agenda_rooms='Sala A,Sala B';
+insert into public.depot_leads(organization_id,depot,user_id) values(md5('a')::uuid,'Central',md5('owner1')::uuid);
+select pg_temp.denied($q$insert into public.depot_leads(organization_id,depot,user_id)
+  values(md5('a')::uuid,'Otro',md5('owner2')::uuid)$q$,'42501');
+create function pg_temp.book(at_time timestamp,person text,room text) returns void language sql as $$
+  insert into public.service_jobs(organization_id,kind,client_id,title,resource,professional,starts_at,minutes)
+    values(md5('a')::uuid,'agenda',md5('client1')::uuid,'Turno',room,person,at_time,30)
+$$;
+select pg_temp.book('2027-02-01 08:00','Ana','Sala A');
+select pg_temp.denied($q$select pg_temp.book('2027-02-01 08:15',' ana ','Sala B')$q$,'23P01');
+select pg_temp.denied($q$select pg_temp.book('2027-02-01 07:45','Ana','Sala B')$q$,'23514');
+select pg_temp.denied($q$select pg_temp.book('2027-02-06 08:00','Ana','Sala B')$q$,'23514');
+select pg_temp.book('2027-02-01 08:30','Ana','Sala B');
+insert into public.service_jobs(organization_id,kind,blocked,title,professional,starts_at,minutes)
+  values(md5('a')::uuid,'agenda',true,'blocked','Ana','2027-02-01 10:00',90);
+select pg_temp.denied($q$update public.service_jobs set starts_at='2027-02-01 10:30' where resource='Sala A'$q$,'23P01');
+update public.service_jobs set starts_at='2027-02-01 11:30' where resource='Sala A';
+update public.service_jobs set status='confirmed' where resource='Sala A';
+update public.service_jobs set status='cancelled',missed=true where resource='Sala A';
+select pg_temp.book('2027-02-01 11:30','Pedro','Sala A');
+rollback to calendar;
 
 insert into public.service_jobs(id,organization_id,kind,client_id,title,resource,starts_at,minutes)
  values(md5('visit')::uuid,md5('a')::uuid,'agenda',md5('client1')::uuid,'Turno','Sala 1','2027-01-10 10:00',60),

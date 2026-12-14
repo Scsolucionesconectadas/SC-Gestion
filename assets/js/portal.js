@@ -7,13 +7,13 @@ const api=cfg?.SUPABASE_URL&&cfg?.SUPABASE_PUBLISHABLE_KEY?createClient(cfg.SUPA
 }):null;
 const sections={
   projects:['Proyectos','Entrega'],quotes:['Presupuestos','Válido hasta'],
-  billing:['Comprobantes internos','Emisión'],support:['Soporte','Fecha objetivo']
+  billing:['Comprobantes internos','Emisión'],support:['Soporte','Fecha objetivo'],orders:['Órdenes de trabajo','Inicio previsto']
 };
 const statuses={
   planned:'Planificado',in_progress:'En curso',waiting:'En espera',review:'En revisión',completed:'Finalizado',
   cancelled:'Cancelado',enviada:'Enviado',aceptada:'Aceptado',rechazada:'Rechazado',vencida:'Vencido',
   issued:'Emitido',partially_paid:'Pago parcial',paid:'Pagado',overdue:'Vencido',
-  open:'Abierto',working:'En atención',resolved:'Resuelto'
+  open:'Abierto',working:'En atención',resolved:'Resuelto',pending:'Requiere tu decisión',approved:'Aprobada',declined:'Rechazada'
 };
 let accounts=[],factor,closed=false,refreshing=false,timer;
 function node(tag,content,css){
@@ -40,6 +40,26 @@ function card(key,rows){
       progress.setAttribute('aria-label','Avance de '+row.title);
       item.append(node('strong',progress.value+'%'),progress);
     }
+    if(key==='orders'){
+      item.append(node('span',row.time+' · '+row.minutes+' min'));
+      if(row.status==='pending')for(const accept of [true,false]){
+        const button=node('button',accept?'Aprobar':'Rechazar',accept?'btn btn-primary':'btn btn-secondary');
+        button.type='button';
+        button.onclick=async()=>{
+          if(closed||refreshing||!article.isConnected||!confirm((accept?'¿Aprobar':'¿Rechazar')+' el trabajo «'+row.title+'»? Esta decisión queda registrada.'))return;
+          item.inert=true;
+          const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
+          try{
+            const {error}=await api.rpc('review_order',{job:row.id,expected:row.revision,accept}).abortSignal(controller.signal);
+            if(error)throw error;
+            if(!closed)await refresh();
+          }catch{
+            if(!closed)$('feedback').textContent='No pudimos confirmar la decisión. Actualizá antes de volver a intentar.';
+          }finally{clearTimeout(timeout);item.inert=false}
+        };
+        item.append(button);
+      }
+    }
     article.append(item);section.append(article);
   }
   return section;
@@ -59,7 +79,7 @@ function render(){
     return;
   }
   $('title').textContent=account.client+' · '+account.company;
-  $('feedback').textContent='Solo lectura · Hasta 30 registros por sección · Acceso hasta el '+new Date(account.expires_at).toLocaleDateString('es-AR');
+  $('feedback').textContent=(account.orders?'Podés decidir órdenes pendientes':'Solo lectura')+' · Hasta 30 registros por sección · Acceso hasta el '+new Date(account.expires_at).toLocaleDateString('es-AR');
   for(const key of Object.keys(sections)){
     if(Array.isArray(account[key]))$('records').append(card(key,account[key]));
   }

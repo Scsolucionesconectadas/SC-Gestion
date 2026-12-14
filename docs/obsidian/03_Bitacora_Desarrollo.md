@@ -1,5 +1,25 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Bloque 10. Agenda, órdenes, devoluciones y saldos
+
+**Cambios realizados**
+
+- Agenda con reglas por empresa, turnos por profesional y recurso, bloqueos, reprogramación y ausencias. Aprobación de órdenes por clientes expresamente habilitados.
+- Devoluciones parciales por línea con control de medios, conciliación de inventario, responsables por depósito y notas internas de crédito en compras. Separación de deuda, pagos y crédito a favor.
+
+**Archivos modificados**
+
+- `assets/js/schedule.js`, `depots.js`, módulos de operaciones, configuración, portal, caja, compras, proyectos, Tesorería, navegación y ayuda. `index.html`, `portal.html` y `assets/css/schedule.css`.
+- Migraciones `schedule_approval` y `trade_balances`, scripts de verificación de copia y pruebas SQL y Playwright.
+
+**Validaciones realizadas**
+
+- PostgreSQL 17 temporal, 56 migraciones locales sin la tarea cron y 21 archivos SQL aprobados. Verificación de definición anterior de las cinco funciones involucradas. Pruebas de agenda, permisos, compras, caja y portal con identidades de prueba. Revisión de móvil y escritorio, validación HTML y JavaScript y cuatro pruebas del verificador de copia.
+
+**Pendientes detectados**
+
+- Piloto conectado, ausencias de RR. HH. y aplicación de créditos del proveedor. Ver [[05_Pendientes]], [[20_Plan_Maestro_SC]] y [[13_Deploy_Infraestructura]].
+
 ## 2026-12-14 - Bloque 9. Gestión comercial por empresa
 
 **Cambios realizados**

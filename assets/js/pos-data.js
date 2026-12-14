@@ -1,5 +1,5 @@
 import {allowed} from './industries.js';
-import {rows,expiry,depotOf,operationError} from './operation-data.js?v=20261214i';
+import {rows,expiry,depotOf,operationError} from './operation-data.js?v=20261214q';
 
 export const methods={cash:'Efectivo',card:'Tarjeta',transfer:'Transferencia'};
 export const canPos=(app,code='use')=>allowed(app,'sales')&&app.hasPermission('pos.'+code)&&
@@ -34,6 +34,28 @@ export function cents(value){
   const [whole,decimal='']=text.split('.');
   return Number(whole)*100+Number(decimal.padEnd(2,'0'));
 }
+export const refundable=t=>t.lines.map(l=>t.refunded_at?0:l.units-(t.returned?.[l.item_id]||0));
+export function refundBreakdown(t,quantities){
+  const remaining=refundable(t),returned={...t.returned};
+  requireValue(quantities.length===remaining.length&&quantities.every((q,i)=>Number.isInteger(q)&&q>=0&&q<=remaining[i]),'invalid_return');
+  const lines=[];
+  let total=0;
+  t.lines.forEach((line,i)=>{
+    const units=quantities[i];
+    if(!units)return;
+    total+=line.price*units;
+    lines.push({...line,units});
+    returned[line.item_id]=line.units-remaining[i]+units;
+  });
+  requireValue(total>0,'invalid_return');
+  const card=Math.min(total,t.card-(returned.card||0));
+  const transfer=Math.min(total-card,t.transfer-(returned.transfer||0));
+  const cash=total-card-transfer;
+  requireValue(cash<=t.cash-(returned.cash||0),'invalid_return');
+  for(const [k,n] of Object.entries({card,transfer,cash}))returned[k]=(returned[k]||0)+n;
+  return {ticket:{lines,total,card,transfer,cash},returned,complete:quantities.every((n,i)=>n===remaining[i])};
+}
+
 export function posError(e){
   if(e.code==='23505')return 'La caja ya está en uso o el registro ya existe. Actualizá la vista.';
   return ({
@@ -113,10 +135,12 @@ function applyDemo(app,data,org,action,shift,p,id){
   if(refund){
     const old=tickets.find(o=>here(o)&&o.id===p.ticket&&!o.refund_of&&o.currency===currency&&
       (o.cashier===cashier||canPos(app,'manage')));
-    requireValue(old&&canPos(app,'refund')&&p.note.length>=3&&!tickets.some(o=>o.refund_of===old.id),'invalid_return');
-    requireValue(expectedCash(s)>=old.cash,'cash_short');
-    Object.assign(t,{...old,...t,refund_of:old.id,reason:p.note});
-    tickets[tickets.indexOf(old)]={...old,refunded_at:now};
+    requireValue(old&&canPos(app,'refund')&&p.note.length>=3&&!old.refunded_at,'invalid_return');
+    requireValue(JSON.stringify(p.prior||{})===JSON.stringify(old.returned||{}),'shift_changed');
+    const result=refundBreakdown(old,p.quantities||refundable(old));
+    requireValue(expectedCash(s)>=result.ticket.cash,'cash_short');
+    Object.assign(t,result.ticket,{discount:old.discount,refund_of:old.id,reason:p.note});
+    tickets[tickets.indexOf(old)]={...old,returned:result.returned,refunded_at:result.complete?now:null};
   }else{
     requireValue(action==='sale'&&p.lines.length>0&&p.lines.length<=50&&new Set(p.lines.map(l=>l.item_id)).size===p.lines.length);
     requireValue(Number.isInteger(p.discount)&&p.discount>=0&&p.discount<=99&&(!p.discount||canPos(app,'discount')));

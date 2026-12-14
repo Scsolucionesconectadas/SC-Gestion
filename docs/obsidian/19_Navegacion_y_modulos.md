@@ -1,5 +1,13 @@
 # SC Gestión · Navegación y mejoras por módulo
 
+## 2026-12-14 - Bloque 10. Circuitos operativos
+
+1. En Configuración → Rubros y módulos → Agenda, establecer duración, días, hora de apertura y cierre y catálogos por nombre separados por comas. Las listas vacías conservan entrada libre. Se admiten semanas de lunes a viernes, lunes a sábado o todos los días, con una franja común. Los bloqueos manuales pueden durar entre 5 y 720 minutos.
+2. En Operación → Agenda, elegir cliente, profesional y sala. Reservar, reprogramar o cancelar. Una vez confirmado se puede marcar inasistencia. Un bloqueo ocupa solo el recurso o profesional elegido. Para cambiarlo, liberarlo desde su fila. Usar datos administrativos.
+3. En Órdenes elegir aprobación por trabajo u obligatoria en configuración. En Clientes, el propietario concede expresamente permiso para decidir órdenes a una identidad externa verificada. Abrir `portal.html`, revisar y decidir. Si se rechaza, cancelar y preparar otra orden. En demo se puede ensayar el estado pendiente. La decisión requiere el portal conectado.
+4. En Inventario revisar Depósitos y responsables. En Caja abrir Historial, ticket de venta y Devolver venta. Ajustar cantidades, verificar medios, registrar el motivo y confirmar. El reintegro monetario se hace fuera de SC. Referencia de interacción en [Odoo, devoluciones en punto de venta](https://www.odoo.com/documentation/19.0/applications/sales/point_of_sale/use.html).
+5. En Compras, abrir una orden recibida y el comprobante del proveedor. Devolver con nota de crédito descuenta unidades y reduce la deuda. Si la factura ya se pagó, Tesorería muestra crédito a favor. Es un registro interno, sin emisión fiscal ni transferencia de dinero.
+
 ## 2026-12-14 - Bloque 9. Recorrido comercial
 
 1. Buscar en Oportunidades por negocio, contacto o responsable. Revisar coincidencias por nombre, correo o teléfono antes de crear.

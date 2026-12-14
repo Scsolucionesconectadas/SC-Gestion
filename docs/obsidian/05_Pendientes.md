@@ -9,7 +9,10 @@
 - [ ] [[20_Plan_Maestro_SC]] Validar 8.2.2 con dos dispositivos, sesiones reales y cambios de permisos en los cuatro perfiles del piloto.
 - [ ] Bloque 9. Probar vistas y seguimientos con dos cuentas y dos empresas de ensayo. Comparar PDF conceptual y detallado, aceptar una sola versión, convertir dos veces y comprobar que sigue habiendo un solo cliente y como máximo un proyecto.
 - [ ] Correo comercial. Verificar entrega con destinatario autorizado y proveedor configurado. Evaluar adjuntar el PDF generado con un clic y cargar logotipo propio por empresa. El correo de seguimiento y la descarga del PDF son acciones separadas.
-- [ ] Bloque 10. Priorizar agenda por profesional y recurso, control de cruces, ausencias y aprobación de órdenes. Seguir con devoluciones parciales y conciliación de existencias y caja.
+- [ ] Bloque 10. Piloto en dos empresas y dos terminales. Verificar bloqueos y reprogramación simultánea, cuenta externa autorizada y revocada, pagos mixtos y saldos por depósito. Evitar datos reales en los ejemplos.
+- [ ] Agenda. Evaluar turnos partidos, feriados y conexión con ausencias aprobadas de RR. HH. Hoy se bloquean por nombre en la agenda administrativa.
+- [ ] Compras. Registrar en otra entrega la aplicación del crédito a favor a futuras facturas o un reintegro del proveedor, conservando trazabilidad.
+- [ ] Bloque 11. Contrastar margen del proyecto con presupuesto, tarifas, horas y créditos por moneda. Revisar renovaciones, pagos parciales y horas de soporte.
 - [ ] Verificar permisos de tienda y portal, sesiones concurrentes, cambios de plan y exportación de archivos en dos empresas de ensayo. Revisar los parámetros pendientes y los rediseños de las 26 fichas de [[19_Navegacion_y_modulos]].
 - [ ] Ampliar las preguntas predefinidas con consultas de servidor paginadas, acotadas y auditables. Probar el acceso por rol antes de conectar un modelo conversacional.
 

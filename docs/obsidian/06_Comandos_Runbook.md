@@ -1,5 +1,11 @@
 # Comandos y Runbook
 
+## 2026-12-14 - Pruebas del bloque 10
+
+- `npx playwright test tests/operations-10.spec.js tests/module-store.spec.js tests/client-portal.spec.js tests/purchases.spec.js tests/point-of-sale.spec.js` para agenda, caja, portal y compras.
+- En una instancia PostgreSQL 17 desechable con esquema y roles de prueba, ejecutar con `psql -v ON_ERROR_STOP=1` los archivos `industries.sql`, `client-portal.sql`, `point-of-sale.sql` y `purchase-lines.sql` de `tests/sql/`. Los casos usan rollback y no deben dirigirse a producción.
+- Verificar la agenda de prueba en `/?sandbox=practice&view=operations` y el punto de venta en `/?sandbox=wine&view=operations&module=pos`. Cambios de ejemplo en el navegador.
+
 ## 2026-12-14 - Validar el recorrido comercial
 
 - `npm run lint` y `node --test tests/sc-copy.test.mjs` verifican sintaxis, HTML y control del manifiesto.

@@ -106,5 +106,18 @@ test('compra de mercadería, comparación, PDF, recepción parcial, deuda y pago
   await expect(panel.locator('.po-list')).toContainText('1 de 1 órdenes completas');
   await page.locator('[data-view=operations]').click();
   await expect(inventory.locator('[data-product]')).toContainText('10 u.');
+  await page.locator('[data-view=purchases]').click();
+  await panel.locator('[data-order]').click();
+  await dialog.getByText('Devolver con nota de crédito').click();
+  const credit=dialog.locator('[data-op=credit]');
+  await credit.locator('[name=quantity]').fill('2');
+  await credit.locator('[name=reference]').fill('NC-02');
+  await credit.locator('[name=reason]').fill('Unidades dañadas');
+  await save('credit');
+  await expect(dialog).toContainText('NC-02');
+  await action('cash');
+  await expect(treasury.locator('.cash-list')).toContainText('A favor con el proveedor');
+  await page.locator('[data-view=operations]').click();
+  await expect(inventory.locator('[data-product]')).toContainText('8 u.');
   expect(errors).toEqual([]);
 });

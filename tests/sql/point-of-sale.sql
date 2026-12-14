@@ -51,6 +51,24 @@ select pg_temp.denied($q$select pg_temp.sell(pg_temp.line('b1',1,200),200,0)$q$,
 select pg_temp.check_true((select cash=200 and card=100 and transfer=70 and revision=1 from public.pos_sessions),'mixed tender');
 select pg_temp.check_true((select total=370 and jsonb_array_length(lines)=2 from public.pos_tickets),'discount with cents');
 select pg_temp.check_true((select sum(units)=6 from public.stock_items),'stock');
+savepoint partial_refund;
+create function pg_temp.take_back(ver int, a int,b int) returns void language sql as $$
+  select public.pos_step(md5('a')::uuid,'refund',md5('shift')::uuid,gen_random_uuid(),ver,
+    jsonb_build_object('ticket',md5('sale')::uuid,'note','Parcial','quantities',(
+      select jsonb_agg(case when l->>'sku'='a1' then a else b end order by n)
+      from public.pos_tickets, jsonb_array_elements(lines) with ordinality s(l,n) where id=md5('sale')::uuid)))
+$$;
+select pg_temp.take_back(1,1,0);
+select pg_temp.check_true((select revision=2 and card=5 and transfer=70 and cash=200 from public.pos_sessions),'refund at discounted price');
+select pg_temp.denied('select pg_temp.take_back(2,2,0)','23514');
+select pg_temp.denied('select pg_temp.take_back(1,1,0)','40001');
+select pg_temp.take_back(2,0,1);
+select pg_temp.check_true((select cash=95 and card=0 and transfer=0 from public.pos_sessions),'mixed refund');
+select pg_temp.take_back(3,1,0);
+select pg_temp.check_true((select cash=0 and card=0 and transfer=0 from public.pos_sessions)
+  and (select sum(units)=9 from public.stock_items) and (select refunded_at is not null from public.pos_tickets where refund_of is null),'balanced');
+select pg_temp.denied('select pg_temp.take_back(4,1,0)','23514');
+rollback to partial_refund;
 select set_config('request.jwt.claim.sub',md5('reader')::uuid::text,true);
 select pg_temp.check_true(not exists(select from public.pos_sessions) and not exists(select from public.pos_tickets),'private shifts');
 select pg_temp.denied($q$select pg_temp.step('price',0,'{}')$q$,'42501');

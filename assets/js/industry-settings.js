@@ -14,8 +14,13 @@ const catalog={
 };
 const fields={
   ...companyFields,
-  agenda:[['agenda_minutes','Duración del turno (min)',30,5,720]],
-  orders:[['orders_minutes','Duración estimada (min)',60,5,720]],
+  agenda:[['agenda_minutes','Duración del turno (min)',30,5,720],
+    ['agenda_days','Días de atención','7',{'5':'Lunes a viernes','6':'Lunes a sábado','7':'Todos los días'}],
+    ['agenda_open','Hora de inicio',0,0,23],['agenda_close','Hora de cierre',24,1,24],
+    ['agenda_people','Profesionales separados por coma (vacío permite texto libre)','',0,1600],
+    ['agenda_rooms','Recursos separados por coma (vacío permite texto libre)','',0,1600]],
+  orders:[['orders_minutes','Duración estimada (min)',60,5,720],
+    ['order_review','Aprobación del cliente','optional',{optional:'Por orden',required:'Obligatoria desde el portal'}]],
   stock:[['stock_depot','Depósito inicial','Principal',1,60],['stock_minimum','Mínimo por producto',0,0,1000000]],
   sales:[['sales_quantity','Unidades por venta',1,1,1000000]],
   pos:[['pos_register','Nombre de caja','Mostrador',1,50]],
@@ -249,6 +254,15 @@ export function mountIndustrySettings(app,root) {
   form.onsubmit=async event=>{
     event.preventDefault();
     if(submit.disabled||app.currentMembership.role!=='owner'||app.activeOrganization.id!==saved.organization_id)return;
+    if(prefs.agenda_open>=prefs.agenda_close){message.textContent='En Agenda, el cierre debe ser posterior al inicio.';return}
+    for(const field of ['agenda_people','agenda_rooms']){
+      if(!prefs[field])continue;
+      const values=prefs[field].split(',').map(v=>v.trim().replace(/\s+/g,' '));
+      if(values.some(v=>!v||v.length>64)||new Set(values.map(v=>v.toLowerCase())).size!==values.length){
+        message.textContent='En Agenda, revisá los nombres duplicados, vacíos o de más de 64 caracteres.';return;
+      }
+      prefs[field]=values.join(', ');
+    }
     const patch={...prefs,sectors,paused_modules:baseIds.filter(k=>paused.has(k)),modules:moduleIds.filter(key=>enabled.includes(key))};
     const current=()=>app.currentUser?.id===owner&&app.activeOrganization?.id===saved.organization_id;
     form.inert=true;

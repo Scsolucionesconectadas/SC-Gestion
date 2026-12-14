@@ -1,4 +1,5 @@
 import { allowed } from './industries.js';
+import { conflict } from './schedule.js?v=20261214q';
 
 export const transitions = {
   agenda: {new:'confirmed',confirmed:'done',arrived:'done'},
@@ -7,9 +8,12 @@ export const transitions = {
 
 function failure(code) {throw Object.assign(new Error(code),{code})}
 export function operationError(error){
-  if(error.code==='23P01')return 'Ese recurso ya está reservado en ese horario. Cambiá la hora o el recurso.';
+  if(error.code==='23P01')return 'Ese recurso ya está reservado o el profesional no está disponible. Revisá la hora, el profesional y la sala.';
+  if(error.message==='outside_schedule')return 'El horario queda fuera de los días u horas de atención de la empresa.';
+  if(error.message==='unknown_schedule')return 'Elegí un profesional y recurso habilitados en Configuración.';
+  if(error.message==='approval_required')return 'El cliente aún no aprobó esta orden.';
   if(error.code==='23505')return 'El registro ya existe. Revisá el código, lote y depósito o actualizá la vista.';
-  if(error.code==='40001')return 'El saldo cambió. Actualizá el inventario y repetí el conteo.';
+  if(error.code==='40001')return 'El registro cambió. Actualizá la vista y revisá el saldo o el horario.';
   if(error.message==='different_product')return 'El código y lote del destino corresponden a otro producto, variante o vencimiento.';
   if(error.message==='lot_expired')return 'El lote está vencido. Elegí otro lote para vender.';
   if(error.message==='count_difference')return 'Ingresá un conteo diferente del saldo actual.';
@@ -43,7 +47,8 @@ export async function readOperations(app,org,key){
   const [items,moves]=await Promise.all([
     rows(app,org,'stock_items'),rows(app,org,'stock_movements',key==='sales'?'sale':null)
   ]);
-  return {items,moves:moves.filter(row=>(row.kind!=='sale'||allowed(app,'sales'))&&(key!=='sales'||!row.ticket_id))};
+  const leads=key==='stock'?await rows(app,org,'depot_leads'):[];
+  return {items,leads,moves:moves.filter(row=>(row.kind!=='sale'||allowed(app,'sales'))&&(key!=='sales'||!row.ticket_id))};
 }
 
 export async function backupOperations(app,org){
@@ -60,19 +65,14 @@ export async function backupOperations(app,org){
 function checkWrite(app,key,org){
   if(app.activeOrganization?.id!==org||!allowed(app,key,'write'))failure('42501');
 }
-function overlaps(a,b){
-  const start=value=>Date.parse(value.starts_at+'Z');
-  return a.resource.trim().toLowerCase()===b.resource.trim().toLowerCase() &&
-    start(a)<start(b)+b.minutes*60000 && start(b)<start(a)+a.minutes*60000;
-}
 function insertDemo(app,table,row){
   const list=app.data[table]??=[];
   if(list.some(other=>other.id===row.id))failure('23505');
   const sameCompany=other=>other.organization_id===row.organization_id;
   if(table==='service_jobs'){
-    row.status='new';
-    if(row.kind==='agenda'&&list.some(other=>sameCompany(other)&&other.kind==='agenda'&&
-      other.status!=='cancelled'&&overlaps(other,row)))failure('23P01');
+    row.status='new';row.revision=0;
+    const err=row.kind==='agenda'&&conflict(list,row,app.data.industry);
+    if(err)failure(err);
   }else if(table==='stock_items'){
     if(list.some(item=>sameCompany(item)&&item.sku.toLowerCase()===row.sku.toLowerCase()&&
       item.lot.toLowerCase()===row.lot.toLowerCase()&&depotOf(item).toLowerCase()===row.depot.toLowerCase()))failure('23505');
@@ -134,19 +134,43 @@ async function controlStock(app,team,id,fields){
   }
   app.saveDemo();
 }
-export async function addOperation(app,org,key,id,form){
+export async function addOperation(app,org,key,id,form,jobs=[]){
   checkWrite(app,key,org);
   const values=new FormData(form);
   const fields=Object.fromEntries(values);
   const row={organization_id:org,id};
   let table;
-  if(transitions[key]){
+  if(key==='agenda'&&form.dataset.edit){
+    const job=jobs.find(j=>j.id===form.dataset.edit&&j.organization_id===org);
+    if(!job||!['new','confirmed'].includes(job.status)||job.blocked)failure('stale');
+    const patch={resource:fields.resource.trim(),professional:fields.professional.trim()||null,
+      starts_at:fields.starts_at,minutes:Number(fields.minutes)};
+    if(!patch.resource)failure('23514');
+    if(app.mode==='demo'){
+      const err=conflict(jobs,{...job,...patch},app.data.industry);
+      if(err)failure(err);
+      Object.assign(job,patch,{revision:(job.revision||0)+1});app.saveDemo();return;
+    }
+    const {error,data}=await app.supabase.from('service_jobs').update(patch).eq('organization_id',org)
+      .eq('id',job.id).eq('revision',job.revision).select('id').maybeSingle();
+    if(error)throw error;
+    if(!data)failure('stale');
+    return;
+  }else if(key==='agenda'&&form.dataset.form==='block'){
+    table='service_jobs';
+    if(!fields.block_name.trim())failure('23514');
+    Object.assign(row,{kind:key,blocked:true,title:'No disponible',resource:null,professional:null,
+      [fields.target==='resource'?'resource':'professional']:fields.block_name.trim(),
+      starts_at:fields.block_start,minutes:Number(fields.block_minutes)});
+  }else if(transitions[key]){
     table='service_jobs';
     const client=app.data.clients.find(item=>item.id===fields.client_id&&item.status==='active'&&item.organization_id===org);
     if(!client)failure('stale');
     Object.assign(row,{kind:key,client_id:client.id,title:fields.title.trim(),resource:fields.resource.trim(),
       starts_at:fields.starts_at,minutes:Number(fields.minutes)});
     if(!row.title||!row.resource)failure('23514');
+    if(key==='agenda')row.professional=fields.professional?.trim()||null;
+    else row.approval=fields.approval||app.data.industry.order_review==='required'?'pending':'none';
   }else if(form.dataset.form==='item'){
     table='stock_items';
     const variant=values.getAll('variant').map(value=>value.trim()).filter(Boolean).join(' · ');
@@ -173,14 +197,18 @@ export async function addOperation(app,org,key,id,form){
 export async function stepJob(app,org,job,status){
   checkWrite(app,job.kind,org);
   const next=transitions[job.kind][job.status];
+  const missed=status==='missed'&&job.kind==='agenda'&&job.status==='confirmed';
+  if(missed)status='cancelled';
+  if(job.blocked&&status!=='cancelled')failure('stale');
+  if(status==='started'&&['pending','declined'].includes(job.approval))failure('approval_required');
   const reception=job.kind==='agenda'&&job.status==='confirmed'&&status==='arrived';
   if(!next||(!reception&&![next,'cancelled'].includes(status))||job.organization_id!==org)failure('stale');
   if(app.mode==='demo'){
-    job.status=status;
+    job.status=status;job.missed=missed;job.revision=(job.revision||0)+1;
     app.saveDemo();
     return;
   }
-  const {data,error}=await app.supabase.from('service_jobs').update({status})
+  const {data,error}=await app.supabase.from('service_jobs').update(missed?{status,missed:true}:{status}).eq('revision',job.revision)
     .eq('organization_id',org).eq('id',job.id).eq('status',job.status).select('id').maybeSingle();
   if(error)throw error;
   if(!data)failure('stale');

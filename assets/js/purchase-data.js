@@ -70,7 +70,9 @@ export async function savePurchase(app,store,operation,fields,row){
       const {error}=await write.select('id').single();
       if(error)throw error;
     }else{
-      const {error}=await app.supabase.rpc('purchase_step',{team,target:row?.id||fresh.id,expected:row?.revision??0,action:operation,payload:fields});
+      const params={team,target:row?.id||fresh.id,expected:row?.revision??0,payload:fields};
+      const {error}=operation==='credit'?await app.supabase.rpc('credit_purchase',params):
+        await app.supabase.rpc('purchase_step',{...params,action:operation});
       if(error)throw error;
     }
     return;
@@ -115,10 +117,14 @@ export async function savePurchase(app,store,operation,fields,row){
       Object.assign(po,{number,quote_id:bid.id,approved_on:dayOf(org),status:'approved',supplier_snapshot:{...vendor}});
     }else if(operation==='cancel'&&['approved','requested'].includes(po.status)){
       po.status='cancelled';
-    }else if(bid&&['receive','bill','return'].includes(operation)&&['approved','partial','received'].includes(po.status)){
+    }else if(bid&&['receive','bill','return','credit'].includes(operation)&&['approved','partial','received'].includes(po.status)){
       const {quantities,reference,reason,unit_prices}=fields;
       const qty=quantities.reduce((n,q)=>n+q,0);
-      const available=operation==='receive'?row.lines.map(l=>l.quantity-l.received):unbilled(row,app.data.expenses||[]);
+      const credit=operation==='credit',expense=credit&&record('expenses',fields.expense_id);
+      if(credit&&(!expense||expense.voided||expense.purchase_id!==po.id||!app.hasPermission('billing.write')||
+        !app.hasPermission('billing.view')||(expense.paid_on||null)!==fields.paid_on))fail('42501');
+      const available=credit?expense.purchase_quantities||[expense.purchase_units]:
+        operation==='receive'?row.lines.map(l=>l.quantity-l.received):unbilled(row,app.data.expenses||[]);
       if(!qty||quantities.length!==row.lines.length||quantities.some((q,i)=>!Number.isInteger(q)||q<0||q>available[i]))fail('unmatched_units');
       if(operation==='bill'){
         if(!matchPrices(quantities,unit_prices,bidPrices(bid)))fail('price_mismatch');
@@ -127,7 +133,15 @@ export async function savePurchase(app,store,operation,fields,row){
           supplier:po.supplier_snapshot.name,description:ordered(po)+' · '+reference+' · '+po.subject,
           amount:amountsFor(quantities.map(quantity=>({quantity})),unit_prices),currency:po.currency,due_on:fields.due_on,project_id:po.project_id});
       }else{
-        const returning=operation==='return',sign=returning?-1:1;
+        const returning=operation==='return'||credit,sign=returning?-1:1;
+        if(credit){
+          if(edit('expenses').some(x=>x.supplier_id===bid.supplier_id&&x.credit_notes?.some(n=>key(n.reference)===key(reference))))fail('23505');
+          const amount=amountsFor(quantities.map(quantity=>({quantity})),bidPrices(bid));
+          expense.credited_amount=(Math.round((expense.credited_amount||0)*100)+Math.round(amount*100))/100;
+          expense.purchase_quantities=available.map((q,i)=>q-quantities[i]);
+          (expense.credit_notes??=[]).push({reference,reason,quantities,amount,created_by:fresh.created_by,
+            created_at:fresh.created_at,after_payment:Boolean(expense.paid_on)});
+        }
         if(!app.hasPermission('purchases.receive')||returning&&!app.hasPermission('purchases.return'))fail('42501');
         if(returning&&(!reason||reason.length<3))fail('return_reason');
         if(store.receipts.some(r=>r.order_id===po.id&&key(r.reference)===key(reference)))fail('23505');

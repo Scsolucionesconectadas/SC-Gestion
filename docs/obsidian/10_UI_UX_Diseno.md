@@ -1,5 +1,11 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Agenda y operación
+
+Calendario semanal con navegación anterior, siguiente y Hoy. Cada fecha comunica selección y cantidad. Los filtros combinan búsqueda, día y profesional. El editor sugiere hasta seis horarios libres en pasos de 15 minutos según la duración. El sistema distingue con texto una ausencia, un bloqueo y la decisión del cliente. La vista móvil apila formulario y agenda. Se comprobaron 320, 390, 768 y 1440 px. En `schedule.css` las transiciones respetan la preferencia de movimiento reducido.
+
+Caja muestra máximo por producto, cantidad elegida y medios del reintegro antes de confirmar. Compras distingue devolución sin facturar de nota de crédito. En Inventario el panel desplegable muestra saldos y responsables por depósito. El resumen de conciliación requiere acceso a las ventas para evitar comparar movimientos incompletos.
+
 ## 2026-12-14 - Espacio comercial
 
 El diseño del Pipeline conserva el menú, la ayuda por módulo y la marca de SC. Del boceto toma el selector Tablero / Lista / Pronóstico, la franja de indicadores y las tarjetas con responsable, importe, antigüedad y probabilidad. Las columnas usan las etapas y colores configurados por empresa y muestran el recuento real. El importe se agrupa por moneda. La flecha permite cambiar de etapa por teclado.

@@ -17,7 +17,7 @@ export function projectSummary(project,entries,costs,expenses){
   for(const row of expenses){
     if(!forProject(project,row)||row.voided)continue;
     if(row.currency!==project.currency)other++;
-    else spending+=cents(row.amount);
+    else spending+=cents(row.amount)-cents(row.credited_amount||0);
   }
   const budget=project.budget==null?null:cents(project.budget);
   const margin=missing.length||other||budget==null?null:budget-labor-spending;

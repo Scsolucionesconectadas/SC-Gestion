@@ -1,5 +1,5 @@
 import {allowed} from './industries.js';
-import {purchaseBackup,purchaseData,savePurchase,purchaseError,ordered,dayOf,addDays,lineTotal,bidTotal,bidPrices,unbilled,matchPrices} from './purchase-data.js?v=20261214j';
+import {purchaseBackup,purchaseData,savePurchase,purchaseError,ordered,dayOf,addDays,lineTotal,bidTotal,bidPrices,unbilled,matchPrices} from './purchase-data.js?v=20261214q';
 export {purchaseBackup};
 const root=()=>document.getElementById('purchasesView');
 let revision=0;
@@ -228,17 +228,17 @@ export async function renderPurchases(app,options={}){
       '<output class="po-wide" aria-live="polite"></output>','Agregar oferta');
   }
   function quantitiesEditor(po,action,available,bid){
-    const billing=action==='bill',returning=action==='return';
+    const billing=action==='bill',returning=action==='return'||action==='credit';
     return po.lines.map((l,i)=>{
       const max=available[i];
       if(!max)return '';
       const line=esc(l.subject);
       return `<div class="po-wide po-entry" data-index="${i}"><div><strong>${line}</strong>
-        <small>${max} u. ${billing||returning?'sin facturar':'pendientes'} · ${fmt(bidPrices(bid)[i],po.currency)} / u.</small></div>
+        <small>${max} u. ${action==='credit'?'facturadas':billing||returning?'sin facturar':'pendientes'} · ${fmt(bidPrices(bid)[i],po.currency)} / u.</small></div>
         ${num('quantity',billing?'A facturar':returning?'A devolver':'Recibidas',returning?0:max,max,0)}
         ${billing?num('unit_price','Precio facturado',bidPrices(bid)[i],999999999999.99,0.01,0.01):''}
         <small class="po-wide po-alert" data-mismatch hidden></small></div>`;
-    }).join('')+input('reference',billing?'Número de comprobante':returning?'Referencia de devolución':'Remito o referencia',60,'',true)+
+    }).join('')+input('reference',billing?'Número de comprobante':action==='credit'?'Número de nota de crédito':returning?'Referencia de devolución':'Remito o referencia',60,'',true)+
       (billing?date('due_on','Vencimiento',addDays(today,bid.terms_days)):returning?input('reason','Motivo',200,'',true):'')+
       '<output class="po-wide" aria-live="polite"></output>';
   }
@@ -303,6 +303,19 @@ export async function renderPurchases(app,options={}){
     }).join('');
     const deliveries=receipts.filter(r=>r.order_id===po.id).sort((a,b)=>b.created_at.localeCompare(a.created_at));
     const bills=expenses.filter(e=>e.purchase_id===po.id);
+    const invoiceDetail=e=>{
+      const quantities=e.purchase_quantities||[e.purchase_units];
+      const available=po.lines.map((l,i)=>l.item_id?quantities[i]:0);
+      const notes=(e.credit_notes||[]).map(n=>`<p>NC ${esc(n.reference)} · ${fmt(n.amount,po.currency)} · ${esc(itemBreakdown(n.quantities))} · ${esc(n.reason)}</p>`).join('');
+      const state=e.voided?'Anulado':e.paid_on?'Pagado':Number(e.amount)===Number(e.credited_amount)?'Acreditado':'Pendiente de pago';
+      const show=!e.voided&&canReceive&&canBill&&can('purchases.return')&&available.some(q=>q>0);
+      return `<div class="po-event"><b>${esc(e.supplier_reference)} · ${fmt(e.amount,po.currency)} · ${state}</b>
+        <p>${esc(itemBreakdown(quantities))}</p>${notes}
+        ${notes?`<p>Neto de la compra · ${fmt(e.amount-e.credited_amount,po.currency)}</p>`:''}
+        ${show?`<details class="po-return"><summary>Devolver con nota de crédito</summary>
+          <p>Registro interno. Descuenta unidades del depósito y ${e.paid_on?'deja el crédito a favor sin modificar el pago.':'reduce el saldo pendiente.'}</p>
+          ${form('credit',`<input type="hidden" name="expense_id" value="${esc(e.id)}">`+quantitiesEditor(po,'credit',available,bid),'Registrar nota de crédito')}</details>`:''}</div>`;
+    };
     const itemBreakdown=(qty)=>po.lines.map((l,i)=>qty[i]?l.subject+' × '+qty[i]:null).filter(Boolean).join(' · ');
     open(summary(po)+' · '+po.subject,`
       <div class="po-detail"><span class="po-badge ${stage(po)}">${stages[stage(po)]}</span>
@@ -325,8 +338,7 @@ export async function renderPurchases(app,options={}){
       ${canReturn?`<details class="po-return"><summary>Devolver al proveedor</summary><p>Indicá las unidades sin facturar que salen del depósito. Quedarán pendientes de reposición.</p>
         ${form('return',quantitiesEditor(po,'return',returns,bid),'Confirmar devolución')}</details>`:''}
       ${showMoney&&bills.length?`<h3>Comprobantes del proveedor</h3>
-        ${bills.map(e=>`<div class="po-event"><b>${esc(e.supplier_reference)} · ${fmt(e.amount,po.currency)} · ${e.voided?'Anulado':e.paid_on?'Pagado':'Pendiente de pago'}</b>
-        <p>${esc(itemBreakdown(e.purchase_quantities||[e.purchase_units]))}</p></div>`).join('')}${button('cash','Ver en Tesorería')}`:''}
+        ${bills.map(invoiceDetail).join('')}${button('cash','Ver en Tesorería')}`:''}
       ${showMoney&&remaining.some(q=>q>0)&&canBill?`<h3>Conciliar factura</h3>
         <p>Verificá las cantidades recibidas y cargá el precio unitario de la factura. Dejá en cero los artículos que no incluye.</p>
         ${form('bill',quantitiesEditor(po,'bill',remaining,bid)+'<small class="po-wide">Al confirmar se creará un único gasto pendiente en Tesorería.</small>','Registrar comprobante')}`:''}
@@ -344,7 +356,7 @@ export async function renderPurchases(app,options={}){
     try{
       await savePurchase(app,store,action,fields,row);
       if(!live())return;
-      if(action==='bill')await app.reload();
+      if(action==='bill'||action==='credit')await app.reload();
       if(!live())return;
       app.notify(({bill:'Comprobante registrado en Tesorería.',vendor:'Proveedor guardado.',request:'Solicitud creada.',limit:'Límites guardados.',receive:'Recepción registrada.',return:'Devolución registrada. Stock actualizado.',approve:'Orden aprobada.',quote:'Oferta registrada.'})[action]||'Compra actualizada.');
       if(action==='vendor')return renderPurchases(app,{tab:'vendors'});
@@ -372,18 +384,20 @@ export async function renderPurchases(app,options={}){
       if(lines.reduce((n,l)=>n+l.quantity,0)>1000000)return alert('La orden admite hasta un millón de unidades.');
       return save(action,{lines,currency:fields.currency,project_id:fields.project_id||null,required_on:fields.required_on});
     }
-    if(['quote','receive','return','bill'].includes(action)){
+    if(['quote','receive','return','bill','credit'].includes(action)){
+      const returning=action==='return'||action==='credit';
+      if(action==='credit')fields.paid_on=expenses.find(x=>x.id===fields.expense_id)?.paid_on||null;
       delete fields.quantity;delete fields.unit_price;
       Object.assign(fields,lineFields(event.target,current));
       if(action==='quote'&&bidTotal(current,fields)>=1e12)return alert('El importe total supera el máximo permitido.');
       if(action!=='quote'){
         const quantity=fields.quantities.reduce((n,q)=>n+q,0);
         if(!quantity)return alert('Indicá una cantidad positiva en al menos una línea.');
-        if(action==='return'&&fields.reason.length<3)return alert('Ingresá el motivo de devolución.');
+        if(returning&&fields.reason.length<3)return alert('Ingresá el motivo de devolución.');
         if(action==='bill'&&!matchPrices(fields.quantities,fields.unit_prices,bidPrices(quotes.get(current.quote_id))))return alert('Hay diferencias de precio.');
         if(action!=='bill'){
           delete fields.unit_prices;
-          if(!confirm(action==='return'?'¿Devolver '+quantity+' unidades y descontarlas del stock?':'¿Confirmar la recepción de '+quantity+' unidades?'))return;
+          if(!confirm(returning?'¿Devolver '+quantity+' unidades y descontarlas del stock?':'¿Confirmar la recepción de '+quantity+' unidades?'))return;
         }
       }
     }

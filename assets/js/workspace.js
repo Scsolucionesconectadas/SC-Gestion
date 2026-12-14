@@ -1,7 +1,7 @@
 import {layout,contains} from './commercial.js?v=20261214p';
 import {setupTeamAccess} from './team-access.js?v=20261214n';
 import { jsPDF } from 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm';
-import { mountIndustrySettings } from './industry-settings.js?v=20261214k';
+import { mountIndustrySettings } from './industry-settings.js?v=20261214q';
 import {canConfigureStaff,mountStaffSettings} from './people.js?v=20261214n';
 import { onboarding,bindOnboarding,sampleLinks } from './platform.js?v=20261214k';
 import { modules as industryModules, moduleIds } from './industries.js';

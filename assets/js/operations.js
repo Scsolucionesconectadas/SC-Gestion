@@ -1,7 +1,9 @@
 import { industries, modules, allowed, healthSectors, templateFor, suggestions } from './industries.js';
-import { addOperation, operationError, readOperations, stepJob, transitions, depotOf, expiry } from './operation-data.js?v=20261214i';
-import {canPos} from './pos-data.js?v=20261214i';
-import {renderPos} from './pos.js?v=20261214j';
+import {assignment,blockEditor,mountSchedule} from './schedule.js?v=20261214q';
+import {mountDepots} from './depots.js?v=20261214q';
+import { addOperation, operationError, readOperations, stepJob, transitions, depotOf, expiry } from './operation-data.js?v=20261214q';
+import {canPos} from './pos-data.js?v=20261214q';
+import {renderPos} from './pos.js?v=20261214q';
 
 const $=id=>document.getElementById(id);
 const icon=name=>`<i data-lucide="${name}" aria-hidden="true"></i>`;
@@ -59,7 +61,7 @@ function jobForm(app,key,template,jobs){
   const agenda=key==='agenda',medical=agenda&&app.data.industry.sectors.some(id=>healthSectors.includes(id));
   const resources=[...new Set(jobs.map(row=>row.resource))].sort();
   const clients=app.data.clients.filter(row=>row.status==='active'&&row.organization_id===app.activeOrganization.id);
-  if(!clients.length)return '<p>Para empezar, necesitás un cliente activo.</p><button type="button" class="btn btn-secondary" data-clients>Ir a Clientes</button>';
+  if(!clients.length)return '<p>Para empezar, necesitás un cliente activo.</p><button type="button" class="btn btn-secondary" data-clients>Ir a Clientes</button>'+(agenda?blockEditor(app):'');
   return `<form data-form="job">
     <h3>${agenda?'Nuevo turno':'Nueva orden'}</h3>
     ${medical?'<p class="industry-note">Agenda administrativa. Usá datos de prueba y evitá indicar síntomas o diagnósticos.</p>':''}
@@ -68,39 +70,47 @@ function jobForm(app,key,template,jobs){
     ${medical?`<label>Tipo de turno<select name="title"><option>Consulta</option><option>Control</option>
       ${app.data.industry.sectors.includes('ophthalmology')?'<option>Estudio oftalmológico</option>':''}</select></label>`:
       `<label>${agenda?'Servicio':'Trabajo'}<input name="title" required maxlength="100" placeholder="Ej. ${template.example}"></label>`}
-    <label>${agenda?template.resource:'Responsable o equipo'}<input list="knownResources" name="resource" required maxlength="64" placeholder="${agenda?'Ej. '+template.resource.split(' o ')[0]+' 1':'Ej. Equipo técnico'}"></label>
+    ${agenda?assignment(app,jobs,template.resource):`<label>Responsable o equipo<input list="knownResources" name="resource" required maxlength="64" placeholder="Ej. Equipo técnico"></label>
     <datalist id="knownResources">${resources.map(text=>`<option value="${esc(text)}"></option>`).join('')}</datalist>
+    <label class="order-check"><input name="approval" type="checkbox" ${app.data.industry.order_review==='required'?'checked disabled':''}> Requerir aprobación del cliente</label>
+    <small>Para aprobar, el cliente necesita acceso a Órdenes en su portal. Compartí solo el trabajo acordado.</small>`}
     <div class="job-time"><label>${agenda?'Fecha y hora':'Inicio previsto'}<input type="datetime-local" name="starts_at" required></label>
     <label>Minutos<input type="number" min="5" max="720" required value="${agenda?(app.data.industry.agenda_minutes??30):(app.data.industry.orders_minutes??60)}" name="minutes"></label></div>
     <small>Hora local de la empresa · ${esc(app.activeOrganization.timezone||'Argentina')}</small>
+    ${agenda?'<div data-slots class="time-slots"></div><button type="button" class="btn btn-secondary" hidden data-stop-edit>Descartar cambios</button>':''}
     <button class="btn btn-primary" type="submit">${agenda?'Reservar turno':'Crear orden'}</button>
-  </form>`;
+  </form>${agenda?blockEditor(app):''}`;
 }
 function jobRows(app,key,jobs){
   const medical=key==='agenda'&&app.data.industry.sectors.some(id=>healthSectors.includes(id));
   const clients=new Map(app.data.clients.map(client=>[client.id,client.business_name]));
-  const active=row=>Boolean(transitions[key][row.status]);
+  const active=row=>!row.blocked&&Boolean(transitions[key][row.status]);
   const open=jobs.filter(active).length;
   jobs.sort((a,b)=>Number(active(b))-Number(active(a))||(active(a)?1:-1)*a.starts_at.localeCompare(b.starts_at));
   return `<h3>${key==='agenda'?'Agenda':'Órdenes'} · ${open} en curso</h3>
-    ${jobs.length?`<div class="job-filters">
+    ${jobs.length||key==='agenda'?`${key==='agenda'?'<div class="schedule-calendar" data-calendar></div><label>Profesional<select data-professional></select></label>':''}<div class="job-filters">
       <label>Buscar<input type="search" placeholder="${medical?'Paciente o sala':'Cliente o recurso'}" data-job-search></label>
       <label>Fecha<input type="date" data-job-date></label>
       <button type="button" class="btn btn-secondary" data-clear-filter>Limpiar</button>
     </div><p data-job-empty hidden>Sin resultados para esos filtros.</p>`:''}
-    ${jobs.length?'':'<p class="ops-empty">Todavía no hay registros para esta empresa.</p>'}
+    ${jobs.length||key==='agenda'?'':'<p class="ops-empty">Todavía no hay registros para esta empresa.</p>'}
     <div class="ops-list">${jobs.map(row=>{
       const next=transitions[key][row.status];
       const reception=medical&&row.status==='confirmed';
       const nextText=reception?'Registrar llegada':key==='orders'&&next==='done'?'Marcar entregada':stepLabels[next];
       const status=key==='orders'?({new:'Recibida',done:'Entregada',cancelled:'Cancelada'}[row.status]||labels[row.status]):labels[row.status];
-      return `<article data-job="${esc(row.id)}" data-date="${esc(row.starts_at.slice(0,10))}">
-        <div class="industry-line"><strong>${esc(row.title)}</strong><span class="ops-status">${status}</span></div>
-        <p>${esc(clients.get(row.client_id)||'Ficha no disponible')} · ${esc(row.resource)}</p>
+      const approval={pending:'Pendiente de aprobación',approved:'Aprobada por el cliente',declined:'Rechazada por el cliente'}[row.approval];
+      const blocked=row.blocked||['declined','pending'].includes(row.approval);
+      return `<article data-job="${esc(row.id)}" data-state="${row.blocked?'block':esc(row.status)}" data-person="${esc(row.professional||'')}" data-date="${esc(row.starts_at.slice(0,10))}">
+        <div class="industry-line"><strong>${esc(row.title)}</strong><span class="ops-status">${row.missed?'No asistió':row.blocked&&next?'Bloqueado':status}</span></div>
+        <p>${esc([row.blocked?'':clients.get(row.client_id)||'Ficha no disponible',row.professional,row.resource].filter(Boolean).join(' · '))}</p>
+        ${approval?`<p class="job-review">${approval}${row.decided_at?' · '+esc(app.format.fmtDateTime(row.decided_at)):''}</p>`:''}
         <b>${esc(app.format.fmtDateTime(row.starts_at))} · ${Number(row.minutes)} min</b>
         ${next&&allowed(app,key,'write')?`<div class="ops-actions">
-          <button type="button" class="btn btn-secondary" data-step="${reception?'arrived':next}">${nextText}</button>
-          <button type="button" class="btn btn-secondary" data-step="cancelled">Cancelar ${key==='agenda'?'turno':'orden'}</button></div>`:''}
+          ${!blocked?`<button type="button" class="btn btn-secondary" data-step="${reception?'arrived':next}">${nextText}</button>`:''}
+          ${key==='agenda'&&!row.blocked&&row.status!=='arrived'?`<button type="button" class="btn btn-secondary" data-reschedule="${esc(row.id)}">Reprogramar</button>`:''}
+          ${row.status==='confirmed'?'<button type="button" class="btn btn-secondary" data-step="missed">No asistió</button>':''}
+          <button type="button" class="btn btn-secondary" data-step="cancelled">${row.blocked?'Liberar bloqueo':key==='agenda'?'Cancelar turno':'Cancelar orden'}</button></div>`:''}
       </article>`;
     }).join('')}</div>`;
 }
@@ -157,11 +167,17 @@ function inventoryRows(app,key,items,moves){
   const expiryCount=status=>items.filter(i=>i.units>0&&alerts.get(i.id)===status).length;
   const amount=row=>Math.round(Number(row.unit_price)*100)*row.units;
   const totals={};
+  const balances=new Map();
+  if(!sale&&allowed(app,'sales'))for(const m of moves){
+    balances.set(m.item_id,(balances.get(m.item_id)||0)+(m.kind==='in'?m.units:-m.units));
+  }
+  const reconciled=items.filter(i=>i.units===(balances.get(i.id)||0)).length;
   moves.sort((a,b)=>b.created_at.localeCompare(a.created_at));
   if(sale)for(const row of moves)totals[row.currency]=(totals[row.currency]||0)+amount(row);
   return `${sale?`<h3>Ventas registradas · ${moves.length}</h3><p>${Object.entries(totals).map(([currency,total])=>
     esc(currency+' '+app.format.money(total/100,currency))).join(' · ')}</p>`:`
     <h3>Existencias · ${items.length} productos o lotes</h3>
+    ${items.length&&allowed(app,'sales')?`<p data-reconciled>${reconciled} de ${items.length} posiciones conciliadas con los movimientos</p>`:''}
     <p>${low.length} en el mínimo o por debajo · Con existencias, ${expiryCount('soon')} por vencer y ${expiryCount('expired')} vencidos</p>
     ${items.length?`<div class="stock-filter"><label>Depósito<select data-depot><option value="">Todos</option>
       ${[...new Set(items.map(depotOf))].map(d=>`<option>${esc(d)}</option>`).join('')}</select></label>
@@ -170,6 +186,7 @@ function inventoryRows(app,key,items,moves){
     ${items.length?'<label>Buscar producto<input type="search" data-stock-search placeholder="Nombre, código, lote o variante"></label><p data-stock-empty hidden>Sin coincidencias en inventario.</p>':''}
     <div class="ops-list">${items.map(row=>`<article data-product="${esc(row.id)}">
       <div class="industry-line"><strong>${esc(row.name)}</strong><b>${row.units} u.</b></div>
+      ${allowed(app,'sales')&&row.units!==(balances.get(row.id)||0)?`<p>Revisar diferencia · Movimientos netos ${balances.get(row.id)||0} u.</p>`:''}
       <p>${esc([row.sku,row.variant,row.lot&&'Lote '+row.lot,depotOf(row)].filter(Boolean).join(' · '))}</p>
       <small>Mínimo ${row.minimum}${row.expires_on?' · Vence '+esc(app.format.fmtDate(row.expires_on)):''}</small>
       ${row.units<=row.minimum?'<span class="ops-status low">Reponer</span>':''}
@@ -193,8 +210,9 @@ function bindFilters(body,initial){
   const rows=[...body.querySelectorAll('[data-job]')];
   function filter(){
     const query=search.value.trim().toLocaleLowerCase('es');
+    const professional=body.querySelector('[data-professional]')?.value;
     for(const row of rows){
-      row.hidden=Boolean((date.value&&row.dataset.date!==date.value)||
+      row.hidden=Boolean((professional&&row.dataset.person!==professional)||(date.value&&row.dataset.date!==date.value)||
         !row.textContent.toLocaleLowerCase('es').includes(query));
     }
     body.querySelector('[data-job-empty]').hidden=rows.some(row=>!row.hidden);
@@ -202,7 +220,11 @@ function bindFilters(body,initial){
   search.value=initial?.search||'';
   date.value=initial?.date||'';
   search.oninput=date.oninput=filter;
-  body.querySelector('[data-clear-filter]').onclick=()=>{search.value='';date.value='';filter();search.focus()};
+  body.querySelector('[data-clear-filter]').onclick=()=>{
+    const pick=body.querySelector('[data-professional]');
+    if(pick)pick.value='';
+    search.value='';date.value='';date.dispatchEvent(new Event('input'));search.focus();
+  };
   filter();
 }
 
@@ -260,6 +282,7 @@ export async function renderOperations(app,force=false,feedback='',filters){
     body.innerHTML=`${form?`<section>${form}</section>`:''}<section>${history}</section>`;
     status.textContent=feedback||(!write?'Solo lectura':'');
     bindFilters(body,filters);
+    if(key==='agenda')mountSchedule(app,body,data.jobs,filters);
     const search=body.querySelector('[data-stock-search]');
     if(search)search.oninput=body.querySelector('[data-alert]').onchange=body.querySelector('[data-depot]').onchange=()=>{
       const rows=[...body.querySelectorAll('[data-product]')];
@@ -289,7 +312,8 @@ export async function renderOperations(app,force=false,feedback='',filters){
       try{
         await action();
         if(current())await renderOperations(app,true,success,keepFilters?{
-          date:body.querySelector('[data-job-date]')?.value,search:body.querySelector('[data-job-search]')?.value
+          date:body.querySelector('[data-job-date]')?.value,search:body.querySelector('[data-job-search]')?.value,
+          professional:body.querySelector('[data-professional]')?.value,week:body.querySelector('[data-calendar]')?.dataset.week
         }:undefined);
       }catch(error){
         if(current()){
@@ -330,9 +354,10 @@ export async function renderOperations(app,force=false,feedback='',filters){
         if(f.kind?.value==='transfer'&&!confirm('¿Trasladar '+f.units.value+' unidades a '+f.destination.value+'?'))return;
         const message={job:key==='agenda'?'Turno reservado.':'Orden creada.',item:'Producto creado. Registrá una entrada para sumar existencias.',
           movement:key==='sales'?'Venta registrada y stock actualizado.':'Movimiento registrado.'}[form.dataset.form];
-        save(()=>addOperation(app,org,key,id,form),message);
+        save(()=>addOperation(app,org,key,id,form,data.jobs),form.dataset.edit?'Turno reprogramado.':form.dataset.form==='block'?'Bloqueo guardado.':message);
       };
     }
+    if(key==='stock'&&data.items.length)mountDepots(app,body,data,save,write);
     body.onclick=event=>{
       const reorder=event.target.closest('[data-reorder]');
       if(reorder&&current())return app.setView('purchases',{item:reorder.dataset.reorder});
@@ -340,6 +365,7 @@ export async function renderOperations(app,force=false,feedback='',filters){
       if(!button)return;
       const job=data.jobs.find(row=>row.id===button.closest('[data-job]').dataset.job);
       const next=button.dataset.step;
+      if(next==='missed'&&!window.confirm('¿Marcar que no asistió y liberar el horario?'))return;
       if(next==='cancelled'&&!window.confirm('¿Cancelar este registro? La cancelación quedará en el historial.'))return;
       save(()=>stepJob(app,org,job,next),'Estado actualizado.',true);
     };

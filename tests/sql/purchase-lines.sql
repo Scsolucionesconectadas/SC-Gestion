@@ -66,6 +66,19 @@ select pg_temp.step(7,'bill','{"reference":"F02","quantities":[8,3,1],"unit_pric
 select pg_temp.check_true((select sum(amount)=817.50 from public.operating_expenses) and
  (select sum(units)=14 from public.stock_items) and (select status='received' from public.purchase_orders),'final balances');
 select pg_temp.denied($q$select pg_temp.step(8,'return','{"reference":"D02","quantities":[1,0,0],"reason":"Facturado"}')$q$,'23514');
+create function pg_temp.credit(rev int,qty int,ref text) returns void language sql as $$
+ select public.credit_purchase(md5('a')::uuid,md5('po')::uuid,rev,
+   jsonb_build_object('reference',ref,'quantities',jsonb_build_array(qty,0,0),'reason','Rotura','expense_id',
+    (select id from public.operating_expenses where supplier_reference='F02')))
+$$;
+select pg_temp.denied($q$select pg_temp.credit(8,9,'NC1')$q$,'23514');
+select pg_temp.credit(8,3,'NC1');
+select pg_temp.denied($q$select pg_temp.credit(9,1,'NC1')$q$,'23505');
+select pg_temp.denied($q$select pg_temp.credit(9,6,'NC2')$q$,'23514');
+select pg_temp.check_true((select sum(amount-credited_amount)=813.75 from public.operating_expenses)
+  and (select sum(units)=11 from public.stock_items) and
+  (select purchase_quantities[1]=5 from public.operating_expenses where supplier_reference='F02'),'net credit and returned stock');
+select pg_temp.denied($q$update public.operating_expenses set voided=true where supplier_reference='F02'$q$,'23514');
 set local role anon;
 select pg_temp.denied('select * from public.purchase_lines','42501');
 rollback;

@@ -134,6 +134,8 @@ with rows_to_check as (
   union all
   select 'public.stock_items' as relation, to_jsonb(t) as payload from public.stock_items t
   union all
+  select 'public.depot_leads', to_jsonb(t) from public.depot_leads t
+  union all
   select 'public.stock_movements' as relation, to_jsonb(t) as payload from public.stock_movements t
   union all
   select 'public.pos_catalog', to_jsonb(t) from public.pos_catalog t
