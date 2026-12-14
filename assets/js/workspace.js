@@ -1,11 +1,13 @@
 import { jsPDF } from 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm';
 import { mountIndustrySettings } from './industry-settings.js';
+import {canConfigureStaff,mountStaffSettings} from './people.js';
 import { onboarding,bindOnboarding,sampleLinks } from './platform.js';
 import { modules as industryModules, moduleIds } from './industries.js';
 
 const app=window.SC_APP;
 const $=id=>document.getElementById(id);
 const fallbackPermissions=[
+  ['employees.records','Recursos humanos','Administrar legajos, contratos, licencias y asistencia'],
   ['employees.view','Recursos humanos','Consultar empleados y organigrama'],['employees.write','Recursos humanos','Gestionar fichas laborales'],
   ['dashboard.view','General','Ver inicio'],['crm.view','Comercial','Ver oportunidades'],['crm.write','Comercial','Gestionar oportunidades'],
   ['clients.view','Clientes','Ver clientes'],['clients.write','Clientes','Gestionar clientes'],['projects.view','Proyectos','Ver proyectos'],
@@ -16,7 +18,7 @@ const fallbackPermissions=[
   ['reports.view','Reportes','Ver reportes'],['team.manage','Configuración','Administrar equipo'],['organization.manage','Configuración','Administrar empresa'],['audit.view','Configuración','Ver auditoría']
 ].map(([code,module,label],position)=>({code,module,label,position}));
 const requestedSettingsTab=new URLSearchParams(location.search).get('tab');
-let settingsTab=['company','industry','commercial','permissions','notifications','integrations'].includes(requestedSettingsTab)?requestedSettingsTab:'company';
+let settingsTab=['company','industry','commercial','staff','permissions','notifications','integrations'].includes(requestedSettingsTab)?requestedSettingsTab:'company';
 let integrationState={chatgpt:null,email:null};
 let chatGptCallbackHandled=false;
 const COMMERCIAL_DEFAULTS={
@@ -109,10 +111,10 @@ const emailStatusClass=status=>({sent:'status-green',queued:'status-amber',faile
 
 function renderSettings(){
   if(!$('settingsSurface')||app.activeView!=='settings')return;
-  for(const tab of ['industry','commercial']){
-    const owner=app.currentMembership?.role==='owner';
-    document.querySelector('[data-settings-tab="'+tab+'"]').hidden=!owner;
-    if(settingsTab===tab&&!owner)settingsTab='company';
+  for(const tab of ['industry','commercial','staff']){
+    const allowed=tab==='staff'?canConfigureStaff(app):app.currentMembership?.role==='owner';
+    document.querySelector('[data-settings-tab="'+tab+'"]').hidden=!allowed;
+    if(settingsTab===tab&&!allowed)settingsTab='company';
   }
   const url=new URL(location.href);
   url.searchParams.set('tab',settingsTab);
@@ -126,6 +128,11 @@ function renderSettings(){
     button.setAttribute('tabindex',active?'0':'-1');
   });
   if(settingsTab==='industry')return mountIndustrySettings(app,$('settingsSurface'));
+  if(settingsTab==='staff'){
+    const root=$('settingsSurface');
+    if(root.querySelector('.staff-settings dialog[open]')&&root.dataset.staffOrg===app.activeOrganization.id)return;
+    return mountStaffSettings(app,root);
+  }
   const render={company:companySettings,commercial:commercialSettings,permissions:permissionsSettings,notifications:notificationSettings,integrations:integrationSettings}[settingsTab];
   $('settingsSurface').innerHTML=render();
   bindSettingsForm();
@@ -351,6 +358,11 @@ function openMemberPermissions(userId){
   const groups=Object.groupBy?Object.groupBy(permissionCatalog(),item=>item.module):permissionCatalog().reduce((result,item)=>((result[item.module]??=[]).push(item),result),{});
   const fields=Object.entries(groups).map(([module,items])=>'<fieldset class="permission-group"><legend>'+esc(module)+'</legend>'+items.map(item=>{const base=member.role==='owner'||defaults.has(item.code),allowed=Object.prototype.hasOwnProperty.call(overrides,item.code)?overrides[item.code]:base;return '<label class="permission-toggle"><span><b>'+esc(item.label)+'</b><small>'+esc(item.description||item.code)+'</small></span><span class="toggle-field"><input type="checkbox" name="permission" value="'+esc(item.code)+'" data-default="'+String(base)+'" '+(allowed?'checked':'')+' '+(member.role==='owner'?'disabled':'')+'><span></span></span></label>'}).join('')+'</fieldset>').join('');
   showAction('Permisos de '+person.full_name,'CONTROL DE ACCESO','<form id="memberPermissionForm"><div class="permission-member-head"><span class="avatar">'+esc(app.format.initials(person.full_name))+'</span><div><b>'+esc(person.full_name)+'</b><small>'+esc(app.format.roleLabel(member.role))+' · @'+esc(person.username)+'</small></div></div><div class="permission-groups">'+fields+'</div><div class="form-actions"><button type="button" class="btn btn-secondary" data-close="actionModal">Cancelar</button><button class="btn btn-primary" type="submit" '+(member.role==='owner'?'disabled':'')+'>Guardar permisos</button></div></form>',{wide:true});
+  const records=$('memberPermissionForm').querySelector('[value="employees.records"]');
+  if(records&&app.currentMembership?.role!=='owner'){
+    records.disabled=true;
+    records.closest('label').querySelector('small').textContent='Solo el propietario puede delegar este permiso.';
+  }
   $('memberPermissionForm').onsubmit=event=>saveMemberPermissions(event,person,member);
 }
 async function saveMemberPermissions(event,person,member){

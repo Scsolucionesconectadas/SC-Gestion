@@ -8,6 +8,7 @@ import { availableModules, clearOperations, renderIndustryHome, renderOperations
 import { backupOperations } from './operation-data.js';
 import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes } from './platform.js';
 import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js';
+import { staffRows } from './people.js';
 
 const cfg = window.SC_CONFIG || {};
 const initialAuthHash = new URLSearchParams(location.hash.replace(/^#/,''));
@@ -812,6 +813,7 @@ function setView(view){
 function renderAll(){
   renderPriorities(window.SC_APP,activeOrganization?.slug==='soluciones-conectadas');
   if(activeView==='employees'&&!canReadEmployees(window.SC_APP))setView('dashboard');
+  if(activeView==='employees'&&!hasPermission('employees.records')&&$('employeesView').querySelector('[data-file]'))showEmployees(window.SC_APP);
   if(activeView==='platform'&&!canOperatePlatform())setView('dashboard');
   renderIndustryHome(window.SC_APP);
   if(activeView==='operations')renderOperations(window.SC_APP);
@@ -1986,7 +1988,10 @@ async function exportBackup(){
     catch {notify('No se pudo completar el respaldo de operación. Volvé a intentarlo.');return}
   }
   if(currentMembership?.role==='owner'&&canReadEmployees(window.SC_APP)){
-    try{clean.employees=await readEmployees(window.SC_APP,org)}
+    try{
+      clean.employees=await readEmployees(window.SC_APP,org);
+      clean.staffCatalog=await staffRows(window.SC_APP,'staff_catalog',org);
+    }
     catch{notify('No se pudo completar el respaldo de empleados. Volvé a intentarlo.');return}
   }
   if(org!==activeOrganizationId() || viewer!==currentUser?.id)return;

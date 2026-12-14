@@ -47,6 +47,17 @@
 .staff-editor::backdrop{background:#0a203c88;backdrop-filter:blur(4px)}
 .staff-form{padding:clamp(16px,3vw,26px);display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
 .staff-form label{display:grid;gap:5px;font-weight:600}
+.staff-form label[hidden],.staff-search select[hidden]{display:none}
+.staff-avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.staff-detail [data-records]{margin-top:14px}
+.staff-editor details{border:1px solid var(--line);border-radius:12px;min-width:0}
+.staff-editor summary{cursor:pointer;padding:12px;font-weight:650}
+.staff-editor details .staff-form{padding:0 12px 14px}
+.staff-editor .staff-head{margin:0}
+.staff-items{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.staff-items article,.staff-editor .staff-status{display:grid;gap:4px;background:var(--panel-2);border-radius:10px;padding:12px;overflow-wrap:anywhere;white-space:pre-wrap}
+.staff-form [role=alert]{color:var(--ink);border-inline-start:3px solid var(--red);padding-inline-start:10px}
+.staff-form [role=status]:empty{display:none}
 .staff-form [role=alert]:empty{display:none}
 .staff-form .sc-actions{justify-content:flex-end}
 .staff-empty{padding:18px;background:var(--panel)}
@@ -54,3 +65,30 @@
 @media(max-width:900px){.staff-grid{grid-template-columns:minmax(0,1fr)}.staff-nodes{max-height:52dvh}.staff-search :is(select,input),.staff-form :is(input,textarea,select){font-size:16px}}
 @media(max-width:520px){.staff-filters,.staff-nodes{padding:10px}.staff-node{margin-left:calc(var(--depth)*8px)}.staff-person .staff-avatar,.staff-person strong{display:none}.staff-switch button{font-size:12px;padding:6px}.staff-branch{width:32px}}
 @media(prefers-reduced-motion:reduce){.staff button{transition:none}}
+.staff-settings .staff-switch{flex-wrap:wrap}
+.staff-settings [data-hint]{margin-block:16px}
+.staff-settings .staff-items article{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 22px;padding:16px}
+.staff-settings article>div:first-child{flex:1 1 210px;min-width:0}
+.staff-settings article b{font-size:16px}
+.staff-settings .staff-items p{white-space:pre-wrap}
+.staff-assignment{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:12px}
+.staff-editor:has(.employee-edit){width:min(740px,94vw)}
+.employee-edit{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+.employee-edit>*{min-width:0;grid-column:1/-1}
+.employee-edit>label:not(:has(textarea,[name=manager_id])){grid-column:auto}
+.employee-edit h3{font-size:16px;padding-top:12px;border-top:1px solid var(--line)}
+.employee-edit small{display:block;font-size:12px;line-height:1.5}
+.employee-photo{display:flex;align-items:center;gap:16px;padding:14px;border-radius:12px;background:var(--tint)}
+.employee-photo .staff-avatar{width:74px;height:74px;font-size:22px;overflow:hidden}
+.employee-photo .btn{position:relative;display:inline-flex;cursor:pointer;overflow:hidden}
+.employee-photo input[data-photo]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.employee-photo .btn:focus-within{outline:3px solid var(--accent);outline-offset:3px}
+.employee-photo small{margin-top:6px}
+.employee-photo [hidden]{display:none}
+.employee-edit .sc-actions{position:sticky;bottom:-1px;background:var(--panel);border-top:1px solid var(--line);padding-block:10px}
+@media(max-width:580px){
+  .employee-edit{grid-template-columns:minmax(0,1fr)}
+  .employee-photo{gap:10px;padding:10px}
+  .employee-photo .staff-avatar{width:56px;height:56px}
+  .staff-person .staff-avatar:has(img){display:grid;width:32px;height:32px}
+}
