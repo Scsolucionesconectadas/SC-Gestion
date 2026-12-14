@@ -204,7 +204,7 @@ function integrationSettings(){
   const chatgptMeta=chatgpt?'<div class="integration-meta"><span><b>Cuenta</b>'+esc(chatgpt.account?.label||'Sin conectar')+'</span><span><b>Sesión</b>'+esc(chatgpt.connected?'Plan de ChatGPT':'No iniciada')+'</span><span><b>Modelos</b>'+esc(String(chatgpt.models?.length||chatgpt.available_models?.length||0))+' disponibles</span></div>':'';
   return '<div class="integration-grid">'+
     '<article class="integration-card"><span class="integration-logo chatgpt-mark"><i data-lucide="sparkles"></i></span><div class="integration-copy"><h3>ChatGPT para agentes</h3><p>Cuenta del plan de ChatGPT asociada a esta empresa mediante inicio de sesión oficial.</p>'+state(chatgpt)+chatgptMeta+'</div><div class="integration-actions"><button class="btn btn-secondary" type="button" data-check-integration="chatgpt" aria-label="Actualizar estado de ChatGPT"><i data-lucide="refresh-cw"></i>Actualizar</button><button class="btn btn-primary" type="button" data-configure-integration="chatgpt"><i data-lucide="'+(chatgpt?.connected?'settings-2':'log-in')+'"></i>'+(chatgpt?.connected?'Administrar':'Conectar')+'</button></div></article>'+
-    '<article class="integration-card"><span class="integration-logo"><i data-lucide="mail"></i></span><div class="integration-copy"><h3>Correo transaccional</h3><p>Envíos trazables mediante Resend, con adjuntos privados autorizados.</p>'+state(integrationState.email)+'</div><div class="integration-actions"><button class="btn btn-secondary" type="button" data-check-integration="email" aria-label="Verificar correo"><i data-lucide="refresh-cw"></i>Verificar</button><button class="btn btn-primary" type="button" data-configure-integration="email"><i data-lucide="settings-2"></i>Configurar</button></div></article>'+
+    '<article class="integration-card"><span class="integration-logo"><i data-lucide="mail"></i></span><div class="integration-copy"><h3>Correo transaccional</h3><p>Envíos trazables mediante Resend, con adjuntos privados autorizados.</p>'+(integrationState.email?.configured?'<span class="integration-state is-ok">'+(app.mode==='demo'?'Simulación':'Variables presentes')+'</span>':integrationState.email?.error?'<span class="integration-state is-error">Sin comprobar</span>':state(integrationState.email))+'</div><div class="integration-actions"><button class="btn btn-secondary" type="button" data-check-integration="email" aria-label="Verificar correo"><i data-lucide="refresh-cw"></i>Verificar</button><button class="btn btn-primary" type="button" data-configure-integration="email"><i data-lucide="settings-2"></i>Configurar</button></div></article>'+
     '<article class="integration-card"><span class="integration-logo"><i data-lucide="database"></i></span><div class="integration-copy"><h3>Supabase</h3><p>Autenticación, PostgreSQL, Storage, Realtime y funciones seguras.</p><span class="integration-state is-ok"><i data-lucide="circle-check"></i>Conectada</span></div><div class="integration-actions"><button class="btn btn-secondary" type="button" disabled><i data-lucide="shield-check"></i>Activa</button></div></article>'+
     '</div><p class="section-disclaimer"><i data-lucide="shield-check"></i>Las credenciales privadas viven como secretos del servidor. SC Gestión nunca las muestra ni las guarda en el navegador.</p>';
 }
@@ -529,9 +529,10 @@ async function checkIntegration(kind,{silent=false}={}){
   const functionName=kind==='chatgpt'?'chatgpt-oauth':'communications';
   const action=kind==='chatgpt'?'status':'connection_status';
   const {data,error}=await app.supabase.functions.invoke(functionName,{body:{action,organization_id:app.activeOrganization.id}});
-  integrationState[kind]=error?{configured:false,connected:false,...await integrationError(error)}:{...data,connected:data?.connected??data?.configured===true};
+  integrationState[kind]=error?{configured:false,connected:false,...await integrationError(error),error:true}:{...data,connected:data?.connected??data?.configured===true};
   renderSettings();
-  if(!silent)app.notify(integrationState[kind].connected?'Integración disponible':integrationState[kind].message||'La integración requiere configuración');
+  if(!silent&&kind==='email')app.notify(error?'No se pudo comprobar la configuración.':data?.configured?'Variables presentes. Envío sin probar.':'Falta la clave de envío o el remitente.');
+  else if(!silent)app.notify(integrationState[kind].connected?'Integración disponible':integrationState[kind].message||'La integración requiere configuración');
   return integrationState[kind];
 }
 
@@ -550,10 +551,29 @@ async function openIntegrationSetup(kind){
     showAction('Conectar con ChatGPT','CUENTA DE IA','<div class="integration-setup"><section class="integration-setup-status '+(status?.connected?'is-connected':'is-pending')+'"><i data-lucide="'+(status?.connected?'badge-check':providerPending?'clock-3':'circle-alert')+'"></i><div><b>'+(status?.connected?'Cuenta conectada':providerPending?'Habilitación del proveedor pendiente':'ChatGPT sin conectar')+'</b><p>'+esc(status?.message||'Iniciá sesión con la cuenta de ChatGPT que usará esta empresa.')+'</p></div></section>'+details+'<section class="integration-setup-copy"><h3>Inicio de sesión oficial, sin claves manuales</h3><p>SC usa Authorization Code con PKCE. Los tokens se cifran y permanecen exclusivamente en el servidor; el navegador no guarda cookies, contraseñas ni credenciales de ChatGPT.</p></section><ol class="integration-steps"><li><span>1</span><div><b>Elegí la cuenta</b><p>ChatGPT mostrará su pantalla oficial de acceso y consentimiento.</p></div></li><li><span>2</span><div><b>Asociación por empresa</b><p>La cuenta queda vinculada únicamente a la empresa activa y puede cambiarse cuando sea necesario.</p></div></li><li><span>3</span><div><b>Modelos de la cuenta</b><p>Agent Studio mostrará solo los modelos que esa cuenta tenga disponibles.</p></div></li></ol><div class="integration-setup-actions">'+actions+'</div></div>',{wide:true});
     return;
   }
-  const projectRef=(window.SC_CONFIG?.SUPABASE_URL||'').match(/^https:\/\/([^.]+)/)?.[1]||'';
-  const secretsUrl=projectRef?'https://supabase.com/dashboard/project/'+projectRef+'/functions/secrets':'https://supabase.com/dashboard';
+  const projectRef=app.mode==='supabase'&&(window.SC_CONFIG?.SUPABASE_URL||'').match(/^https:\/\/([a-z0-9]{20})\.supabase\.co\/?$/)?.[1];
+  const secretsUrl=projectRef?'https://supabase.com/dashboard/project/'+projectRef+'/functions/secrets':'';
   const required=['RESEND_API_KEY','RESEND_FROM','RESEND_REPLY_TO'];
-  showAction('Configurar Resend','INTEGRACIÓN SEGURA','<div class="integration-setup"><section class="integration-setup-status '+(status?.connected?'is-connected':'is-pending')+'"><i data-lucide="'+(status?.connected?'badge-check':'circle-alert')+'"></i><div><b>'+(status?.connected?'Conexión verificada':'Configuración pendiente')+'</b><p>'+esc(status?.message||(status?.connected?'El servicio respondió correctamente.':'Completá los secretos del servidor.'))+'</p></div></section><section class="integration-setup-copy"><h3>Credenciales del proveedor</h3><p>Las credenciales de envío se guardan en Supabase Secrets y nunca se exponen al navegador.</p></section><ol class="integration-steps"><li><span>1</span><div><b>Ingresá a Resend</b><p>Creá o seleccioná la credencial del proyecto de producción.</p></div></li><li><span>2</span><div><b>Configurá Supabase Secrets</b><p>'+required.map(name=>'<code>'+name+'</code>').join(' ')+'</p></div></li><li><span>3</span><div><b>Volvé a verificar</b><p>SC Gestión validará la conexión sin mostrar la clave privada.</p></div></li></ol><div class="integration-setup-actions"><a class="btn btn-secondary" href="https://resend.com/api-keys" target="_blank" rel="noopener"><i data-lucide="external-link"></i>Abrir Resend</a><a class="btn btn-secondary" href="'+secretsUrl+'" target="_blank" rel="noopener"><i data-lucide="shield-keyhole"></i>Abrir secretos</a><button type="button" class="btn btn-secondary" data-copy-integration="email"><i data-lucide="copy"></i>Copiar variables</button><button type="button" class="btn btn-primary" data-retry-integration="email"><i data-lucide="refresh-cw"></i>Verificar ahora</button></div></div>',{wide:true});
+  const ready=status?.configured&&!status?.error;
+  const target=projectRef?`<p>Proyecto de este ERP · <code>${esc(projectRef)}</code></p>
+    <p>Si ves una organización vacía, pedí acceso al proyecto existente desde el equipo de Supabase. No crees otro proyecto.</p>`:
+    '<p>Para administrar secretos, ingresá al ERP conectado a Supabase.</p>';
+  showAction('Configurar Resend','INTEGRACIÓN SEGURA',`<div class="integration-setup">
+    <section class="integration-setup-status ${ready?'is-connected':'is-pending'}"><i data-lucide="${ready?'badge-check':'circle-alert'}"></i>
+      <div><b>${app.mode==='demo'?'Simulación local':ready?'Variables obligatorias presentes':status?.error?'No se pudo consultar la configuración':'Configuración pendiente'}</b>
+      <p>Se comprueba la presencia de la clave y el remitente. La entrega requiere una prueba de envío por separado.</p></div></section>
+    <section class="integration-setup-copy"><h3>Destino de los secretos</h3>${target}</section>
+    <ol class="integration-steps">
+      <li><span>1</span><div><b>Ingresá a Resend</b><p>Usá una clave con permiso de envío y un dominio verificado.</p></div></li>
+      <li><span>2</span><div><b>Configurá Supabase Secrets</b><p>${required.map(name=>'<code>'+name+'</code>').join(' ')}</p>
+        <p>La dirección de respuesta es opcional. Cargá los valores solo en el panel privado de Supabase.</p></div></li>
+      <li><span>3</span><div><b>Volvé a comprobar las variables</b><p>La comprobación no envía correos.</p></div></li>
+    </ol><div class="integration-setup-actions">
+      <a class="btn btn-secondary" href="https://resend.com/api-keys" target="_blank" rel="noopener">Abrir Resend</a>
+      ${secretsUrl?'<a class="btn btn-secondary" href="'+secretsUrl+'" target="_blank" rel="noopener">Abrir secretos</a>':''}
+      <button type="button" class="btn btn-secondary" data-copy-integration="email">Copiar variables</button>
+      <button type="button" class="btn btn-primary" data-retry-integration="email">Comprobar variables</button>
+    </div></div>`,{wide:true});
 }
 
 async function chatGptAction(action){

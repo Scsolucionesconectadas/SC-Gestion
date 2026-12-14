@@ -12,7 +12,7 @@ async function mockSession(page,state='active'){
     requestAnimationFrame(track);
   });
   await page.route('**/assets/js/config.js',r=>r.fulfill({contentType:'application/javascript',
-    body:"window.SC_CONFIG={SUPABASE_URL:'https://example.invalid',SUPABASE_PUBLISHABLE_KEY:'mock'}"}));
+    body:"window.SC_CONFIG={SUPABASE_URL:'https://abcdefghijklmnopqrst.supabase.co',SUPABASE_PUBLISHABLE_KEY:'mock'}"}));
   await page.route('**/supabase-js@*/+esm',r=>r.fulfill({contentType:'application/javascript',body:`
     export function createClient(){
       const state=${JSON.stringify(state)};
@@ -45,6 +45,10 @@ async function mockSession(page,state='active'){
           (window.writes??=[]).push({name,payload});
           return {data:null};
         },
+        functions:{invoke:async(name,{body})=>{
+          (window.invocations??=[]).push([name,body.action]);
+          return {data:{configured:true}};
+        }},
         channel:()=>({on(){return this},subscribe(){}}),removeChannel(){}
       }
     }
@@ -72,6 +76,18 @@ test('al recargar conserva el módulo y la pestaña sin mostrar el ingreso ni In
   await expect(form.locator('[name=slug]')).toHaveValue('estetica-norte');
   await form.locator('[name=activity]').selectOption('wine');
   await expect(form.locator('[data-setup]')).toContainText('Módulos iniciales');
+});
+test('Resend dirige al proyecto conectado y solo comprueba variables',async({page})=>{
+  await mockSession(page);
+  await page.goto('/');
+  await page.locator('[data-view=settings]').click();
+  await page.locator('[data-settings-tab=integrations]').click();
+  await page.locator('[data-configure-integration=email]').click();
+  const modal=page.locator('#actionModal');
+  await expect(modal).toContainText('Variables obligatorias presentes');
+  await expect(modal.getByText('Abrir secretos')).toHaveAttribute('href','https://supabase.com/dashboard/project/abcdefghijklmnopqrst/functions/secrets');
+  await expect(modal).toContainText('La comprobación no envía correos');
+  expect(await page.evaluate(()=>window.invocations)).toEqual([['communications','connection_status']]);
 });
 test('el nombre y el rol de propietario no otorgan SC Admin sin designación',async({page})=>{
   await mockSession(page,'ordinary');

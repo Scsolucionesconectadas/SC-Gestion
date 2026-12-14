@@ -1,5 +1,11 @@
 # Integraciones
 
+## 2026-12-14 - Correo de SC Gestión
+
+El frontend publicado y el conector de Supabase identifican el proyecto `sc-crm-comercial` en la organización `Sc Soluciones Conectadas`. Ir a [Edge Functions → Secrets](https://supabase.com/dashboard/project/rcvzfzuisnactwepvcup/functions/secrets) desde una cuenta con acceso a [la organización original](https://supabase.com/dashboard/org/sdhtlrjzecvdabajxgyt). Una cuenta de GitHub con una organización nueva puede necesitar una invitación al equipo original. No crear un segundo backend para cargar una clave.
+
+En Configuración → Integraciones el modal muestra la referencia del proyecto activo. `connection_status` comprueba que existan `RESEND_API_KEY` y `RESEND_FROM`. `RESEND_REPLY_TO` es opcional. La validez de la clave, el dominio de envío y la entrega requieren comprobaciones independientes. No se envían mensajes al verificar las variables.
+
 ## Fotos de empleados · 2026-12-14
 
 Supabase Storage usa el contenedor privado `staff-portraits` y el cliente autenticado del ERP. El navegador prepara una miniatura JPEG cuadrada de hasta 320 píxeles. Las rutas se agrupan por empresa y los enlaces firmados duran 30 minutos. Se usa una nueva ruta al reemplazar la imagen. La eliminación se intenta una vez guardado el cambio de ficha. Si falla, verificar objetos sin referencia en un entorno autorizado. La foto del perfil de usuario sigue en `profile-avatars`. No se requieren secretos nuevos en el frontend.

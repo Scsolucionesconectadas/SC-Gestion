@@ -1,5 +1,9 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Destino de Resend
+
+En `assets/js/workspace.js` el modal deriva el enlace de la URL de Supabase activa y diferencia la existencia de variables de un envío real. [[07_Integraciones]] registra el proyecto publicado. El segundo proyecto de la captura permanece desvinculado. La prueba de `tests/session-employees.spec.js` verificó el destino y una única consulta de estado simulada. Quedan pendientes la configuración privada del remitente y el envío autorizado.
+
 ## 2026-12-14 - Estructura laboral, administración de SC, partes y caja
 
 **Cambios realizados**
