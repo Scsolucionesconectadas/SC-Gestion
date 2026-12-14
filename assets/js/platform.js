@@ -17,15 +17,23 @@ const links=()=>Object.entries(sandboxes).map(([id,box])=>
 
 export function sampleWorkspace(key,profile){
   const {sectors}=sandboxes[key],org='demo-'+key;
+  const titles=['Dirección','Coordinación','Asistencia','Asesoría'];
+  const roles=['Dirección general',key==='wine'?'Gestión de bodega':key==='practice'?'Coordinación de consultorios':'Coordinación de cabinas',
+    'Recepción',key==='wine'?'Ventas de salón':key==='practice'?'Atención de consultas':'Venta de cosméticos'];
+  const employees=[
+    ['Eva Lagos','Dirección','Directora','Coordina al equipo y define objetivos.',null],
+    ['Pablo Díaz','Operaciones','Coordinador','Organiza horarios y recursos.',0],
+    ['Sol Vera','Atención','Recepcionista','Recibe consultas y coordina reservas.',1],
+    ['Martín Ruiz','Comercial','Asesor','Prepara propuestas y sigue oportunidades.',0]
+  ];
   return {
     profiles:[profile],industry:{...pilotProfile(org),sectors,modules:suggestions(sectors)},
-    employees:[
-      ['Eva Lagos','Dirección','Directora','Coordina al equipo y define objetivos.',null],
-      ['Pablo Díaz','Operaciones','Coordinador','Organiza horarios y recursos.',0],
-      ['Sol Vera','Atención','Recepcionista','Recibe consultas y coordina reservas.',1],
-      ['Martín Ruiz','Comercial','Asesor','Prepara propuestas y sigue oportunidades.',0]
-    ].map(([full_name,department,job_title,job_description,parent],index)=>({
+    staff_catalog:['position','title'].flatMap(kind=>(kind==='position'?roles:titles).map((label,i)=>({
+      id:kind+'-'+i,organization_id:org,kind,label,active:true,revision:1,description:kind==='position'?employees[i][3]:''
+    }))),
+    employees:employees.map(([full_name,department,job_title,job_description,parent],index)=>({
       id:'emp-'+index,organization_id:org,full_name,department,job_title,job_description,
+      position_id:'position-'+index,title_id:'title-'+index,
       manager_id:parent===null?null:'emp-'+parent,revision:1,active:true
     })),
     clients:[{id:org+'-person',organization_id:org,business_name:'Lucía Peralta · Prueba',status:'active',updated_at:new Date().toISOString()}],
@@ -62,14 +70,16 @@ export function bindOnboarding(app,form,onCreated){
   fields.slug.oninput=()=>{fields.slug.dataset.edited='yes'};
   form.onsubmit=async event=>{
     event.preventDefault();
-    if(app.mode!=='supabase'||app.currentMembership.role!=='owner'||form.inert)return;
+    if(!app.canOperatePlatform()||form.inert)return;
     const activity=fields.activity.value;
     form.inert=true;
-    const result=await app.supabase.rpc('create_guided_organization',{
+    let result;
+    try{result=await app.supabase.rpc('create_guided_organization',{
       new_name:fields.name.value.trim(),new_slug:fields.slug.value,new_currency:fields.currency.value,
       activity,features:suggestions([activity])
-    });
-    form.inert=false;
+    })}catch{return app.notify('No se confirmó el alta. Actualizá SC Admin antes de volver a intentarlo.')}
+    finally{form.inert=false}
+    if(!form.isConnected||!app.canOperatePlatform())return;
     if(result.error)return app.notify(result.error.code==='23505'?'Ese identificador ya está en uso.':'No se pudo crear la empresa. Revisá los datos y permisos.');
     onCreated(result.data);
   };
@@ -79,35 +89,77 @@ export function sampleLinks(){
   return `<p>Usá una empresa de prueba para recorrer cada rubro. El contenido queda separado por actividad en este navegador.</p>
     <div class="sc-actions">${links()}</div>`;
 }
+function subscription(row,index,esc,today){
+  const review=row.review_on;
+  const label=review?(review<=today?'Revisión pendiente':'Próxima revisión')+' · '+review.split('-').reverse().join('/'):'Sin fecha de revisión';
+  const last=row.last_event;
+  const activity={created:'Alta de empresa',plan:'Cambio de plan',subscription:'Cambio de suscripción'};
+  return `<details class="sc-subscription">
+    <summary>Suscripción · ${row.seats?Number(row.users)+' de '+Number(row.seats)+' usuarios':'Sin cupo definido'} · ${esc(label)}</summary>
+    <form data-subscription="${index}">
+      <label>Cupo de usuarios<input type="number" min="${Math.max(1,Number(row.users))}" max="100000" name="seats" placeholder="Sin límite" value="${esc(row.seats??'')}"></label>
+      <label>Revisar el<input type="date" name="review" value="${esc(review||'')}"></label>
+      <label>Acceso<select name="state"><option value="active">Activa</option><option value="suspended" ${row.status==='suspended'?'selected':''}>Suspendida</option></select></label>
+      <button class="btn btn-secondary" type="submit" disabled>Guardar suscripción</button>
+    </form>
+    <p>El cupo incluye a los propietarios. La fecha genera un aviso aquí. La suspensión es manual.</p>
+    ${last?`<small>Último cambio · ${esc(activity[last.action]||'Actualización')} · ${esc(new Date(last.at).toLocaleDateString('es-AR'))}</small>`:''}
+  </details>`;
+}
+
 export function renderPlatform(app,accounts,refresh){
   const root=$('platformView'),esc=app.format.esc;
   const home=accounts.find(row=>row.internal);
-  if(!home){root.replaceChildren();return}
+  if(!home||!app.canOperatePlatform()){root.replaceChildren();return}
+  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:app.activeOrganization.timezone||'America/Argentina/Buenos_Aires'}).format(new Date());
+  const clients=accounts.filter(item=>!item.internal);
   root.innerHTML=`<div class="sc-platform">
     <section>
       <div class="industry-line"><h2>${esc(home.name)}</h2>
       <button type="button" class="btn btn-primary" data-own>Gestionar mi empresa</button></div>
-      <p>Usá tu empresa para captar clientes y gestionar proyectos. Desde este panel administrás la cobertura de cada cuenta sin abrir sus registros.</p>
+      <p>Desde SC administrás las altas, los planes y los accesos de cada empresa.</p>
+      <div class="sc-metrics">${[['Empresas activas',clients.filter(c=>c.status==='active').length],['Suspendidas',clients.filter(c=>c.status==='suspended').length],['Para revisar',clients.filter(c=>c.review_on&&c.review_on<=today).length]].map(([label,total])=>`<div><b>${total}</b>${label}</div>`).join('')}</div>
       <div class="sc-actions"><button type="button" class="btn btn-secondary" data-new-company>Nueva empresa</button>
       <button type="button" class="btn btn-secondary" data-reload>Actualizar</button></div>
     </section>
     <section><h2>Empresas y planes</h2><p>${accounts.length===1?'1 cuenta':accounts.length+' cuentas'} · Los planes del piloto definen módulos disponibles. No generan cargos.</p>
       ${accounts.map((row,i)=>`<article class="sc-account">
-        <div><b>${esc(row.name)}</b><p>${row.internal?'Empresa propia':'Empresa'} · ${Number(row.users)} integrantes · ${esc(row.status==='active'?'Activa':'Inactiva')}</p>
+        <div><b>${esc(row.name)}</b><p>${row.internal?'Empresa propia':'Empresa'} · ${Number(row.users)===1?'1 integrante':Number(row.users)+' integrantes'} · ${esc(row.status==='active'?'Activa':row.status==='suspended'?'Suspendida':'Archivada')}</p>
           <small>Activos · ${esc(names(row.modules))}</small></div>
-        ${row.internal?'<strong>Uso interno</strong>':`<form data-index="${i}">
+        ${row.internal?'<strong>Uso interno</strong>':row.status==='archived'?'':`<form data-index="${i}">
           <label>Plan de ${esc(row.name)}<select name="plan">${Object.entries(plans).map(([id,[label,included]])=>
           `<option value="${id}" ${id===row.plan?'selected':''} ${id==='pilot'||row.modules.some(key=>!included.includes(key))?'disabled':''}>${label}</option>`).join('')}</select></label>
           <button type="submit" class="btn btn-secondary" disabled>Aplicar plan</button>
           <small aria-live="polite">${esc(names(plans[row.plan][1]))}</small>
-        </form>`}</article>`).join('')}
+        </form>${subscription(row,i,esc,today)}`}</article>`).join('')}
       ${accounts.length>1?'<p>Para bajar de plan, primero el propietario debe desactivar los módulos que queden fuera.</p>':''}
     </section>
     <section><h2>Empresas de prueba</h2>${sampleLinks()}</section></div>`;
   root.querySelector('[data-own]').onclick=()=>home.id===app.activeOrganization.id?app.setView('dashboard'):app.switchOrganization(home.id);
   root.querySelector('[data-new-company]').onclick=()=>$('newOrganizationBtn').click();
   root.querySelector('[data-reload]').onclick=refresh;
-  for(const form of root.querySelectorAll('form')){
+  for(const form of root.querySelectorAll('[data-subscription]')){
+    const row=accounts[form.dataset.subscription],fields=form.elements;
+    form.oninput=()=>{form.querySelector('button').disabled=false};
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      if(form.inert||!app.canOperatePlatform())return;
+      const state=fields.state.value;
+      if(state!==row.status&&!confirm((state==='suspended'?'¿Suspender el acceso de todo el equipo de ':'¿Reactivar el acceso de ')+row.name+'?'))return;
+      form.inert=true;
+      try{
+        const {error}=await app.supabase.rpc('sc_change_subscription',{target:row.id,
+          seat_limit:fields.seats.value?Number(fields.seats.value):null,next_review:fields.review.value||null,
+          new_status:state,expected_revision:row.subscription_revision});
+        if(error)throw error;
+        app.notify('Suscripción actualizada.');
+      }catch(error){
+        app.notify(error.message==='sc_seat_limit'?'El cupo debe cubrir a los integrantes activos.':'No se confirmó el cambio. Revisá el estado actualizado.');
+      }finally{form.inert=false}
+      if(form.isConnected&&app.canOperatePlatform())await refresh();
+    };
+  }
+  for(const form of root.querySelectorAll('form[data-index]')){
     const row=accounts[form.dataset.index],select=form.elements.plan;
     select.onchange=()=>{
       form.querySelector('small').textContent=names(plans[select.value][1]);
@@ -115,12 +167,15 @@ export function renderPlatform(app,accounts,refresh){
     };
     form.onsubmit=async event=>{
       event.preventDefault();
-      if(form.inert||!confirm('¿Aplicar el plan '+plans[select.value][0]+' a '+row.name+'?'))return;
+      if(!app.canOperatePlatform()||form.inert||!confirm('¿Aplicar el plan '+plans[select.value][0]+' a '+row.name+'?'))return;
       form.inert=true;
-      const {error}=await app.supabase.rpc('sc_set_plan',{target:row.id,code:select.value,expected_revision:row.revision});
-      form.inert=false;
-      app.notify(error?'Revisá permisos y módulos activos. Se actualizará la lista.':'Plan actualizado sin cargos.');
-      await refresh();
+      try{
+        const {error}=await app.supabase.rpc('sc_set_plan',{target:row.id,code:select.value,expected_revision:row.revision});
+        if(error)throw error;
+        app.notify('Plan actualizado sin cargos.');
+      }catch{app.notify('Revisá permisos y módulos activos. Se actualizará la lista.')}
+      finally{form.inert=false}
+      if(form.isConnected&&app.canOperatePlatform())await refresh();
     };
   }
 }

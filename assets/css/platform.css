@@ -20,3 +20,14 @@ body.session-loading :is(#authShell,#appShell),#authShell[hidden],#appShell[hidd
 #newOrganizationForm .sc-confirm input{width:18px;height:18px;flex:none}
 #trialBanner{padding:10px 18px;background:var(--panel-2);border-bottom:1px solid var(--line);font-size:14px;line-height:1.55}
 #trialBanner a{color:inherit;font-weight:700;text-decoration:underline}
+#newOrganizationBtn[hidden]{display:none!important}
+.sc-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,144px),1fr));gap:12px;margin:18px 0}
+.sc-metrics div,.sc-subscription{border-radius:12px;background:var(--panel-2);border:1px solid var(--line);padding:14px;font-size:14px}
+.sc-metrics b{display:block;font-size:25px;color:var(--sc-blue)}
+.dark .sc-metrics b{color:var(--sc-cyan)}
+.sc-subscription{flex-basis:100%;min-width:0}
+.sc-subscription summary{cursor:pointer;font-weight:600;line-height:1.6}
+.sc-subscription form{padding:14px 0;align-items:end}
+.sc-subscription form label{display:grid;gap:6px;flex:1 1 168px;font-weight:600}
+.sc-subscription input,.sc-subscription select{box-sizing:border-box;max-width:100%;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;font:inherit;min-width:0;width:100%;padding:10px;min-height:42px}
+.sc-platform :focus-visible{outline:3px solid var(--sc-cyan);outline-offset:2px}

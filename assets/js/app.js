@@ -403,13 +403,13 @@ async function enterAuthenticated(user){
     .eq('user_id', user.id)
     .eq('active', true);
   if(currentUser!==user)return;
-  if(membershipError || !membershipRows?.length){
+  memberships=(membershipRows||[]).filter(row=>row.active&&row.organizations?.status==='active');
+  if(membershipError || !memberships.length){
     $('authMessage').textContent='Tu usuario no está asignado a una empresa activa.';
     await supabase.auth.signOut();
     return;
   }
-  memberships=membershipRows;
-  organizations=membershipRows.map(row=>row.organizations).filter(Boolean);
+  organizations=memberships.map(row=>row.organizations);
   const storedOrganization=localStorage.getItem(ORG_KEY);
   currentMembership=memberships.find(row=>row.organization_id===storedOrganization)||memberships[0];
   activeOrganization=currentMembership.organizations;
@@ -481,9 +481,8 @@ function renderOrganizationSwitcher(){
   if($('newInvoiceBtn'))$('newInvoiceBtn').hidden=!canManageFinance();
   if($('composeEmailBtn'))$('composeEmailBtn').hidden=!hasPermission('communications.send');
   if($('addMemberBtn'))$('addMemberBtn').hidden=!hasPermission('team.manage');
-  if($('newOrganizationBtn'))$('newOrganizationBtn').hidden=currentMembership?.role!=='owner';
+  renderPlatformAccess();
   document.querySelector('[data-view="employees"]').hidden=!canReadEmployees(window.SC_APP)||requiresPasswordChange();
-  document.querySelector('[data-view="platform"]').hidden=!canOperatePlatform();
   document.querySelectorAll('[data-view="settings"]').forEach(element=>element.hidden=!(hasPermission('organization.manage')||hasPermission('team.manage')));
 }
 
@@ -496,18 +495,21 @@ async function switchOrganization(organizationId){
 }
 
 function canOperatePlatform(){
-  return !requiresPasswordChange()&&currentMembership?.role==='owner'&&currentMembership.active&&
-    mode==='supabase'&&(activeOrganization?.slug==='soluciones-conectadas'||
-    platformAccounts.some(row=>row.internal&&row.id===activeOrganization?.id));
+  return mode==='supabase'&&currentUser&&currentProfile?.active&&!requiresPasswordChange()&&
+    currentMembership?.role==='owner'&&currentMembership.active&&activeOrganization?.status==='active'&&
+    platformAccounts.some(row=>row.internal===true&&row.id===activeOrganization.id);
+}
+function renderPlatformAccess(){
+  const allowed=Boolean(canOperatePlatform());
+  document.querySelector('[data-view="platform"]').hidden=!allowed;
+  const button=$('newOrganizationBtn');
+  button.hidden=!allowed&&!(mode==='demo'&&currentMembership?.role==='owner');
+  if(mode==='demo')button.textContent='Probar rubros';
+  if(!allowed)$('platformView').replaceChildren();
 }
 function showPlatform(){
   if(!canOperatePlatform())return;
-  // The SC owner can use their own workspace without any platform-wide grant.
-  const accounts=platformAccounts.length?platformAccounts:[{
-    id:activeOrganization.id,name:activeOrganization.name,status:activeOrganization.status,internal:true,
-    users:data.organizationMemberships.filter(m=>m.active).length,modules:data.industry?.modules||[]
-  }];
-  renderPlatform(window.SC_APP,accounts,refreshPlatform);
+  renderPlatform(window.SC_APP,platformAccounts,refreshPlatform);
 }
 async function refreshPlatform(){
   const org=activeOrganization, user=currentUser;
@@ -515,11 +517,12 @@ async function refreshPlatform(){
   let rows=[];
   try{
     const {data:accounts,error}=await supabase.rpc('sc_accounts');
-    if(!error&&Array.isArray(accounts))rows=accounts;
+    if(error)throw error;
+    if(Array.isArray(accounts)&&accounts.some(row=>row.internal===true&&row.id===org.id))rows=accounts;
   }catch{notify('No se pudo actualizar la lista de empresas.')}
   if(org!==activeOrganization||user!==currentUser)return;
   platformAccounts=rows;
-  document.querySelector('[data-view="platform"]').hidden=!canOperatePlatform();
+  renderPlatformAccess();
   if(activeView==='platform')setView('platform');
 }
 
@@ -636,6 +639,13 @@ async function loadRemoteData(){
   });
   data.organizationMemberships=membersQuery.data||[];
   const refreshedMembership=data.organizationMemberships.find(item=>item.user_id===currentUser?.id);
+  if(!membersQuery.error&&!refreshedMembership?.active){
+    teardownRealtime();
+    currentProfile=null;currentUser=null;currentMembership=null;
+    showAuth();
+    $('authMessage').textContent='El acceso a esta empresa cambió. Volvé a ingresar para elegir un espacio activo.';
+    return;
+  }
   if(refreshedMembership)currentMembership={...currentMembership,...refreshedMembership};
   const refreshedProfile=profileById(currentProfile?.id);
   if(refreshedProfile)currentProfile=refreshedProfile;
@@ -1753,7 +1763,7 @@ async function submitTeamMember(event,existing,membership){
     closeModal('actionModal');notify('Miembro del equipo actualizado');
   }catch(error){
     if(preparedAvatar.uploadedPath&&!persisted)await removeAvatarPath(preparedAvatar.uploadedPath);
-    notify(error?.message||'No se pudo actualizar el equipo.');
+    notify(error?.message==='sc_seat_limit'?'Se alcanzó el cupo de usuarios. Pedí una ampliación a SC.':'No se pudo actualizar el equipo. Revisá los datos y permisos.');
   }
 }
 async function getSecurityState(){
@@ -2056,6 +2066,8 @@ window.SC_APP={
   get memberships(){return memberships},
   get organizations(){return organizations},
   get activeView(){return activeView},
+  canOperatePlatform,
+  profileAvatarUrl,
   get rolePermissionDefaults(){return rolePermissionDefaults},
   hasPermission,
   notify,

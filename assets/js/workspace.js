@@ -323,12 +323,11 @@ async function saveNotificationPreferences(event){
 }
 
 function openNewOrganization(){
-  if(app.currentMembership?.role!=='owner')return;
   const trial=app.mode==='demo';
+  if(trial?app.currentMembership?.role!=='owner':!app.canOperatePlatform())return;
   showAction(trial?'Empresas de prueba':'Nueva empresa','ESPACIO MULTIEMPRESA',trial?sampleLinks():onboarding());
-  if(!trial)bindOnboarding(app,$('newOrganizationForm'),id=>{
-    localStorage.setItem('sc_gestion_active_organization',id);
-    location.replace(location.pathname+'?view=settings&tab=industry');
+  if(!trial)bindOnboarding(app,$('newOrganizationForm'),()=>{
+    location.replace(location.pathname+'?view=platform');
   });
 }
 
@@ -341,7 +340,7 @@ async function saveMember(event){
   event.preventDefault();const values=Object.fromEntries(new FormData(event.target));
   if(app.mode==='demo')return app.notify('El alta de usuarios requiere Supabase conectado.');
   const {error}=await app.supabase.rpc('upsert_organization_member',{target_organization_id:app.activeOrganization.id,target_username:values.username.trim(),new_role:values.role,new_active:true,new_permission_overrides:{}});
-  if(error)return app.notify(error.message);
+  if(error)return app.notify(error.message==='sc_seat_limit'?'Se alcanzó el cupo de usuarios. Pedí una ampliación a SC.':'No se pudo agregar al usuario. Revisá su nombre y tus permisos.');
   app.closeModal('actionModal');await app.reload();app.notify('Usuario agregado a la empresa');
 }
 

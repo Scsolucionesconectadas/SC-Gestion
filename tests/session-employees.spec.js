@@ -17,7 +17,7 @@ async function mockSession(page,state='active'){
     export function createClient(){
       const state=${JSON.stringify(state)};
       const user={id:'user1',active:true,full_name:'Prueba Test'};
-      const organizations={id:'company1',name:'Empresa ficticia',slug:'soluciones-conectadas',default_currency:'ARS',settings:{}};
+      const organizations={id:'company1',name:'Empresa ficticia',status:'active',slug:'soluciones-conectadas',default_currency:'ARS',settings:{}};
       const member={organization_id:'company1',user_id:'user1',active:true,role:state==='reader'?'viewer':'owner',organizations};
       const tables={profiles:[user],memberships:[member],industry_profiles:[{organization_id:'company1',sectors:[],modules:[],included:[],revision:0}]};
       return {
@@ -36,7 +36,15 @@ async function mockSession(page,state='active'){
             return ()=>{if(['single','maybeSingle'].includes(prop))single=true;return proxy}
           }});
         },
-        rpc:async()=>({data:[]}),
+        rpc:async(name,payload)=>{
+          if(state!=='active')return {data:[]};
+          if(name==='sc_accounts')return {data:[
+            {...organizations,internal:true,modules:[],users:1,plan:'pilot'},
+            {id:'client',name:'Tienda Sur',status:'active',users:2,modules:['stock'],plan:'retail',revision:1,subscription_revision:2}
+          ]};
+          (window.writes??=[]).push({name,payload});
+          return {data:null};
+        },
         channel:()=>({on(){return this},subscribe(){}}),removeChannel(){}
       }
     }
@@ -64,6 +72,36 @@ test('al recargar conserva el módulo y la pestaña sin mostrar el ingreso ni In
   await expect(form.locator('[name=slug]')).toHaveValue('estetica-norte');
   await form.locator('[name=activity]').selectOption('wine');
   await expect(form.locator('[data-setup]')).toContainText('Módulos iniciales');
+});
+test('el nombre y el rol de propietario no otorgan SC Admin sin designación',async({page})=>{
+  await mockSession(page,'ordinary');
+  await page.goto('/?view=platform');
+  await expect(page.locator('#dashboardView')).toBeVisible();
+  await expect(page.locator('[data-view=platform]')).toBeHidden();
+  await page.locator('[data-view=settings]').click();
+  await expect(page.locator('#newOrganizationBtn')).toBeHidden();
+  await page.evaluate(()=>document.getElementById('newOrganizationBtn').click());
+  await expect(page.locator('#newOrganizationForm')).toHaveCount(0);
+});
+test('el operador administra el cupo desde SC y confirma suspensiones',async({page})=>{
+  await mockSession(page);
+  await page.goto('/?view=platform');
+  await page.locator('.sc-subscription summary').click();
+  const form=page.locator('[data-subscription]');
+  await form.locator('[name=seats]').fill('3');
+  await form.locator('[name=state]').selectOption('suspended');
+  page.once('dialog',d=>d.dismiss());
+  await form.getByRole('button').click();
+  expect(await page.evaluate(()=>window.writes)).toBeUndefined();
+  for(const width of [1280,390,320]){
+    await page.setViewportSize({width,height:820});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+  }
+  page.once('dialog',d=>d.accept());
+  await form.getByRole('button').click();
+  expect(await page.evaluate(()=>window.writes)).toEqual([{name:'sc_change_subscription',
+    payload:{target:'client',seat_limit:3,next_review:null,new_status:'suspended',expected_revision:2}}]);
+  await expect(page.locator('#organizationSelect')).toHaveValue('company1');
 });
 test('propietario conserva la vista de empleados vacía al recargar',async({page})=>{
   await mockSession(page);
