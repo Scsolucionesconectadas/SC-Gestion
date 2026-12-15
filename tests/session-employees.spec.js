@@ -41,6 +41,7 @@ async function mockSession(page,state='active'){
         },
         rpc:async(name,payload)=>{
           if(state!=='active')return {data:[]};
+          if(name.startsWith('sc_saas_')&&window.saasMock)return window.saasMock(name,payload);
           if(name==='team_invitation'){
             const employee={id:'pilot',name:'Flor Piloto',username:'fpiloto',role:'commercial'};
             if(payload.op==='list')return {data:{employees:[employee],invites:window.invitations||[]}};
@@ -84,6 +85,94 @@ test('una preferencia remota abre Empleados sin habilitar SC Admin y respeta Ini
   await page.click('.nav [data-view=dashboard]');
   await page.reload();
   await expect(page.locator('#dashboardView')).toBeVisible();
+});
+
+async function simulation(page){
+  await mockSession(page);
+  await page.addInitScript(()=>{
+    window.operations=[];
+    let revision=0,terms,day;
+    window.saasMock=(name,payload)=>{
+      if(name==='sc_saas_summary'){
+        if(window.failSummary)return {error:{code:'42501'}};
+        return {data:terms?[{account:'client',revision,terms,day,latest:day,collected:0,cost:0}]:[]};
+      }
+      if(name==='sc_saas_history')return {data:[{revision,day,snapshot:terms,action:'trial',details:{input:{days:14}}}]};
+      window.operations.push(payload);
+      if(window.stale)return {error:{code:'40001'}};
+      if(window.loseOnce){window.loseOnce=false;throw Error('network')}
+      day=payload.on_day;
+      revision++;
+      terms={...payload.params,state:'trial',due:'2027-02-15'};
+      return {data:revision};
+    };
+  });
+  await page.goto('/?view=platform');
+  await page.locator('[data-mode-sc=simulation]').click();
+  return page.locator('[data-saas]');
+}
+
+test('SC Admin ensaya sin alterar cupos, controla el importe y reintenta sin duplicar',async({page})=>{
+  const lab=await simulation(page);
+  await lab.locator('[data-day]').fill('2027-02-01');
+  await lab.locator('[data-op=trial]').click();
+  await expect(lab.locator('[name=plan][value=base]')).toBeDisabled();
+  await expect(lab.locator('[name=plan][value=retail]')).toBeChecked();
+  await lab.locator('[name=seats]').fill('1');
+  await lab.locator('[name=fee]').fill('290.50');
+  await lab.locator('form [type=submit]').click();
+  expect(await page.evaluate(()=>window.operations)).toHaveLength(0);
+  await lab.locator('[name=seats]').fill('3');
+  await lab.locator('.choice-list summary').click();
+  await lab.locator('.choice-list input').fill('usd');
+  await page.keyboard.press('Enter');
+  await page.evaluate(()=>window.loseOnce=true);
+  await lab.locator('form [type=submit]').click();
+  await expect(lab.getByRole('status').first()).toContainText('Reintentá');
+  await lab.locator('form [type=submit]').click();
+  await expect(lab.locator('.lab-terms')).toContainText('290,50 USD');
+  const attempts=await page.evaluate(()=>window.operations);
+  expect(attempts[1]).toEqual(attempts[0]);
+  expect(attempts[0]).toMatchObject({operation:'trial',target:'client',params:{currency:'USD',seats:3,fee:290.5,plan:'retail'}});
+  await lab.locator('[data-jump]').click();
+  await expect(lab.locator('[data-detail]')).toContainText('Prueba vencida');
+  await lab.locator('[data-op=activate]').click();
+  await lab.locator('form [type=submit]').click();
+  expect(await page.evaluate(()=>window.operations)).toHaveLength(2);
+  await lab.locator('[name=confirm]').check();
+  await page.evaluate(()=>window.stale=true);
+  await lab.locator('form [type=submit]').click();
+  await expect(lab.locator('[data-form]')).toContainText('Otro cambio');
+  expect(await page.evaluate(()=>window.operations.at(-1))).toMatchObject({operation:'activate',expected_revision:1,params:{currency:'USD',fee:290.5,confirm:true}});
+  await page.locator('[data-mode-sc=accounts]').click();
+  await expect(page.locator('.sc-platform')).toBeVisible();
+  expect(await page.evaluate(()=>window.writes||[])).toHaveLength(0);
+});
+
+test('SC Admin separa los errores del ensayo y permite buscar y revisar planes en móvil',async({page})=>{
+  const lab=await simulation(page);
+  await page.evaluate(()=>window.failSummary=true);
+  await lab.locator('[data-sync]').click();
+  await expect(lab).toContainText('No se pudo abrir');
+  await expect(lab.locator('[data-op]')).toHaveCount(0);
+  await page.evaluate(()=>window.failSummary=false);
+  await lab.locator('[data-sync]').click();
+  await lab.locator('[data-lookup]').fill('zzz');
+  await expect(lab.locator('[data-no-results]')).toBeVisible();
+  await expect(lab.locator('[data-detail]')).toBeHidden();
+  await lab.locator('[data-lookup]').fill('tiénda');
+  await expect(lab.locator('[data-company]')).toBeVisible();
+  await lab.locator('[data-todo]').check();
+  await expect(lab.locator('[data-detail]')).toBeHidden();
+  await lab.locator('[data-todo]').uncheck();
+  await lab.locator('[data-op=trial]').click();
+  for(const width of [1440,1024,768,390,320]){
+    await page.setViewportSize({width,height:780});
+    expect(await lab.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+  }
+  await lab.locator('[data-dismiss]').click();
+  await expect(lab.locator('[data-op=trial]')).toBeFocused();
 });
 
 test('Equipo prepara, descarta y vincula sin enviar credenciales',async({page})=>{

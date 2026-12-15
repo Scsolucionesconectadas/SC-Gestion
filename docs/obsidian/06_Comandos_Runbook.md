@@ -1,5 +1,9 @@
 # Comandos y Runbook
 
+## 2026-12-14 - Bloque 15
+
+Con el ERP local, ejecutar `npx playwright test tests/session-employees.spec.js -g "SC Admin"` y `npm run lint`. En una base desechable con las migraciones del ERP y las extensiones preparadas, ejecutar `psql -X -v ON_ERROR_STOP=1 -f tests/sql/saas-simulation.sql`. La prueba usa fixtures con rollback. No usar una base de clientes. Ver [[26_Simulacion_comercial_SC]].
+
 ## 2026-12-14 - Bloque 14.5 a 14.7
 
 Ejecutar `npm run lint` y `npm test` en el repositorio del ERP. Para repetir la revisión focalizada usar `npx playwright test tests/record-notes.spec.js tests/document-review.spec.js tests/brand-access.spec.js tests/client-portal.spec.js tests/session-employees.spec.js`. Usar solo datos de ensayo. En PostgreSQL aislado con Auth y Storage preparados, aplicar las migraciones por orden y ejecutar cada archivo de tests/sql con `psql -X -v ON_ERROR_STOP=1 -f <archivo>`. Ver [[25_Cierre_del_bloque_14]].

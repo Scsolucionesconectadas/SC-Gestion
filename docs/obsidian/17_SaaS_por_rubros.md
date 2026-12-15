@@ -1,5 +1,9 @@
 # SC Gestión por rubro
 
+## 2026-12-14 - Bloque 15
+
+[[26_Simulacion_comercial_SC]] cubre localmente los ensayos de las etapas 7 y 15. Los precios y cupos se ingresan en cada ejemplo. Siguen abiertas la definición comercial, las pruebas de portabilidad y la validación en un entorno de ensayo.
+
 ## 2026-12-14 - Bloque 14
 
 Las rutas de ensayo están bajo `/?sandbox=CLAVE`. Cada empresa se inicializa con datos ficticios independientes. Los enlaces existentes siguen siendo válidos.

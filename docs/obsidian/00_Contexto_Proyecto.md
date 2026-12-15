@@ -6,6 +6,8 @@ SC Gestión es el portal interno multiempresa de Soluciones Conectadas. Centrali
 
 ## Estado actual
 
+- 2026-12-14 · [[26_Simulacion_comercial_SC]] está disponible localmente en SC Admin. Pruebas por empresa, contratación y renovación simuladas, cupos, mora, baja, historial e indicadores separados por moneda. Sin cargos reales. Antes de publicar, completar [[05_Pendientes]].
+
 - 2026-12-14 · Bloque 14 completo en desarrollo local. [[25_Cierre_del_bloque_14]] resume operación, comprobantes, legajos, revisión de archivos, permisos por empresa, marca por canal y trazabilidad de indicadores. Próximo paso de validación en [[05_Pendientes]]. Sin despliegue.
 
 - 2026-12-14 · Bloque 14.4 local. [[24_Historial_comercial]] reúne contactos, versiones, CRM, archivos privados, correos y filtros comerciales. Verificaciones locales con dos marcas y monedas. Pendientes Storage, permisos en sesiones reales y entrega de correo en ensayo.

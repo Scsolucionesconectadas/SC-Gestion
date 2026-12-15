@@ -1,5 +1,9 @@
 # Base de Datos
 
+## 2026-12-14 - Bloque 15
+
+20261214235900_sc_saas_simulation.sql crea private.sc_saas_events, sin acceso directo de usuarios y con RLS. Clave por empresa operadora, cuenta y revisión. Solicitud única por par de empresas. Índice por cuenta, fecha y revisión para consultar el corte. La escritura valida private.sc_operator_home(), excluye la empresa interna, serializa por par con pg_advisory_xact_lock, verifica cupo, plan, fecha y estado. La función pública invoca una función privada con search_path vacío y permisos explícitos. Ver [[09_API_y_Webhooks]] y [[26_Simulacion_comercial_SC]].
+
 ## 2026-12-14 - Bloque 14.5 a 14.7
 
 Las migraciones 20261214235600_record_notes, 20261214235700_document_review y 20261214235800_portal_brand se aplican en ese orden. public.record_notes identifica una única entidad por empresa con claves foráneas. RLS y private.record_access vuelven a validar el acceso al registro y al objeto privado. El trigger de agenda deja constancia de reprogramaciones. private.stamp_document registra las preferencias vigentes al subir. La decisión bloquea la fila y conserva la revocación. private.client_portal limita la marca al cliente autenticado. Pruebas y límites en [[25_Cierre_del_bloque_14]].

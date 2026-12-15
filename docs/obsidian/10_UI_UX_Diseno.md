@@ -1,5 +1,9 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Bloque 15
+
+SC Admin separa cuentas y simulación con selector segmentado. La pantalla de ensayo muestra fecha, indicadores con fórmulas, moneda, búsqueda, pendientes y ficha con historial. Se emplean tarjetas de plan con radios nativos y señal de selección, selector de moneda con búsqueda y confirmaciones explícitas. CSS local con consultas de contenedor y movimiento reducido. En móvil, ficha debajo del buscador. Si un filtro excluye a la empresa seleccionada se oculta la acción. Ver [[26_Simulacion_comercial_SC]].
+
 ## 2026-12-14 - Bloque 14.5 a 14.7
 
 Notas y archivos muestran el registro de origen, el estado de revisión con texto y la acción disponible. Bandejas separadas por área, doce resultados por página. En identidad, tres interruptores 3B distinguen PDF, portal y Agentes. Los indicadores del CRM se abren con teclado, detallan la fórmula y devuelven el foco al cerrar. Se reutilizan los controles y el CSS existentes. Pruebas de formularios desde 320 px y plan ilustrado en páginas 35 a 40. Ver [[25_Cierre_del_bloque_14]].

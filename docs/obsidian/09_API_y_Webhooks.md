@@ -1,5 +1,14 @@
 # API y Webhooks
 
+## 2026-12-14 - Bloque 15
+
+RPC disponibles para authenticated, limitadas por private.sc_operator_home(). Sin webhooks de pago.
+
+- `sc_saas_summary(as_of)` devuelve las condiciones al cierre, apertura del mes, costo, cobros y bajas por empresa con actividad.
+- `sc_saas_history(target, before_rev)` devuelve hasta 50 movimientos de revisión estrictamente inferior al cursor. El primer cursor es la revisión del corte más uno.
+- `sc_saas_apply(target, expected_revision, request_id, on_day, operation, params)` devuelve la revisión. trial recibe plan, seats, fee, currency y days. activate, renew y retry exigen confirm, fee y currency coincidentes. fail usa objeto vacío. support usa minutes y hourly. cancel requiere confirm.
+- Ante respuesta perdida, repetir exactamente la solicitud y su UUID. 40001 requiere consultar el corte de nuevo. 23514 indica condiciones inválidas y 42501 falta de acceso. No mostrar trazas. Ver [[26_Simulacion_comercial_SC]].
+
 ## 2026-12-14 - Bloque 14.5 a 14.7
 
 La RPC `decide_record_file(team uuid, note uuid, decision text)` requiere sesión y permisos sobre el expediente. Acepta `approved`, `rejected` o `revoke` y devuelve void. Ante un conflicto de decisión, actualizar el expediente antes de volver a actuar. El portal recibe únicamente el logo y color permitidos por la configuración de marca junto a los datos del cliente habilitado. Las notas internas y archivos de revisión no se envían al portal.

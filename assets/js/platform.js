@@ -1,3 +1,4 @@
+import {setupSimulation} from './saas-simulation.js?v=20261215a';
 import {servicesSample} from './services-sample.js?v=20261214r';
 import {industries, modules, suggestions, pilotProfile, healthSectors, allowed} from './industries.js';
 import {baseApps,baseIds,suggestedPauses} from './module-store.js?v=20261214k';
@@ -229,7 +230,10 @@ export function renderPlatform(app,accounts,refresh){
   if(!home||!app.canOperatePlatform()){root.replaceChildren();return}
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:app.activeOrganization.timezone||'America/Argentina/Buenos_Aires'}).format(new Date());
   const clients=accounts.filter(item=>!item.internal);
-  root.innerHTML=`<div class="sc-platform">
+  root.innerHTML=`<div class="lab-options lab-tabs" role="group" aria-label="Secciones de SC Admin">
+    <button type="button" data-mode-sc="accounts" aria-pressed="true">Empresas y planes</button>
+    <button type="button" data-mode-sc="simulation" aria-pressed="false">Simulación comercial</button></div>
+    <div class="sc-platform">
     <section>
       <div class="industry-line"><h2>${esc(home.name)}</h2>
       <button type="button" class="btn btn-primary" data-own>Gestionar mi empresa</button></div>
@@ -261,7 +265,8 @@ export function renderPlatform(app,accounts,refresh){
       </article>`).join('')}
       ${accounts.length>1?'<p>Para bajar de plan, primero el propietario debe desactivar los módulos que queden fuera.</p>':''}
     </section>
-    <section><h2>Empresas de prueba</h2>${sampleLinks()}</section></div>`;
+    <section><h2>Empresas de prueba</h2>${sampleLinks()}</section></div><section class="saas-lab" aria-label="Ensayo de suscripciones" data-saas hidden></section>`;
+  setupSimulation(app,root,clients,plans,today);
   bindAccounts(app,root,accounts,today);
   root.querySelector('[data-own]').onclick=()=>home.id===app.activeOrganization.id?app.setView('dashboard'):app.switchOrganization(home.id);
   root.querySelector('[data-new-company]').onclick=()=>$('newOrganizationBtn').click();

@@ -16,7 +16,8 @@
 
 - [ ] Bloque 14.1. Validar [[21_Revision_de_experiencia]] con cuatro perfiles. Comparar tiempo, clics y errores entre grilla, lateral e inicio directo. Probar logos de dos empresas, documentos reales de ensayo y navegación por teclado.
 - [ ] Proyectos. Planificar etapas y capacidad por empresa, historial completo de cambios y filtros persistentes. Revisar moneda, unidades y tamaño de letra en cada uno de los 26 destinos antes de declararlos completos.
-- [ ] Antes de habilitar el bloque 15, ensayar pruebas, cupos, altas, bajas, mora, renovación, consentimiento de cargos y portabilidad. Mantener separados los planes de SC y los abonos de cada empresa.
+- [x] Bloque 15 en local. [[26_Simulacion_comercial_SC]] incluye contratación y renovación simuladas, cupos, mora, bajas, atención, exportación de eventos y métricas. 2026-12-14.
+- [ ] Bloque 15 en ensayo. Validar Auth, PostgREST, volumen y aislamiento con dos perfiles. Comprobar portabilidad de datos y archivos operativos de cada cliente. Faltan tarifario aprobado, consentimiento del titular y pruebas de conciliación antes de evaluar cargos reales.
 
 - [ ] [[20_Plan_Maestro_SC]] Validar 8.2.2 con dos dispositivos, sesiones reales y cambios de permisos en los cuatro perfiles del piloto.
 - [ ] Bloque 9. Probar vistas y seguimientos con dos cuentas y dos empresas de ensayo. Comparar PDF conceptual y detallado, aceptar una sola versión, convertir dos veces y comprobar que sigue habiendo un solo cliente y como máximo un proyecto.

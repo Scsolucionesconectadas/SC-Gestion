@@ -4,6 +4,7 @@
 
 ## Qué se puede probar
 
+- Bloque 15 en local. [[26_Simulacion_comercial_SC]] describe el ensayo de SC Admin, los indicadores y los límites del historial exportado. Se verificaron pagos simulados, mora, concurrencia y recuperación. Siguiente hito de validación conjunta en ensayo.
 - Bloque 14 completo en local. [[24_Historial_comercial]] cubre la entrega 14.4. [[25_Cierre_del_bloque_14]] documenta las entregas 14.5 a 14.7 y las páginas 35 a 40 del plan ilustrado. Próximo paso de validación en ensayo con dos empresas y sesiones independientes. Publicación pendiente.
 
 - Entrega 14.3. [[23_Servicio_y_entregas]] documenta la configuración por empresa, el recorrido de un parte hasta la entrega, archivos y notas privadas, respuesta en portal y carga de los próximos siete días. Páginas 27 a 30 del plan ilustrado.
@@ -50,13 +51,13 @@ La disponibilidad en la web se verifica contra el último commit publicado en Pa
 | 13 · Ayuda, reportes y automatización · implementado en local | Nueve consultas autorizadas y paginadas, comparación por períodos, saldo por moneda y acceso a las fuentes. Historial propio y reglas de presentación por empresa con vista previa y confirmación. | Piloto con permisos cambiantes en dos empresas y datos de ensayo. Medir latencia y uso del historial. El modelo conversacional y las acciones externas siguen fuera de este bloque. |
 | 14 · Pilotos por rubro · siete recorridos locales | SC, estética con tienda, cosmética, vinoteca, taller, consultorio general y oftalmología. Guías, comprobantes desde el contexto de trabajo y pruebas de extremo a extremo. Resultados en [[19_Navegacion_y_modulos]]. | Falta validar en ensayo con dos empresas y dos sesiones, repetir con operadores y medir tiempos de uso reales. No se habilita historia clínica ni lectura de fotos. |
 | 14.1 · Experiencia por módulo · primera entrega local | Grilla opcional, marca por empresa, logo en PDF, notas en la tienda, tareas vinculadas y vistas de proyecto. | Contrastar accesos directos y grilla por rol. Completar las pruebas y los ajustes por área de [[21_Revision_de_experiencia]]. |
-| 15 · SaaS comercial | Pruebas, cupos, contratación, mora, bajas, renovación, costo de atención, activación, MRR y retención de cuentas SC. | Diferenciar abonos de cada negocio y planes que SC vende. Simular reintentos, consentimiento de cargos y devolución de datos antes de cobrar. |
+| 15 · SaaS comercial | Simulación local de prueba, cupos, contratación, renovación, mora, baja, atención y métricas. Ver [[26_Simulacion_comercial_SC]]. | Validar con sesiones de ensayo. La confirmación simulada y la exportación de eventos no cubren consentimiento de contratación real ni portabilidad completa. |
 
 ## Centro de ayuda
 
 **Bloque 13 en local.** La búsqueda reconoce términos cotidianos en el navegador. La cuenta conectada consulta al servidor por clave. Consulta tareas propias, seguimientos propios vencidos o para hoy, propuestas enviadas, clientes activos, saldos internos, lotes al mínimo, turnos por confirmar y órdenes listas. La aplicación de prueba usa datos ficticios locales. Mi día conserva los atajos de la vista cargada.
 
-**Siguiente validación.** Contrastar los siete ejercicios de [[19_Navegacion_y_modulos]] con datos de ensayo en PostgREST. Priorizar SC con un propietario y un segundo perfil. Verificar saldo parcial, propuesta por fecha y acceso tras revocar un permiso en otra sesión. Conservar la medición de uso humano separada de los tiempos automáticos. Preparar después la simulación comercial del bloque 15 sin cargos reales.
+**Siguiente validación.** Contrastar los siete ejercicios de [[19_Navegacion_y_modulos]] con datos de ensayo en PostgREST. Priorizar SC con un propietario y un segundo perfil. Verificar saldo parcial, propuesta por fecha y acceso tras revocar un permiso en otra sesión. Conservar la medición de uso humano separada de los tiempos automáticos. Repetir el bloque 15 con dos operadores y probar revocación y devolución de datos antes de cualquier cobro.
 
 **Asistente conversacional pendiente.** Confirmar primero la disponibilidad de la integración oficial para la empresa. Resolver la identidad desde la sesión, elegir una consulta permitida y limitada, verificar el acceso en el servidor en cada petición y devolver una respuesta con fuente, período y alcance. Evitar SQL arbitrario, documentos privados y datos clínicos. Ante una solicitud ambigua, pedir precisión. Una escritura o un envío requiere un circuito de autorización separado.
 

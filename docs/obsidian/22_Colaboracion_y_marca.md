@@ -32,7 +32,7 @@ Estado del código local. No se modificó el ERP publicado ni se conectó a una 
 | 14.5 local | Agenda, inventario, ventas, caja y compras | Recursos, capacidad, depósitos, unidades y motivos de devolución. Respaldar entregas por movimiento. Probar dos operadores sin duplicar turnos ni stock. |
 | 14.6 local | Administración, tesorería, abonos y personas | Tipos documentales y retención, aprobadores y lectura por expediente. Revisar saldos parciales, comprobantes internos, permisos de legajos y revocación de descargas. Mantener el piloto clínico separado. |
 | 14.7 local | Reportes, Equipo, portal, agentes, configuración y SC Admin | Plan, rubro, permisos y ayuda contextual. Ajustes de marca por superficie, auditoría de formularios largos y revisión de tabletas y móviles. Validar que una URL directa no salte permisos y que un usuario de empresa no administre la plataforma. |
-| 15 | Oferta SaaS | Prueba, cupos, contratación, renovación, mora, exportación y baja. Separar los planes de SC de los abonos de sus clientes. Simular pagos y reintentos antes de cualquier piloto comercial. |
+| 15 local | Oferta SaaS | Ver [[26_Simulacion_comercial_SC]] para el ensayo de planes de SC, cuotas, límites, renovación, recuperación y baja. La exportación cubre únicamente eventos de simulación. |
 
 En cada entrega, identificar quién ve el registro y sus archivos, quién puede descargar y quién puede mencionar. Definir acciones por rol, parámetros editables con ayuda de ejemplo, indicadores con unidad, origen y período, estados vacíos, estados de error y una prueba de acceso revocado. Reutilizar las vistas existentes y crear un módulo adicional solo cuando exista un proceso independiente.
 

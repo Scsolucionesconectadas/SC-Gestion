@@ -1,5 +1,17 @@
 # Decisiones Técnicas
 
+## 2026-12-14 - Bloque 15 y simulación comercial
+
+**Decisión** Registrar cada ensayo en un historial privado independiente de la organización cliente y sus abonos operativos. Una solicitud repetida con la misma carga devuelve su revisión original.
+
+**Motivo** Ensayar rechazos y bajas sin modificar accesos, facturar o confundir la operación de los clientes con el ingreso de SC.
+
+**Impacto** Se requiere una migración y el rol de operador designado. La empresa interna queda fuera del análisis. Los cambios se serializan por operador institucional y cuenta, con revisión esperada.
+
+**Alternativas consideradas** Usar el estado real de acceso afectaría a usuarios. Persistir en el navegador impediría comprobar reintentos entre sesiones.
+
+**Archivos relacionados** 20261214235900_sc_saas_simulation.sql, saas-simulation.js y [[26_Simulacion_comercial_SC]].
+
 ## 2026-12-14 - Bloque 14.5 a 14.7 y expedientes por empresa
 
 **Decisión** Cada nota pertenece a un registro de una sola empresa. La lectura depende del permiso vigente sobre ese registro. La constancia de revisión es independiente del resultado comercial o contable.

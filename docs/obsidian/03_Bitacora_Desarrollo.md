@@ -1,5 +1,15 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Bloque 15
+
+**Cambios realizados** Simulación comercial con plan, cupo, prueba, importe confirmado, renovación, mora, atención, baja y exportación. Indicadores por cuenta y moneda.
+
+**Archivos modificados** index.html, platform.js, app.js, saas-simulation.js, saas-views.js, saas.css, ayuda, migración 20261214235900, tests/session-employees.spec.js y tests/sql/saas-simulation.sql.
+
+**Validaciones realizadas** Pasaron npm run lint, las 123 pruebas Playwright y 29 archivos SQL tras aplicar 68 migraciones en una base aislada. Prueba de dos renovaciones concurrentes, recorrido de navegador contra RPC locales y exportación de seis eventos. Ver [[26_Simulacion_comercial_SC]].
+
+**Pendientes detectados** Ensayo con Supabase real y portabilidad. Sin publicación ni cargos.
+
 ## 2026-12-14 - Bloque 14.5 a 14.7
 
 **Cambios realizados** Notas con menciones y evidencia operativa, revisión y revocación en Administración y Empleados, marca por canal, detalle de indicadores y control de acceso directo.

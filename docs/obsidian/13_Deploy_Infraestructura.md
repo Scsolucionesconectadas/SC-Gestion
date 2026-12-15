@@ -1,5 +1,9 @@
 # Deploy e Infraestructura
 
+## 2026-12-14 - Bloque 15
+
+Sin despliegue. Probar primero en ensayo 20261214235900_sc_saas_simulation.sql después del bloque 14. Validar operador de plataforma, propietario común, anónimo, corte histórico, idempotencia y revocación mediante PostgREST. El listado operativo sigue independiente si falta la función de simulación. Ante un problema, volver al frontend anterior y retirar el acceso a las nuevas RPC preservando el historial. Sin configuración de pasarela de pago.
+
 ## 2026-12-14 - Bloque 14.5 a 14.7
 
 Estado local. Antes de publicar, preparar respaldo y ensayo, aplicar las tres migraciones de [[08_Base_de_Datos]] posteriores a 14.4 y comprobar dos sesiones con RLS, Storage, marca del portal y revocación antes de distribuir el frontend. Si hay fallos, retirar el frontend nuevo, conservar datos y revisar políticas con la versión del esquema. No eliminar notas ni objetos para revertir una interfaz. Ninguna operación remota en esta entrega.

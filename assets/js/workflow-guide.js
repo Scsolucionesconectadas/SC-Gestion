@@ -120,7 +120,7 @@ export function workflow(key,profile={},stages=[]){
     agents:[['Verificá la conexión','Verificá el nombre de la empresa. Si falta la conexión, pedí al propietario que revise Integraciones.'],['Elegí el agente','Revisá instrucciones y fuentes permitidas.'],['Validá el resultado','Comprobá el borrador antes de utilizarlo.']],
     portal:[['Seleccioná el cliente','Verificá el correo de la ficha. Podés invitar a un cliente nuevo o habilitar una cuenta externa confirmada.'],['Limitá las secciones','Revisá qué puede consultar y hasta cuándo.'],['Controlá la vigencia','La invitación vence en 24 horas. Consultá el historial y revocá los permisos que ya no correspondan.']],
     settings:[['Revisá la empresa','Elegí logo, colores y superficies. El portal de clientes requiere activar la marca explícitamente.'],['Elegí los módulos','Revisá plan, dependencias y parámetros.'],['Aplicá los cambios','Leé el resumen y comprobá el menú de la empresa.']],
-    admin:[['Verificá la empresa','Confirmá la cuenta externa y su plan.'],['Revisá límites','Distinguí entre módulos fuera del plan y módulos pausados por la empresa.'],['Auditá','Verificá el historial después de cada cambio.']]
+    admin:[['Verificá la empresa','En Empresas y planes administrás accesos reales. En Simulación comercial elegí una cuenta externa y una fecha para ensayar sin cargos.'],['Revisá límites','Distinguí entre módulos fuera del plan y módulos pausados por la empresa.'],['Ensayá la renovación','Confirmá el monto simulado. Avanzá al vencimiento para probar un rechazo, recuperá el pago y exportá los movimientos antes de cerrar.']]
   };
   return {sector:sectors.length?context.title:'',steps:guides[key]||[]};
 }

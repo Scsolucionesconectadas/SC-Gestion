@@ -1,5 +1,9 @@
 # Arquitectura
 
+## 2026-12-14 - Bloque 15
+
+SC Admin mantiene el padrón operativo en platform.js. La pestaña de simulación carga los cortes bajo demanda desde saas-simulation.js. saas-views.js calcula la presentación sobre el padrón externo. PostgreSQL comprueba el operador, registra decisiones y devuelve cortes por fecha y páginas de movimientos. La simulación no escribe en la cuenta real. Ver [[26_Simulacion_comercial_SC]].
+
 ## 2026-12-14 - Bloque 14.1
 
 `app.js` inicializa `project-space.js` y aplica `brand.js` en los eventos de espacio. La entrada `view=projects` admite `project` y `section`. Cambiar de sección conserva navegación de navegador. La lectura valida la empresa activa y el acceso antes de construir cada vista. El seguimiento reutiliza el componente de hitos y horas. El historial se deriva de los registros visibles. La grilla de `launcher.js` reutiliza los destinos permitidos y `module-sign.js` dibuja símbolos locales.
