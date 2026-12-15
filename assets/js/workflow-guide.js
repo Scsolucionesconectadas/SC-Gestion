@@ -74,7 +74,7 @@ export function workflow(key,profile={},stages=[]){
     agenda:[
       ['Identificá al '+person,medical?'Verificá los datos administrativos. Sin información clínica.':'Buscá el contacto para la reserva.'],
       [context.id==='practice'?'Elegí consultorio':'Elegí el recurso',context.resource+' · '+context.example+'.'],
-      ['Confirmá el turno','Revisá profesional y recurso para '+minutes+' min. Si hay una ausencia, bloqueá el horario o reprogramá.'],
+      ['Confirmá el turno','Revisá profesional y recurso para '+minutes+' min. Al reprogramar se conserva la franja anterior en Notas y archivos.'],
       [medical?'Registrá la atención':'Finalizá la reserva',medical?'Registrá la llegada y finalizá el turno.':'Al terminar el servicio marcá el turno como finalizado.']
     ],
     orders:[
@@ -86,41 +86,41 @@ export function workflow(key,profile={},stages=[]){
     stock:[
       ['Identificá el artículo',context.variant+'.'],
       ['Registrá existencias','Depósito inicial · '+(profile.stock_depot||'Principal')+'.'],
-      ['Controlá los lotes','Verificá saldos, vencimientos y el responsable de cada depósito.'],
+      ['Controlá los lotes','Verificá unidades y vencimientos. Adjuntá el respaldo desde el movimiento del depósito.'],
       ['Reponé','Revisá alertas. Mínimo inicial de '+(profile.stock_minimum??0)+' unidades.']
     ],
     sales:[
       ['Elegí el producto',context.variant+'.'],
       ['Revisá el lote','Confirmá disponibilidad y precio.'],
-      ['Registrá la venta','Verificá la cantidad y el descuento de stock.']
+      ['Registrá la venta','El registro descuenta unidades. Para cobrar y generar un ticket usá Punto de venta.']
     ],
     pos:[
       ['Abrí la caja',profile.pos_register||'Mostrador'],
       ['Armá la venta','Revisá cantidades y precios. '+context.variant+'.'],
       ['Cobrá','Verificá el medio de pago y el total.'],
-      ['Cerrá la caja','Desde el ticket podés devolver parte de la venta. Revisá los medios de cobro y contá el efectivo.']
+      ['Cerrá la caja','Devolvé por cantidad y motivo desde el ticket. En el historial, compará el efectivo y adjuntá el arqueo al turno.']
     ],
     buy:[
       ['Prepará la solicitud','Cargá cantidades y fecha esperada por artículo.'],
       ['Compará ofertas','Mínimo para aprobar · '+offers+(offers===1?' oferta.':' ofertas.')],
-      ['Autorizá y recibí','Respetá los límites y registrá lo recibido por línea.'],
+      ['Autorizá y recibí','Registrá lo recibido por línea. Adjuntar el remito por sí solo no actualiza las unidades.'],
       ['Conciliá','Si devolvés mercadería ya facturada, registrá la nota de crédito en el comprobante del proveedor.']
     ],
     billing:[
       ['Elegí el cliente','Verificá datos y moneda del comprobante interno.'],
       ['Revisá conceptos',profile.payment_days==null?'Confirmá importes y vencimiento.':'Vencimiento inicial a '+profile.payment_days+' días.'],
       ['Registrá el pago','Imputá el importe al comprobante y usá la referencia de la transferencia una sola vez.'],
-      ['Controlá el saldo','En Ver cobros podés revisar cada pago y descargar su recibo interno.']
+      ['Controlá el saldo','Abrí Ver cobros. Cada pago tiene saldo posterior, recibo interno y respaldo propio.']
     ],
     cash:[['Revisá el período','Elegí las fechas y la moneda.'],['Contrastá movimientos','Revisá ingresos, gastos y pagos.'],['Conciliá','Verificá diferencias antes del cierre.']],
     plans:[['Revisá el acuerdo','Confirmá cliente, período y condiciones.'],['Verificá consumos','Contrastá servicios y límites contratados.'],['Cerrá el período','Controlá la liquidación y la próxima renovación.']],
-    hr:[['Prepará el puesto','Verificá área, cargo y jornada.'],['Creá el legajo','Vinculá una cuenta de Equipo o dejá el alta pendiente. Guardar la ficha no da acceso.'],['Definí la dirección','Asigná uno o dos responsables. Verificá la ficha en el equipo de cada uno.'],['Revisá disponibilidad',profile.coverage_required?'Antes de aprobar una licencia, elegí un reemplazo disponible. Revisá el calendario por área.':'Revisá el calendario por área. Podés indicar quién cubre la ausencia desde el legajo.']],
-    team:[['Revisá las altas','Completá una ficha pendiente, creá una cuenta o vinculá un usuario registrado.'],['Definí el rol','Asigná los permisos necesarios para sus tareas.'],['Activá el acceso','Enviá el enlace por correo o en privado. La persona elige su contraseña. Comprobá el alta en el historial.']],
-    reports:[['Elegí un informe','Seleccioná un indicador y el período que querés comparar.'],['Revisá los registros','Abrí el detalle y verificá las fechas en el módulo de origen.'],['Definí una regla','Como propietario, simulá el umbral antes de guardarlo para la empresa.']],
-    agents:[['Verificá la conexión','Confirmá el proveedor disponible para la empresa.'],['Elegí el agente','Revisá instrucciones y fuentes permitidas.'],['Validá el resultado','Comprobá el borrador antes de utilizarlo.']],
+    hr:[['Prepará el puesto','Verificá área, cargo y jornada.'],['Creá el legajo','Vinculá una cuenta de Equipo o dejá el alta pendiente. El acceso al directorio y el permiso para leer archivos privados son independientes.'],['Definí la dirección','Asigná uno o dos responsables. Verificá la ficha en el equipo de cada uno.'],['Revisá disponibilidad',profile.coverage_required?'Antes de aprobar una licencia, elegí un reemplazo disponible. Revisá el calendario por área.':'Revisá el calendario por área. Podés indicar quién cubre la ausencia desde el legajo.']],
+    team:[['Revisá las altas','Completá una ficha pendiente, creá una cuenta o vinculá un usuario registrado.'],['Definí el rol','Verificá la empresa y los permisos. Ser propietario no habilita SC Admin.'],['Activá el acceso','Enviá el enlace por correo o en privado. La persona elige su contraseña. Comprobá el alta en el historial.']],
+    reports:[['Elegí un informe','Revisá el origen, la unidad y la ventana del indicador. Compará períodos de igual duración.'],['Revisá los registros','Abrí el detalle y verificá las fechas en el módulo de origen.'],['Definí una regla','Como propietario, simulá el umbral antes de guardarlo para la empresa.']],
+    agents:[['Verificá la conexión','Verificá el nombre de la empresa. Si falta la conexión, pedí al propietario que revise Integraciones.'],['Elegí el agente','Revisá instrucciones y fuentes permitidas.'],['Validá el resultado','Comprobá el borrador antes de utilizarlo.']],
     portal:[['Seleccioná el cliente','Verificá el correo de la ficha. Podés invitar a un cliente nuevo o habilitar una cuenta externa confirmada.'],['Limitá las secciones','Revisá qué puede consultar y hasta cuándo.'],['Controlá la vigencia','La invitación vence en 24 horas. Consultá el historial y revocá los permisos que ya no correspondan.']],
-    settings:[['Revisá la empresa','Confirmá la identidad y el rubro principal.'],['Elegí los módulos','Revisá plan, dependencias y parámetros.'],['Aplicá los cambios','Leé el resumen y comprobá el menú de la empresa.']],
-    admin:[['Verificá la empresa','Confirmá la cuenta externa y su plan.'],['Revisá límites','Comprobá cupos y módulos pausados.'],['Auditá','Verificá el historial después de cada cambio.']]
+    settings:[['Revisá la empresa','Elegí logo, colores y superficies. El portal de clientes requiere activar la marca explícitamente.'],['Elegí los módulos','Revisá plan, dependencias y parámetros.'],['Aplicá los cambios','Leé el resumen y comprobá el menú de la empresa.']],
+    admin:[['Verificá la empresa','Confirmá la cuenta externa y su plan.'],['Revisá límites','Distinguí entre módulos fuera del plan y módulos pausados por la empresa.'],['Auditá','Verificá el historial después de cada cambio.']]
   };
   return {sector:sectors.length?context.title:'',steps:guides[key]||[]};
 }

@@ -4,7 +4,7 @@
 
 ## Qué se puede probar
 
-- Entrega 14.4 local. [[24_Historial_comercial]] documenta la continuidad del historial, filtros comerciales y correo con PDF y anexos por versión. Páginas 31 a 34 del plan ilustrado. Siguiente bloque 14.5, operación. Pendiente el ensayo con servicios remotos.
+- Bloque 14 completo en local. [[24_Historial_comercial]] cubre la entrega 14.4. [[25_Cierre_del_bloque_14]] documenta las entregas 14.5 a 14.7 y las páginas 35 a 40 del plan ilustrado. Próximo paso de validación en ensayo con dos empresas y sesiones independientes. Publicación pendiente.
 
 - Entrega 14.3. [[23_Servicio_y_entregas]] documenta la configuración por empresa, el recorrido de un parte hasta la entrega, archivos y notas privadas, respuesta en portal y carga de los próximos siete días. Páginas 27 a 30 del plan ilustrado.
 

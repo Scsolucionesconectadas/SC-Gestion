@@ -25,7 +25,7 @@ async function openPortal(page){
           if(name!=='client_portal'||args.length)throw Error();
           window.reads++;
           return {data:window.revoked?[]:[
-            {client:'Contacto',company:'Estudio',expires_at:new Date(Date.now()+3600000).toISOString(),projects:[{title:'<b>Diseño</b>',progress:60,status:'in_progress'}],quotes:[],
+            {client:'Contacto',company:'Estudio',brand:{color:'#164288',logo:'https://example.invalid/remote.png'},expires_at:new Date(Date.now()+3600000).toISOString(),projects:[{title:'<b>Diseño</b>',progress:60,status:'in_progress'}],quotes:[],
               support:[{title:'Red',status:'working',replies:[{sent_at:'2026-12-10T18:00:00Z',body:'Revisión de <b>acceso</b>'}]}],
               orders:[{id:'a',revision:2,title:'Entrega',time:'14:30',minutes:45,status:window.decision?'approved':'pending'}]},
             {client:'Tienda',company:'Vinoteca',expires_at:new Date(Date.now()+3600000).toISOString(),billing:[{title:'DOC-35',amount:320,balance:120,currency:'ARS',status:'partially_paid'}]}
@@ -54,6 +54,8 @@ test('portal con MFA, cambio de cuenta, aislamiento de sesión y revocación',as
   await page.locator('#code').fill('123456');
   await page.locator('#verify button').click();
   const records=page.locator('#records');
+  await expect(page.locator('.brand span')).toHaveText('Estudio');
+  await expect(page.locator('.brand img')).toHaveAttribute('src','./assets/img/sc-isotipo-color.webp');
   await expect(records).toContainText('<b>Diseño</b>');
   await expect(records).toContainText('60%');
   await expect(records).toContainText('Todavía no hay registros');
@@ -80,6 +82,8 @@ test('portal con MFA, cambio de cuenta, aislamiento de sesión y revocación',as
   }
   await page.locator('#accounts').selectOption({index:1});
   await expect(records).toContainText('DOC-35');
+  await expect(page.locator('.brand span')).toHaveText('SC Gestión');
+  expect(await page.evaluate(()=>document.documentElement.style.getPropertyValue('--blue'))).toBe('');
   await expect(records).toContainText('Saldo pendiente');
   await expect(records).toContainText('120,00');
   await expect(page.locator('#section option')).toHaveCount(2);

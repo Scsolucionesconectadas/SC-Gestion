@@ -1,5 +1,9 @@
 # API y Webhooks
 
+## 2026-12-14 - Bloque 14.5 a 14.7
+
+La RPC `decide_record_file(team uuid, note uuid, decision text)` requiere sesión y permisos sobre el expediente. Acepta `approved`, `rejected` o `revoke` y devuelve void. Ante un conflicto de decisión, actualizar el expediente antes de volver a actuar. El portal recibe únicamente el logo y color permitidos por la configuración de marca junto a los datos del cliente habilitado. Las notas internas y archivos de revisión no se envían al portal.
+
 ## 2026-12-14 - Bloque 14.4
 
 - `communications` conserva la operación de envío por identificador de correo y JWT del remitente. Para mensajes de propuestas con adjuntos se verifica autor, estado en cola, versión, actualización y pertenencia de cada PDF a la empresa, versión y mensaje. La cuenta requiere permiso de comunicación y lectura de presupuesto y CRM para recuperar el archivo.

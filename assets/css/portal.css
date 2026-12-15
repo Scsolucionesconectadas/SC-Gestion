@@ -13,6 +13,14 @@ header{background:white;border-bottom:1px solid var(--line)}
 .nav{min-height:72px;padding-block:12px}
 .brand{font-size:19px;font-weight:750;letter-spacing:-.04em;gap:9px}
 .brand img{object-fit:contain}
+.brand{min-width:0;max-width:100%;color:var(--blue)}
+.brand span{overflow-wrap:anywhere;min-width:0;max-width:min(64vw,480px)}
+.nav button:focus-visible,.nav a:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
+@media(prefers-reduced-motion:no-preference){
+  button,select{transition:border-color .16s ease,box-shadow .16s ease,transform .16s ease}
+  button:not([disabled],.secondary){box-shadow:0 3px 0 #102d552e}
+  button:not([disabled]):active{box-shadow:none;transform:translateY(2px)}
+}
 a{color:var(--blue);font-weight:600;font-size:14px;text-underline-offset:4px}
 #login{width:min(100%,970px);margin:clamp(24px,10vh,110px) auto;display:grid;grid-template-columns:1fr 1fr;background:white;border-radius:22px;box-shadow:0 16px 52px #13294612;border:1px solid var(--line);overflow:hidden}
 .cover,.entry{padding:clamp(25px,4vw,56px);display:grid;align-content:center;min-width:0;gap:20px}

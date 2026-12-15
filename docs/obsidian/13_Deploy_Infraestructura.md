@@ -1,5 +1,9 @@
 # Deploy e Infraestructura
 
+## 2026-12-14 - Bloque 14.5 a 14.7
+
+Estado local. Antes de publicar, preparar respaldo y ensayo, aplicar las tres migraciones de [[08_Base_de_Datos]] posteriores a 14.4 y comprobar dos sesiones con RLS, Storage, marca del portal y revocación antes de distribuir el frontend. Si hay fallos, retirar el frontend nuevo, conservar datos y revisar políticas con la versión del esquema. No eliminar notas ni objetos para revertir una interfaz. Ninguna operación remota en esta entrega.
+
 ## 2026-12-14 - Bloque 14.4
 
 - Entrega local, sin cambios de producción. En el entorno autorizado verificar primero la base de 14.3. Aplicar la migración de [[24_Historial_comercial]], actualizar la función `communications` y comprobar el depósito privado antes de habilitar la interfaz.

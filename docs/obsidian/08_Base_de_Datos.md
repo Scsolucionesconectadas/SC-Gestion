@@ -1,5 +1,9 @@
 # Base de Datos
 
+## 2026-12-14 - Bloque 14.5 a 14.7
+
+Las migraciones 20261214235600_record_notes, 20261214235700_document_review y 20261214235800_portal_brand se aplican en ese orden. public.record_notes identifica una única entidad por empresa con claves foráneas. RLS y private.record_access vuelven a validar el acceso al registro y al objeto privado. El trigger de agenda deja constancia de reprogramaciones. private.stamp_document registra las preferencias vigentes al subir. La decisión bloquea la fila y conserva la revocación. private.client_portal limita la marca al cliente autenticado. Pruebas y límites en [[25_Cierre_del_bloque_14]].
+
 ## 2026-12-14 - Bloque 14.4
 
 - `20261214235500_sales_history.sql` extiende `work_entries` con claves de oportunidad, cliente o presupuesto. Restricción de una única referencia, claves compuestas por empresa e índices parciales por fecha. Conserva las políticas de servicio y agrega acceso comercial con verificación de ficha, rol y destinatario.

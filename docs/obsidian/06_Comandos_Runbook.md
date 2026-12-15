@@ -1,5 +1,9 @@
 # Comandos y Runbook
 
+## 2026-12-14 - Bloque 14.5 a 14.7
+
+Ejecutar `npm run lint` y `npm test` en el repositorio del ERP. Para repetir la revisión focalizada usar `npx playwright test tests/record-notes.spec.js tests/document-review.spec.js tests/brand-access.spec.js tests/client-portal.spec.js tests/session-employees.spec.js`. Usar solo datos de ensayo. En PostgreSQL aislado con Auth y Storage preparados, aplicar las migraciones por orden y ejecutar cada archivo de tests/sql con `psql -X -v ON_ERROR_STOP=1 -f <archivo>`. Ver [[25_Cierre_del_bloque_14]].
+
 ## 2026-12-14 - Bloque 14.4
 
 - `npm run lint` y `npm test`. Para repetir solo los recorridos comerciales y la ayuda, `npx playwright test tests/sales-history.spec.js tests/commercial.spec.js tests/context-help.spec.js`.

@@ -1,5 +1,17 @@
 # Decisiones Técnicas
 
+## 2026-12-14 - Bloque 14.5 a 14.7 y expedientes por empresa
+
+**Decisión** Cada nota pertenece a un registro de una sola empresa. La lectura depende del permiso vigente sobre ese registro. La constancia de revisión es independiente del resultado comercial o contable.
+
+**Motivo** Evitar que una notificación, un acceso al directorio o un cambio de rol permitan seguir descargando documentos privados. Preservar el estado de pagos y entregas.
+
+**Impacto** El servidor verifica origen y menciones, fija el plazo sugerido y permite revocar descargas sin borrar la historia. El portal solo recibe la marca habilitada para el cliente autenticado.
+
+**Alternativas consideradas** Carpeta compartida por módulo y revisión de la propia carga. Se descartaron por aislamiento insuficiente y falta de revisión independiente.
+
+**Archivos relacionados** Ver [[25_Cierre_del_bloque_14]] y las migraciones 20261214235600 a 20261214235800.
+
 ## 2026-12-14 - Bloque 14.4 e historial comercial
 
 **Decisión**

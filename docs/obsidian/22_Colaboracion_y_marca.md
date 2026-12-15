@@ -1,6 +1,6 @@
 # Colaboración, identidad y próximas entregas
 
-Actualización del 14 de diciembre de 2026. Los bloques 14.3 y 14.4 se pueden probar en local. Ver [[23_Servicio_y_entregas]] y [[24_Historial_comercial]] para la conversación interna y los archivos que pueden llegar al cliente. La próxima ampliación es 14.5.
+Actualización del 14 de diciembre de 2026. Las entregas 14.1 a 14.7 están implementadas en local. Ver [[23_Servicio_y_entregas]], [[24_Historial_comercial]] y [[25_Cierre_del_bloque_14]]. El piloto con usuarios de ensayo y las pruebas remotas siguen en [[05_Pendientes]].
 
 ## 14.2 · Local · 14 de diciembre de 2026
 
@@ -29,9 +29,9 @@ Estado del código local. No se modificó el ERP publicado ni se conectó a una 
 |---|---|---|
 | 14.3 local | Mesa de ayuda, órdenes y proyectos | Configuración, plazos, evidencias, notas y partes con PDF. Respuestas por confirmación. Validar archivos privados y portal en ensayo. |
 | 14.4 local | Oportunidades, pipeline, seguimientos, presupuestos, clientes y comunicaciones | Historial tras la conversión, vigencia, revisión de anexos y versiones. Verificación local en ARS y USD. Probar permisos y envío real en ensayo autorizado. |
-| 14.5 | Agenda, inventario, ventas, caja y compras | Recursos, capacidad, depósitos, unidades y motivos de devolución. Respaldar entregas por movimiento. Probar dos operadores sin duplicar turnos ni stock. |
-| 14.6 | Administración, tesorería, abonos y personas | Tipos documentales y retención, aprobadores y lectura por expediente. Revisar saldos parciales, comprobantes internos, permisos de legajos y revocación de descargas. Mantener el piloto clínico separado. |
-| 14.7 | Reportes, Equipo, portal, agentes, configuración y SC Admin | Plan, rubro, permisos y ayuda contextual. Ajustes de marca por superficie, auditoría de formularios largos y revisión de tabletas y móviles. Validar que una URL directa no salte permisos y que un usuario de empresa no administre la plataforma. |
+| 14.5 local | Agenda, inventario, ventas, caja y compras | Recursos, capacidad, depósitos, unidades y motivos de devolución. Respaldar entregas por movimiento. Probar dos operadores sin duplicar turnos ni stock. |
+| 14.6 local | Administración, tesorería, abonos y personas | Tipos documentales y retención, aprobadores y lectura por expediente. Revisar saldos parciales, comprobantes internos, permisos de legajos y revocación de descargas. Mantener el piloto clínico separado. |
+| 14.7 local | Reportes, Equipo, portal, agentes, configuración y SC Admin | Plan, rubro, permisos y ayuda contextual. Ajustes de marca por superficie, auditoría de formularios largos y revisión de tabletas y móviles. Validar que una URL directa no salte permisos y que un usuario de empresa no administre la plataforma. |
 | 15 | Oferta SaaS | Prueba, cupos, contratación, renovación, mora, exportación y baja. Separar los planes de SC de los abonos de sus clientes. Simular pagos y reintentos antes de cualquier piloto comercial. |
 
 En cada entrega, identificar quién ve el registro y sus archivos, quién puede descargar y quién puede mencionar. Definir acciones por rol, parámetros editables con ayuda de ejemplo, indicadores con unidad, origen y período, estados vacíos, estados de error y una prueba de acceso revocado. Reutilizar las vistas existentes y crear un módulo adicional solo cuando exista un proceso independiente.

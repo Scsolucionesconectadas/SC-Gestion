@@ -2,7 +2,7 @@ import {openRecord} from './record-dialog.js?v=20261214zc';
 import {openSales,alertDays} from './sales-history.js?v=20261214za';
 import {prepareSalesMail} from './sales-mail.js?v=20261214za';
 import {mountServiceRules} from './service-rules.js?v=20261214zc';
-import {setupIdentity,applyBrand,pdfLogo,placeLogo} from './brand.js?v=20261214y';
+import {setupIdentity,applyBrand,pdfLogo,placeLogo} from './brand.js?v=20261214zd';
 import {setupCollaboration,mentionedUsers} from './task-collaboration.js?v=20261214z';
 import {viewAllowed} from './module-store.js?v=20261214k';
 import {layout,contains} from './commercial.js?v=20261214p';
@@ -328,9 +328,11 @@ async function saveCompany(event){
   if(!payload.name)return app.notify('Completá el nombre de la empresa.');
   if(Object.hasOwn(event.target,'draftLogo'))payload.logo_url=event.target.draftLogo;
   const settings=app.activeOrganization.settings||{},look=settings.appearance||{};
-  if(values.surface!==(look.surface||'classic')||values.secondary!==(look.secondary||'#09aaaf')){
+  const pdf=values.brandPdf==='on',portal=values.brandPortal==='on',agents=values.brandAgents==='on';
+  if(pdf!==(look.pdf!==false)||portal!==(look.portal===true)||agents!==(look.agents!==false)||
+    values.surface!==(look.surface||'classic')||values.secondary!==(look.secondary||'#09aaaf')){
     if(!['classic','blend','plain'].includes(values.surface)||!/^#[0-9a-f]{6}$/i.test(values.secondary))return app.notify('Revisá la identidad visual.');
-    payload.settings={...settings,appearance:{...look,surface:values.surface,secondary:values.secondary}};
+    payload.settings={...settings,appearance:{...look,pdf,portal,agents,surface:values.surface,secondary:values.secondary}};
   }
   const org=app.activeOrganization;
   if(app.mode==='demo'){

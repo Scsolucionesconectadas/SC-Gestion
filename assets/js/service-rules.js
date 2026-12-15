@@ -74,7 +74,9 @@ export function mountServiceRules(app,root,active){
     <section class="panel"><header><span>05</span><h3>Archivos de administración y legajos</h3></header>
       <label>Conservación sugerida<select name="keepMonths">${[0,6,12,24,36,60,120].map(m=>`<option value="${m}" ${retention(org.settings?.work)===m?'selected':''}>${m?m+' meses':'Sin plazo definido'}</option>`).join('')}</select></label>
       <p>El plazo se guarda con cada archivo nuevo. No borra el documento al vencer.</p>
-      <label><input name="reviewFiles" type="checkbox" ${org.settings?.work?.reviewFiles===true?'checked':''}> Solicitar revisión a otra persona</label>
+      <label class="surface-toggle"><b>Solicitar revisión a otra persona</b>
+        <span class="word-switch"><input name="reviewFiles" type="checkbox" ${org.settings?.work?.reviewFiles===true?'checked':''}><span aria-hidden="true"></span></span>
+      </label>
       <p>Los propietarios pueden revisar los legajos. Para administración también se admite el permiso de aprobación. Si sos la única persona autorizada, tu archivo quedará pendiente.</p>
     </section>
     <footer><span role="status"></span><button type="submit" class="btn btn-primary">Guardar reglas</button></footer>

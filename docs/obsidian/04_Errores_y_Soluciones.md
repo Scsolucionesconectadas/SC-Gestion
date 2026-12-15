@@ -1,5 +1,15 @@
 # Errores y Soluciones
 
+## 2026-12-14 - Bloque 14.5 a 14.7
+
+**Síntoma** La conversión comercial contaba interesados sin venta. Además, cerca de medianoche UTC podía fallar la prueba de lotes vencidos.
+
+**Causa** Se usaba el umbral de interés como numerador de cierres y la prueba construía fechas con el día UTC en lugar de la fecha de la caja.
+
+**Solución aplicada** Ganadas sobre el total de cada grupo, con detalle de fichas. Fechas de prueba calculadas con el día de Buenos Aires.
+
+**Cómo evitarlo** Probar interesados sin cierre y operaciones a ambos lados de medianoche. Ver assets/js/app.js, assets/js/commercial-report.js, tests/brand-access.spec.js y tests/sql/point-of-sale.sql.
+
 ## 2026-12-14 - Bloque 14.4
 
 **Síntoma**

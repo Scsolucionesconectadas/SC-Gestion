@@ -28,7 +28,7 @@
   <link rel="stylesheet" href="./assets/css/financials.css?v=20261214r">
   <link rel="stylesheet" href="./assets/css/commercial.css?v=20261214p">
   <link rel="stylesheet" href="./assets/css/insights.css?v=20261214v">
-  <link rel="stylesheet" href="./assets/css/workbench.css?v=20261214x">
+  <link rel="stylesheet" href="./assets/css/workbench.css?v=20261214zd">
   <link rel="stylesheet" href="./assets/css/collaboration.css?v=20261214y">
   <link rel="stylesheet" href="./assets/css/work-records.css?v=20261214zc">
   <link rel="stylesheet" href="./assets/css/sales-history.css?v=20261214za">
@@ -443,14 +443,16 @@
         <section id="insightPanel" aria-label="Análisis operativo"></section>
         <div id="commercialReports">
         <h2 class="page-subtitle">Rendimiento comercial</h2>
+        <p class="report-context">CRM · Todas las fechas cargadas. Elegí un indicador para ver su cálculo y abrir los registros.</p>
         <div class="kpi-grid" id="reportKpis"></div>
+        <section id="reportSource" class="panel" aria-label="Origen del indicador" hidden></section>
         <div class="charts-grid">
           <article class="panel"><div class="panel-head"><div><span class="eyebrow">CONVERSIÓN</span><h3>Prospectos por estado</h3></div></div><div class="chart-box"><canvas id="pipelineChart"></canvas></div></article>
           <article class="panel"><div class="panel-head"><div><span class="eyebrow">RUBROS</span><h3>Oportunidades por sector</h3></div></div><div class="chart-box"><canvas id="sectorChart"></canvas></div></article>
         </div>
         <div class="panel table-panel">
           <div class="panel-head pad"><div><span class="eyebrow">ANÁLISIS</span><h3>Rendimiento por rubro</h3></div></div>
-          <div class="table-scroll"><table><thead><tr><th>Rubro</th><th>Prospectos</th><th>Con respuesta</th><th>Interesados+</th><th>Clientes</th><th>Conversión</th></tr></thead><tbody id="sectorReportRows"></tbody></table></div>
+          <div class="table-scroll"><table><thead><tr><th>Rubro</th><th>Prospectos</th><th>Respuesta estimada</th><th>Interesados+</th><th>Ganadas</th><th>Ganadas / prospectos</th></tr></thead><tbody id="sectorReportRows"></tbody></table></div>
         </div>
         </div>
       </section>
@@ -588,8 +590,8 @@
 
   <div class="toast" id="toast" hidden></div>
 
-  <script type="module" src="./assets/js/app.js?v=20261214zc"></script>
-  <script type="module" src="./assets/js/workspace.js?v=20261214zc"></script>
+  <script type="module" src="./assets/js/app.js?v=20261214zd"></script>
+  <script type="module" src="./assets/js/workspace.js?v=20261214zd"></script>
   <script type="module" src="./assets/js/quotes.js?v=20261214za"></script>
   <script type="module" src="./assets/js/conversion.js?v=20261214p"></script>
   <script type="module" src="./assets/js/customer360.js?v=20261214za"></script>

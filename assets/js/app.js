@@ -1,3 +1,4 @@
+import {commercialReport} from './commercial-report.js';
 import {reviewQueue} from './review-queue.js';
 import {filterSales} from './sales-history.js?v=20261214za';
 import {layout,pipelineScreen,quickFilter,contains,duplicateIds,matches} from './commercial.js?v=20261214p';
@@ -7,14 +8,14 @@ import Sortable from 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/+esm';
 import dayjs from 'https://cdn.jsdelivr.net/npm/dayjs@1.11.23/+esm';
 import { mountExecution, readExecution, seedDemoStages } from './project-execution.js?v=20261214r';
 import { setupProjectSpace } from './project-space.js?v=20261214z';
-import { applyBrand } from './brand.js?v=20261214y';
+import { applyBrand } from './brand.js?v=20261214zd';
 import {cents,invoiceBalances,normalizeReference} from './financials.js?v=20261214r';
 import { pilotProfile } from './industries.js';
 import {taskControls} from './task-controls.js?v=20261214y';
 import {openDemoFile} from './task-files.js?v=20261214z';
 import {baseApps,dataModules,moduleAvailable,viewAllowed,initialPauses} from './module-store.js?v=20261214k';
 import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js?v=20261214zb';
-import {setupHelp} from './context-help.js?v=20261214za';
+import {setupHelp} from './context-help.js?v=20261214zd';
 import { backupOperations } from './operation-data.js?v=20261214q';
 import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes, showPilot } from './platform.js?v=20261214w';
 import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js?v=20261214zc';
@@ -338,6 +339,8 @@ function endBoot(){
   document.body.classList.remove('session-loading');
 }
 function showAuth(){
+  for(const dialog of document.querySelectorAll('.record-dialog'))dialog.remove();
+  $('billingReview').replaceChildren();
   help.clear();
   endBoot();
   clearContracts();
@@ -869,7 +872,13 @@ function setSidebar(open,{restoreFocus=false}={}){
   else if(restoreFocus&&mobile)menuBtn.focus();
 }
 
+function canEnterDirectory(view){
+  if(view!=='clients'&&view!=='team')return true;
+  return Boolean(currentProfile?.active&&currentMembership?.active&&!requiresPasswordChange()&&
+    hasPermission(view==='clients'?'clients.view':'team.manage'));
+}
 function setView(view,options){
+  if(!canEnterDirectory(view))view='dashboard';
   if(!viewAllowed(window.SC_APP,view))view=sandbox?'operations':'dashboard';
   if(!Object.hasOwn(VIEW_META,view))view='dashboard';
   if(view==='support'&&(!canSupport(window.SC_APP)||requiresPasswordChange()))view='dashboard';
@@ -921,7 +930,8 @@ function renderAll(){
         (view==='billing'&&!canViewFinance());
     }
   }
-  if(!viewAllowed(window.SC_APP,activeView))setView('dashboard');
+  for(const view of ['clients','team'])document.querySelector('.nav [data-view="'+view+'"]').hidden=!canEnterDirectory(view);
+  if(!canEnterDirectory(activeView)||!viewAllowed(window.SC_APP,activeView))setView('dashboard');
   const commercial=hasPermission('crm.view');
   document.querySelector('.global-search').hidden=!commercial;
   document.querySelector('.agent-link').hidden=Boolean(sandbox)||!(hasPermission('agents.run')||hasPermission('agents.manage'));
@@ -1400,6 +1410,9 @@ function renderBilling(){
   ).join(''):emptyState('Todavía no hay comprobantes internos.','receipt-text');
 }
 function renderTeam(){
+  if(!canEnterDirectory('team')){
+    $('teamOverview').replaceChildren();$('teamGrid').replaceChildren();return;
+  }
   const rows=data.organizationMemberships.map(membership=>({membership,profile:profileById(membership.user_id)}));
   const active=rows.filter(row=>row.membership.active!==false).length;
   const owners=rows.filter(row=>row.membership.active!==false&&row.membership.role==='owner').length;
@@ -1416,34 +1429,28 @@ function renderReports(){
   charts.forEach(c=>c.destroy());charts=[];
   $('commercialReports').hidden=!viewAllowed(window.SC_APP,'reports')||!viewAllowed(window.SC_APP,'prospects');
   if($('commercialReports').hidden){
-    $('reportKpis').replaceChildren();$('sectorReportRows').replaceChildren();
+    $('reportSource').replaceChildren();$('reportKpis').replaceChildren();$('sectorReportRows').replaceChildren();
     return;
   }
-  const p=data.prospects,total=p.length||1,rep=p.filter(isReply).length,opp=p.filter(isOpportunity).length,clients=p.filter(x=>stageType(x.status)==='won').length;
-  const metrics=[
-    ['Tasa de respuesta',Math.round(rep/total*100)+'%','message-circle-reply',rep+' de '+p.length],
-    ['Oportunidades',Math.round(opp/total*100)+'%','sparkles',opp+' prospectos'],
-    ['Clientes',clients,'badge-check','Cierres comerciales'],
-    ['Interacciones',data.interactions.length,'activity','Historial total'],
-    ['Seguimientos vencidos',p.filter(x=>x.next_followup&&daysFromToday(x.next_followup)<0&&activeProspect(x)).length,'triangle-alert','Requieren acción']
-  ];
-  $('reportKpis').innerHTML=metrics.map(k=>'<article class="kpi"><div class="kpi-top"><span class="kpi-label">'+k[0]+'</span><span class="kpi-icon"><i data-lucide="'+k[2]+'"></i></span></div><strong>'+k[1]+'</strong><small>'+k[3]+'</small></article>').join('');
+  const p=companyProspects();
+  commercialReport(window.SC_APP,p,{isReply,isOpportunity,stageLabel,isWon:x=>stageType(x.status)==='won',
+    isLate:x=>x.next_followup&&daysFromToday(x.next_followup)<0&&activeProspect(x)});
 
   const sectors=[...new Set(p.map(x=>x.sector||'Sin rubro'))].sort();
   $('sectorReportRows').innerHTML=sectors.length?sectors.map(s=>{
     const a=p.filter(x=>(x.sector||'Sin rubro')===s),r=a.filter(isReply).length,o=a.filter(isOpportunity).length,c=a.filter(x=>stageType(x.status)==='won').length;
-    return '<tr><td>'+esc(s)+'</td><td>'+a.length+'</td><td>'+r+'</td><td>'+o+'</td><td>'+c+'</td><td>'+(a.length?Math.round(o/a.length*100):0)+'%</td></tr>';
+    return '<tr><td>'+esc(s)+'</td><td>'+a.length+'</td><td>'+r+'</td><td>'+o+'</td><td>'+c+'</td><td>'+(a.length?Math.round(c/a.length*100):0)+'%</td></tr>';
   }).join(''):'<tr><td colspan="6">Sin datos.</td></tr>';
 
   const reportStages=pipelineStages({includeInactive:true}),statusCounts=reportStages.map(stage=>p.filter(x=>x.status===stage.stage_key).length);
-  const sc=getComputedStyle(document.documentElement).getPropertyValue('--sc-blue').trim()||'#0360BD';
+  const sc=getComputedStyle(document.documentElement).getPropertyValue('--company').trim()||'#0360BD';
   const cyan=getComputedStyle(document.documentElement).getPropertyValue('--sc-cyan').trim()||'#31A5D6';
-  charts.push(new Chart($('pipelineChart'),{type:'bar',data:{labels:reportStages.map(stage=>stage.label),datasets:[{data:statusCounts,backgroundColor:sc,borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:9},color:getComputedStyle(document.body).getPropertyValue('--muted')}},y:{beginAtZero:true,ticks:{precision:0},grid:{color:'rgba(120,140,155,.12)'}}}}}));
+  charts.push(new Chart($('pipelineChart'),{type:'bar',data:{labels:reportStages.map(stage=>stage.label),datasets:[{data:statusCounts,backgroundColor:sc,borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{font:{size:12},color:getComputedStyle(document.body).getPropertyValue('--muted')}},y:{beginAtZero:true,ticks:{precision:0},grid:{color:'rgba(120,140,155,.12)'}}}}}));
   const ranking=sectors.map(s=>p.filter(x=>(x.sector||'Sin rubro')===s&&isOpportunity(x)).length);
   const top=sectors.map((name,i)=>({name,value:ranking[i]})).sort((a,b)=>b.value-a.value).slice(0,data.industry?.report_limit??10);
   const others=ranking.reduce((sum,n)=>sum+n,0)-top.reduce((sum,x)=>sum+x.value,0);
   if(others>0)top.push({name:'Otros rubros',value:others});
-  charts.push(new Chart($('sectorChart'),{type:'doughnut',data:{labels:top.map(x=>x.name),datasets:[{data:top.map(x=>x.value),backgroundColor:top.map((_,i)=>i%2?cyan:sc),borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:9},color:getComputedStyle(document.body).getPropertyValue('--muted')}}}}}));
+  charts.push(new Chart($('sectorChart'),{type:'doughnut',data:{labels:top.map(x=>x.name),datasets:[{data:top.map(x=>x.value),backgroundColor:top.map((_,i)=>i%2?cyan:sc),borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:12},color:getComputedStyle(document.body).getPropertyValue('--muted')}}}}}));
   lucideRefresh();
 }
 
@@ -2373,6 +2380,11 @@ async function exportBackup(){
     const permitted=key==='support'?canSupport(window.SC_APP):hasPermission(baseApps[key].permission||key+'.view');
     if(!permitted)for(const field of fields)delete clean[field];
   }
+  if(!canEnterDirectory('team')){
+    delete clean.memberships;
+    delete clean.profiles;
+  }
+  if(!canEnterDirectory('clients'))delete clean.clients;
   const blob=new Blob([JSON.stringify(clean,null,2)],{type:'application/json'}),a=document.createElement('a');
   a.href=URL.createObjectURL(blob);a.download='sc-gestion-'+(activeOrganization?.slug||'empresa')+'-'+isoDate()+'.json';a.click();URL.revokeObjectURL(a.href);
 }

@@ -1,5 +1,15 @@
 # Bitácora de Desarrollo
 
+## 2026-12-14 - Bloque 14.5 a 14.7
+
+**Cambios realizados** Notas con menciones y evidencia operativa, revisión y revocación en Administración y Empleados, marca por canal, detalle de indicadores y control de acceso directo.
+
+**Archivos modificados** record-dialog, record-notes, document-review, review-queue, commercial-report, brand, workspace, portal, agents, app, formularios y estilos relacionados. Migraciones y pruebas en [[25_Cierre_del_bloque_14]].
+
+**Validaciones realizadas** Lint, 67 migraciones desde cero, 28 archivos SQL en PostgreSQL aislado, concurrencia con dos operadores, pruebas de navegador y plan de 40 páginas. Ver resultados en [[25_Cierre_del_bloque_14]].
+
+**Pendientes detectados** Ensayo con sesiones reales de dos empresas, archivos y correo controlado. Sin cambios remotos.
+
 ## 2026-12-14 - Bloque 14.4
 
 **Cambios realizados**

@@ -11,7 +11,8 @@
 - [ ] 14.3 en ensayo. Verificar permisos reales de Storage y portal con dos empresas, revocaciones y cargas interrumpidas. Pendientes feriados, ausencias y validación de contenido en servidor. Ver [[23_Servicio_y_entregas]].
 - [x] 14.4 local. [[24_Historial_comercial]] incorpora historial por oportunidad, cliente y versión, filtros de seguimiento, PDF comerciales y anexos por correo. 2026-12-14.
 - [ ] 14.4 en ensayo. Comprobar el almacenamiento privado con permisos reales, conciliación de archivos, retención e inspección de PDF y entrega a un destinatario autorizado. Revisar navegación por correos históricos más allá de la ventana de 250 mensajes.
-- [ ] 14.5 a 14.7. Extender las fichas colaborativas y los controles 1A, 2C y 3B según [[22_Colaboracion_y_marca]]. Seguir por agenda, inventario, ventas, caja y compras. Revisar desplazamiento de los formularios restantes, marca pública y visibilidad por registro.
+- [x] 14.5 a 14.7 en local. [[25_Cierre_del_bloque_14]] incluye operación, administración, legajos, identidad por canal, reportes y pruebas de acceso. 2026-12-14.
+- [ ] 14.5 a 14.7 en ensayo. Probar revisión independiente con permisos de empresa, revocación de archivos reales, cierre de sesión y cambio de marca del portal. Comprobar cargas abandonadas y validar los archivos en el servidor antes de habilitar datos sensibles. Ver también el piloto de dos empresas.
 
 - [ ] Bloque 14.1. Validar [[21_Revision_de_experiencia]] con cuatro perfiles. Comparar tiempo, clics y errores entre grilla, lateral e inicio directo. Probar logos de dos empresas, documentos reales de ensayo y navegación por teclado.
 - [ ] Proyectos. Planificar etapas y capacidad por empresa, historial completo de cambios y filtros persistentes. Revisar moneda, unidades y tamaño de letra en cada uno de los 26 destinos antes de declararlos completos.

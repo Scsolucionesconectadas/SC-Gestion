@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import {expect,test} from '@playwright/test';
 
 async function mockSession(page,state='active'){
@@ -257,6 +258,27 @@ test('propietario conserva la vista de empleados vacía al recargar',async({page
   await expect(view).toContainText('Todavía no hay empleados');
   expect(await page.evaluate(()=>window.framesSeen)).toEqual([]);
 });
+test('sin permisos las URL de Clientes, Equipo e Integraciones no habilitan el módulo',async({page})=>{
+  await mockSession(page,'reader');
+  for(const view of ['clients','team','settings']){
+    await page.goto('/?view='+view+'&tab=integrations');
+    await expect(page.locator('#dashboardView')).toBeVisible();
+    await expect(page.locator('.nav [data-view='+view+']')).toBeHidden();
+    await expect(page.locator('#'+view+'View')).toBeHidden();
+    await expect(page.locator('#teamGrid')).toBeEmpty();
+  }
+});
+
+test('un respaldo sin acceso a directorios excluye clientes y datos de integrantes',async({page})=>{
+  await mockSession(page,'reader');
+  await page.goto('/?view=clients');
+  await expect(page.locator('#dashboardView')).toBeVisible();
+  const file=page.waitForEvent('download');
+  await page.locator('#exportBtn').click();
+  const copy=JSON.parse(await readFile(await (await file).path(),'utf8'));
+  for(const key of ['memberships','profiles','clients'])expect(copy).not.toHaveProperty(key);
+});
+
 for(const state of ['none','mfa','reader','error']){
   test('apertura de Empleados con sesión '+state,async({page})=>{
     await mockSession(page,state);

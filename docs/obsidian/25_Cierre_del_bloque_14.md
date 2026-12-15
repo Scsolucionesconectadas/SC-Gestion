@@ -22,3 +22,15 @@ Seguimiento de [[22_Colaboracion_y_marca]], [[23_Servicio_y_entregas]] y [[24_Hi
 - En Configuración, las reglas de servicio permiten clasificar los archivos nuevos, sugerir conservación entre 6 y 120 meses o sin plazo y solicitar revisión independiente. El plazo es informativo. No hay purga automática ni bloqueo de pagos. Las notas sin archivo quedan fuera del circuito de revisión.
 - Administración y Empleados muestran colas separadas de doce pendientes por página al abrir el panel. En administración aprueban propietarios o quien tenga billing.approve y lectura. En legajos aprueba otro propietario. El autor no revisa su propia carga. Observar o aprobar son decisiones únicas. Autor o propietario con acceso pueden revocar futuras descargas y conservar la decisión. La revocación no alcanza las copias ya descargadas.
 - Migración 20261214235700_document_review. El servidor toma la configuración al insertar y serializa decisiones mediante bloqueo de fila. Pruebas de revisor, revocación, aislamiento, PDF interno y saldos parciales en SQL y navegador. Medidas 320, 390, 768 y 1300 px para el formulario de archivo. Piloto clínico fuera del alcance.
+
+## 14.7 · Identidad, permisos y reportes
+
+- En Configuración se puede elegir la identidad de PDF, portal de clientes y Agentes por separado. PDF y Agentes la usan por defecto. El portal requiere activación. La migración 20261214235800_portal_brand devuelve logo PNG y color habilitados al cliente con acceso. Cambiar de cliente limpia la marca anterior.
+- Se verifica el acceso a Equipo y Clientes al abrir la vista y al armar el respaldo. Mi perfil sigue disponible. Agentes valida sesión, empresa, plan y permisos antes de solicitar oportunidades o definiciones. Un propietario de empresa no obtiene SC Admin por su rol. Se amplió la ayuda de cada área.
+- Reportes abre el detalle de cada indicador, con la empresa y el alcance de los datos. La respuesta es una estimación según etapa desde el 35 % y el interés desde el 50 %, excluyendo pérdidas. Conversión divide ganadas por prospectos del grupo. El resumen del CRM usa todas las fechas cargadas. En línea se consultan las últimas 1.000 interacciones.
+
+## Verificación del conjunto
+
+- Pasaron npm run lint, npm test con 121 pruebas de navegador y los 28 archivos de tests/sql sobre PostgreSQL 17 recién creado con las 67 migraciones y sustitutos de Auth y Storage. Datos de prueba. Se retiró el contenedor temporal.
+- Plan ilustrado de 40 páginas con 24 capturas incrustadas. Las páginas 35 a 40 cubren agenda, caja, pagos, revisión, marca e indicadores. Se revisaron impresión, imágenes, navegación y anchos de 320, 390, 768, 1024 y 1440 px.
+- Sin publicación ni migración remota. Para habilitar el uso real, repetir en ensayo con dos organizaciones, perfiles y sesiones independientes, cargas privadas, revocación y entrega de correo controlada. Conservar las verificaciones de [[05_Pendientes]].

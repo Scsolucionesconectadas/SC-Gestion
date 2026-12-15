@@ -1,3 +1,4 @@
+import {accent,validLogo} from './brand.js?v=20261214zd';
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/+esm';
 
 const $=id=>document.getElementById(id);
@@ -76,7 +77,16 @@ function card(key,rows){
   }
   return section;
 }
+function portalBrand(account){
+  const brand=account?.brand,root=document.querySelector('.brand');
+  root.querySelector('img').src=validLogo(brand?.logo)?brand.logo:'./assets/img/sc-isotipo-color.webp';
+  root.querySelector('img').hidden=Boolean(brand&&!validLogo(brand.logo));
+  root.querySelector('span').textContent=brand?account.company:'SC Gestión';
+  if(brand)document.documentElement.style.setProperty('--blue',accent(brand.color));
+  else document.documentElement.style.removeProperty('--blue');
+}
 function clearRecords(){
+  portalBrand();
   clearTimeout(expiry);
   accounts=[];
   $('filters').hidden=true;
@@ -94,6 +104,7 @@ function render(section='',query=''){
     $('feedback').textContent='No hay accesos vigentes para esta cuenta. Consultá al responsable de tu empresa.';
     return;
   }
+  portalBrand(account);
   $('title').textContent=account.client+' · '+account.company;
   $('feedback').textContent=(account.orders?'Podés decidir órdenes pendientes':'Solo lectura')+' · Hasta 30 registros por sección · Acceso hasta el '+new Date(account.expires_at).toLocaleDateString('es-AR');
   const keys=Object.keys(sections).filter(key=>Array.isArray(account[key]));

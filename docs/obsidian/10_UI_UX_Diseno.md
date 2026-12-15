@@ -1,5 +1,9 @@
 # UI UX y Diseño
 
+## 2026-12-14 - Bloque 14.5 a 14.7
+
+Notas y archivos muestran el registro de origen, el estado de revisión con texto y la acción disponible. Bandejas separadas por área, doce resultados por página. En identidad, tres interruptores 3B distinguen PDF, portal y Agentes. Los indicadores del CRM se abren con teclado, detallan la fórmula y devuelven el foco al cerrar. Se reutilizan los controles y el CSS existentes. Pruebas de formularios desde 320 px y plan ilustrado en páginas 35 a 40. Ver [[25_Cierre_del_bloque_14]].
+
 ## 2026-12-14 - Bloque 14.4
 
 - Accesos desde Seguimientos, Oportunidades, Cliente 360, Presupuestos y Comunicaciones. El diálogo comercial incluye Recorrido, Presupuestos y Equipo y archivos. Los botones de filtro y de ficha indican la selección mediante texto y estado accesible. Escape cierra primero el diálogo nativo.

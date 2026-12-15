@@ -1,4 +1,7 @@
-import {workflow,showWorkflow} from './workflow-guide.js?v=20261214k';
+import {workflow,showWorkflow} from './workflow-guide.js?v=20261214zd';
+import {accent,validLogo} from './brand.js?v=20261214zd';
+import {taskControls} from './task-controls.js?v=20261214y';
+import {moduleAvailable} from './module-store.js?v=20261214k';
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/+esm';
 
 const cfg=window.SC_CONFIG||{};
@@ -27,6 +30,7 @@ async function functionErrorMessage(error){
 }
 
 async function invokeAgent(body){
+  if(!canRun||!organization||localStorage.getItem(ORG_KEY)!==organization.id)throw Error('Volvé a abrir Agentes desde tu empresa activa.');
   const {data,error}=await supabase.functions.invoke('ai-agent',{body});
   if(error)throw new Error(await functionErrorMessage(error));
   return data;
@@ -69,48 +73,63 @@ function connectionBanner(){
   return '<section class="studio-connection '+(connection?.connected?'is-connected':'is-pending')+'"><span class="studio-connection-icon"><i data-lucide="'+(connection?.connected?'badge-check':'unplug')+'"></i></span><div><b>'+(connection?.connected?'Cuenta de ChatGPT verificada':'ChatGPT requiere conexión')+'</b><p>'+esc(connection?.connected?(details||'Cuenta de ChatGPT asociada a la empresa activa.'):(connection?.message||'Conectá una cuenta de ChatGPT desde Configuración > Integraciones.'))+'</p></div><a class="btn btn-secondary" href="./index.html?view=settings&tab=integrations"><i data-lucide="settings-2"></i>'+(connection?.connected?'Administrar':'Conectar')+'</a></section>';
 }
 
-async function init(){
-  bind();
-  if(!configured){
-    $('agentUserLabel').textContent='Supabase pendiente';
-    errorBox($('prospectingResults'),'El CRM todavía no tiene configuradas las claves públicas de Supabase.');
-    $('prospectingPlaceholder').hidden=true;
-    errorBox($('quoteResults'),'El CRM todavía no tiene configuradas las claves públicas de Supabase.');
-    $('quotePlaceholder').hidden=true;
-    return;
+function locked(message){
+  canRun=canManage=false;
+  $('agentUserLabel').textContent='Acceso restringido';
+  $('agentConnectionStatus').hidden=true;
+  for(const form of document.querySelectorAll('.agent-form'))form.inert=true;
+  $('agentStudioBtn').hidden=$('newAgentBtn').hidden=true;
+  $('agentSelector').replaceChildren();
+  for(const name of ['prospecting','quote','generic']){
+    errorBox($(name+'Results'),message);
+    $(name+'Placeholder').hidden=true;
   }
+}
+
+async function init(){
+  for(const form of document.querySelectorAll('.agent-form'))form.inert=true;
+  if(!configured)return locked('No se configuró el servicio de acceso. Volvé a SC Gestión.');
   const {data}=await supabase.auth.getSession();session=data.session;
   if(!session){location.href='./index.html';return}
-  const memberships=await supabase.from('memberships').select('organization_id,role,active,organizations(id,name,slug,status)').eq('user_id',session.user.id).eq('active',true);
+  const assurance=await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if(assurance.error||!assurance.data||assurance.data.nextLevel==='aal2'&&assurance.data.currentLevel!=='aal2'){
+    return locked('Completá la verificación de acceso en SC Gestión antes de usar los agentes.');
+  }
+  const memberships=await supabase.from('memberships').select('organization_id,role,active,organizations(id,name,slug,status,settings,brand_color,logo_url)').eq('user_id',session.user.id).eq('active',true);
   const stored=localStorage.getItem(ORG_KEY);
-  membership=(memberships.data||[]).find(item=>item.organization_id===stored)||(memberships.data||[])[0]||null;
-  organization=membership?.organizations||null;
-  if(!membership||!organization){
-    $('agentUserLabel').textContent='Acceso restringido';
-    errorBox($('prospectingResults'),'Tu usuario no pertenece a una empresa activa.');
-    $('prospectingPlaceholder').hidden=true;
-    errorBox($('quoteResults'),'Solicitá acceso a un administrador de la empresa.');
-    $('quotePlaceholder').hidden=true;
-    document.querySelectorAll('form button[type="submit"]').forEach(button=>button.disabled=true);
-    return;
-  }
-  localStorage.setItem(ORG_KEY,organization.id);
-  const [pr,ps,agents,runPermission,managePermission]=await Promise.all([
-    supabase.from('profiles').select('*').eq('id',session.user.id).single(),
-    supabase.from('prospects').select('id,business_name,sector,city,need_interest,status').eq('organization_id',organization.id).order('business_name'),
-    supabase.from('agent_definitions').select('*').eq('organization_id',organization.id).neq('status','archived').order('name'),
-    supabase.rpc('current_user_has_permission',{target_organization_id:organization.id,requested_permission:'agents.run'}),
-    supabase.rpc('current_user_has_permission',{target_organization_id:organization.id,requested_permission:'agents.manage'})
+  const active=(memberships.data||[]).filter(m=>m.active&&m.organizations?.status==='active');
+  membership=stored?active.find(m=>m.organization_id===stored):active.length===1?active[0]:null;
+  organization=membership?.organizations;
+  if(!organization)return locked('Elegí una empresa activa desde SC Gestión y volvé a abrir Agentes.');
+  const permission=code=>supabase.rpc('current_user_has_permission',{target_organization_id:organization.id,requested_permission:code});
+  const [pr,ip,run,manage,crm]=await Promise.all([
+    supabase.from('profiles').select('active,full_name,must_change_password').eq('id',session.user.id).single(),
+    supabase.from('industry_profiles').select('paused_modules,excluded_modules').eq('organization_id',organization.id).single(),
+    permission('agents.run'),permission('agents.manage'),permission('crm.view')
   ]);
-  profile=pr.data;prospects=ps.data||[];definitions=agents.data||[];canRun=runPermission.data===true;canManage=managePermission.data===true;
-  if(!canRun){
-    errorBox($('prospectingResults'),'Tu rol no tiene permiso para ejecutar agentes IA en esta empresa.');
-    $('prospectingPlaceholder').hidden=true;document.querySelectorAll('form button[type="submit"]').forEach(button=>button.disabled=true);
+  profile=pr.data;
+  if(!profile?.active||profile.must_change_password||!ip.data||!moduleAvailable(ip.data,'agents')||
+      (run.data!==true&&manage.data!==true))return locked('El módulo está desactivado o no tenés acceso. Revisá tu perfil y los módulos de la empresa.');
+  localStorage.setItem(ORG_KEY,organization.id);
+  canRun=run.data===true;canManage=manage.data===true;
+  const [ps,agents]=await Promise.all([
+    canRun&&crm.data===true&&moduleAvailable(ip.data,'crm')?
+      supabase.from('prospects').select('id,business_name,sector,city,need_interest,status').eq('organization_id',organization.id).order('business_name'):{data:[]},
+    supabase.from('agent_definitions').select('*').eq('organization_id',organization.id).neq('status','archived').order('name')
+  ]);
+  if(agents.error||ps.error)throw Error();
+  prospects=ps.data||[];definitions=agents.data||[];
+  document.querySelector('.agents-brand small').textContent=organization.name;
+  if(organization.settings?.appearance?.agents!==false){
+    document.documentElement.style.setProperty('--company',accent(organization.brand_color));
+    if(validLogo(organization.logo_url))document.querySelector('.agents-brand img').src=organization.logo_url;
   }
-  $('agentUserLabel').textContent=canRun
-    ?(profile?.full_name||'Usuario')+' · '+organization.name
-    :'Acceso restringido · '+organization.name;
-  $('quoteProspect').innerHTML='<option value="">Sin prospecto asociado</option>'+prospects.map(p=>'<option value="'+p.id+'">'+esc(p.business_name)+'</option>').join('');
+  $('agentUserLabel').textContent=(profile.full_name||'Usuario')+' · '+organization.name;
+  $('quoteProspect').replaceChildren(new Option('Sin prospecto asociado',''),...prospects.map(p=>new Option(p.business_name,p.id)));
+  taskControls($('quoteForm'));
+  if(canRun)for(const form of document.querySelectorAll('.agent-form'))form.inert=false;
+  else $('agentUserLabel').textContent+=' · Solo configuración';
+  bind();
   $('agentStudioBtn').hidden=!canManage;$('newAgentBtn').hidden=!canManage;
   const guide=$('agentGuide');
   guide.hidden=!canRun;
@@ -178,7 +197,7 @@ function renderProspecting(result){
   $('prospectingResults').innerHTML=(result.summary?'<div class="quote-block"><h4>Resumen</h4><div style="font-size:10px;line-height:1.6">'+esc(result.summary)+'</div></div>':'')+leads.map(lead=>{
     const facts=(lead.verified_facts||[]).map(x=>'<li>'+esc(x)+'</li>').join('');
     const hyps=(lead.opportunity_hypotheses||[]).map(x=>'<li>'+esc(x)+'</li>').join('');
-    const sources=(lead.sources||[]).filter(Boolean).map((u,i)=>'<a target="_blank" rel="noopener" href="'+esc(u)+'">Fuente '+(i+1)+'</a>').join('');
+    const sources=(lead.sources||[]).filter(u=>typeof u==='string'&&/^https?:\/\//i.test(u)).map((u,i)=>'<a target="_blank" rel="noopener" href="'+esc(u)+'">Fuente '+(i+1)+'</a>').join('');
     const contact=lead.public_contact||{};
     const encoded=encodeURIComponent(JSON.stringify(lead));
     return '<article class="lead-result"><div class="lead-result-head"><div><h4>'+esc(lead.business_name)+'</h4><div class="meta">'+esc(lead.sector||'Sin rubro')+' · '+esc(lead.city||'')+'</div></div><span class="status-pill '+(lead.fit==='alto'?'status-green':lead.fit==='medio'?'status-amber':'status-gray')+'">Afinidad '+esc(lead.fit||'—')+'</span></div>'+
@@ -326,4 +345,5 @@ async function reloadDefinitions(){
   definitions=data||[];renderAgentSelector();
 }
 
-init();
+init().catch(()=>locked('No pudimos comprobar los permisos. Volvé a SC Gestión e intentá nuevamente.'));
+window.addEventListener('storage',e=>{if(e.key===ORG_KEY&&e.newValue!==organization?.id)location.replace('./index.html')});

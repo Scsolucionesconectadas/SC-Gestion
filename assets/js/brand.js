@@ -1,6 +1,6 @@
 const fallback='#0360BD';
 const color=value=>/^#[0-9a-f]{6}$/i.test(value)?value:fallback;
-const validLogo=value=>typeof value==='string'&&value.length<=190000&&/^data:image\/png;base64,iVBORw0KGgo[a-zA-Z0-9+/]+=*$/.test(value);
+export const validLogo=value=>typeof value==='string'&&value.length<=190000&&/^data:image\/png;base64,iVBORw0KGgo[a-zA-Z0-9+/]+=*$/.test(value);
 const source=org=>validLogo(org.logo_url)?org.logo_url:org.slug==='soluciones-conectadas'?'./assets/img/sc-isotipo-color.webp':'';
 
 // Keep the original color for decorations and darken interactive surfaces for white text.
@@ -49,32 +49,45 @@ async function raster(file){
   }finally{bitmap.close()}
 }
 
+function surfaceToggle(key,label,help){
+  return `<label class="surface-toggle"><span><b>${label}</b><small>${help}</small></span>
+    <span class="word-switch"><input type="checkbox" name="${key}"><span aria-hidden="true"></span></span></label>`;
+}
 export function setupIdentity(form,org){
   const box=document.createElement('fieldset');
   box.className='identity-field';
   box.innerHTML=`<legend>Identidad visual</legend>
     <div class="brand-sample"><span></span><b></b><small>Vista previa</small></div>
     <label>Logo de la empresa<input type="file" accept="image/png,image/jpeg,image/webp"></label>
-    <small>PNG, JPG o WebP de hasta 2 MB. Se usa en el menú y en los PDF que generes.</small>
+    <small>PNG, JPG o WebP de hasta 2 MB. Se usa en el menú. Elegí dónde más querés mostrarlo.</small>
     <button type="button" class="mini-btn">Quitar logo personalizado</button>
     <small role="status"></small>
-    <label>Color secundario<input type="color" name="secondary" value="#09aaaf"></label>
+    <div class="brand-colors"><label>Color secundario<input type="color" name="secondary" value="#09aaaf"><span></span></label></div>
     <fieldset class="brand-surfaces"><legend>Fondo del menú y las páginas internas</legend>
       <label><input type="radio" name="surface" value="classic"><i></i>Diagonal</label>
       <label><input type="radio" name="surface" value="plain"><i></i>Liso</label>
       <label><input type="radio" name="surface" value="blend"><i></i>Dos tonos</label>
     </fieldset>
-    <small>El fondo se aplica a esta empresa. Los botones conservan contraste y los documentos mantienen el logo.</small>`;
+    <fieldset class="identity-channels"><legend>Aplicar la marca de esta empresa</legend>
+      ${surfaceToggle('brandPdf','Logo en documentos','Se aplica al generar nuevos PDF internos y comerciales.')}
+      ${surfaceToggle('brandAgents','Agentes IA','Logo y color dentro del espacio del equipo.')}
+      ${surfaceToggle('brandPortal','Portal de clientes','Compartí el color y el logo con clientes que tengan acceso vigente.')}
+    </fieldset>`;
   const tint=form.elements.brand_color;
   tint.closest('label').before(box);
-  box.append(tint.closest('label'));
+  const colors=box.querySelector('.brand-colors');
+  colors.prepend(tint.closest('label'));tint.after(document.createElement('span'));
   const input=box.querySelector('input[type=file]'),sample=box.querySelector('.brand-sample');
   const reset=box.querySelector('button'),status=box.querySelector('[role=status]');
   const submit=form.querySelector('[type=submit]');
   const initial=org.settings?.appearance||{};
   form.elements.surface.value=['plain','blend'].includes(initial.surface)?initial.surface:'classic';
+  form.elements.brandPdf.checked=initial.pdf!==false;
+  form.elements.brandAgents.checked=initial.agents!==false;
+  form.elements.brandPortal.checked=initial.portal===true;
   form.elements.secondary.value=color(initial.secondary||'#09aaaf');
   const preview=()=>{
+    for(const input of colors.querySelectorAll('input'))input.nextElementSibling.textContent=input.value.toUpperCase();
     box.style.setProperty('--second',form.elements.secondary.value);
     box.style.setProperty('--sample',accent(tint.value));
     sample.dataset.surface=form.elements.surface.value;
@@ -95,6 +108,7 @@ export function setupIdentity(form,org){
 }
 
 export async function pdfLogo(org){
+  if(org.settings?.appearance?.pdf===false)return null;
   const url=source(org);
   if(!url)return null;
   try{
