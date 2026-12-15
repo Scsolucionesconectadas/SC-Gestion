@@ -1,6 +1,6 @@
 import {openSales,alertDays} from './sales-history.js?v=20261214za';
 import {prepareSalesMail} from './sales-mail.js?v=20261214za';
-import {mountServiceRules} from './service-rules.js?v=20261214z';
+import {mountServiceRules} from './service-rules.js?v=20261214zb';
 import {setupIdentity,applyBrand,pdfLogo,placeLogo} from './brand.js?v=20261214y';
 import {setupCollaboration,mentionedUsers} from './task-collaboration.js?v=20261214z';
 import {viewAllowed} from './module-store.js?v=20261214k';
@@ -636,6 +636,10 @@ async function markNotification(id,entity){
     const button=Array.from(view.querySelectorAll('[data-ticket]')).find(b=>b.dataset.ticket===target);
     button?.click();
     if(button)view.querySelector('[data-pane=team]')?.click();
+  }
+  if(entity?.startsWith('record_')){
+    const {openMention}=await import('./record-dialog.js');
+    if(item.organization_id===app.activeOrganization?.id)await openMention(app,entity.slice(7),target);
   }
   if(entity==='operations')app.setView('operations',{order:target});
 }

@@ -1,10 +1,11 @@
+import {openRecord} from './record-dialog.js';
 import {showOrderLog} from './work-records.js?v=20261214z';
 import { industries, modules, allowed, healthSectors, templateFor, suggestions } from './industries.js';
 import {assignment,blockEditor,mountSchedule} from './schedule.js?v=20261214q';
 import {mountDepots} from './depots.js?v=20261214q';
-import { addOperation, operationError, readOperations, stepJob, transitions, depotOf, expiry } from './operation-data.js?v=20261214z';
+import { addOperation, operationError, readOperations, stepJob, transitions, depotOf, expiry } from './operation-data.js?v=20261214zb';
 import {canPos} from './pos-data.js?v=20261214q';
-import {renderPos} from './pos.js?v=20261214x';
+import {renderPos} from './pos.js?v=20261214zb';
 
 const $=id=>document.getElementById(id);
 const icon=name=>`<i data-lucide="${name}" aria-hidden="true"></i>`;
@@ -107,6 +108,7 @@ function jobRows(app,key,jobs){
         <p>${esc([row.blocked?'':clients.get(row.client_id)||'Ficha no disponible',row.professional,row.resource].filter(Boolean).join(' · '))}</p>
         ${approval?`<p class="job-review">${approval}${row.decided_at?' · '+esc(app.format.fmtDateTime(row.decided_at)):''}</p>`:''}
         <b>${esc(app.format.fmtDateTime(row.starts_at))} · ${Number(row.minutes)} min</b>
+        ${key==='agenda'&&!row.blocked?'<div class="ops-actions"><button type="button" class="mini-btn" data-appointment>Notas y archivos</button></div>':''}
         ${key==='orders'?'<div class="ops-actions"><button type="button" class="btn btn-secondary" data-order-log>Parte y archivos</button></div>':''}
         ${row.status==='done'&&!blocked&&!row.missed&&app.canPrepareInvoice(row.client_id)?
           '<div class="ops-actions"><button type="button" class="btn btn-secondary" data-job-invoice>Preparar comprobante</button></div>':''}
@@ -204,6 +206,7 @@ function inventoryRows(app,key,items,moves){
         <b>${row.kind==='in'?'+':'−'}${row.units} u.</b></div>
         <p>${row.transfer_id?'Traslado':row.counted_after!=null?'Conteo físico':({in:'Entrada',out:'Consumo',sale:'Venta'})[row.kind]} · ${esc(item?depotOf(item):'')} ${row.peer_depot?esc((row.kind==='out'?' → ':' ← ')+row.peer_depot):''} · ${esc(app.format.fmtDateTime(row.created_at))}</p>
         ${row.reason?`<p>${row.counted_after!=null?row.counted_before+' → '+row.counted_after+' · ':''}${esc(row.reason)}</p>`:''}
+        <button type="button" class="mini-btn" data-movement="${esc(row.id)}">Notas y archivos</button>
         ${sale?`<b>${esc(row.currency)} ${esc(app.format.money(amount(row)/100,row.currency))}</b>`:''}</article>`;
     }).join('')||'<p class="ops-empty">Todavía no hay registros.</p>'}</div>`;
 }
@@ -369,6 +372,21 @@ export async function renderOperations(app,force=false,feedback='',filters,openO
     }
     if(key==='stock'&&data.items.length)mountDepots(app,body,data,save,write);
     body.onclick=event=>{
+      if(!current())return;
+      const appointment=event.target.closest('[data-appointment]');
+      if(appointment){
+        const row=data.jobs.find(j=>j.id===appointment.closest('[data-job]').dataset.job);
+        if(row)openRecord(app,appointment,'agenda',row,row.title+' · '+app.format.fmtDateTime(row.starts_at));
+        return;
+      }
+      const move=event.target.closest('[data-movement]');
+      if(move){
+        const row=data.moves.find(m=>m.id===move.dataset.movement);
+        const item=data.items.find(i=>i.id===row?.item_id);
+        if(row)openRecord(app,move,row.kind==='sale'?'sales':'stock',row,
+          [item?.name,item?.lot,row.units+' u.',app.format.fmtDateTime(row.created_at)].filter(Boolean).join(' · '));
+        return;
+      }
       const log=event.target.closest('[data-order-log]');
       if(log&&key==='orders'&&current()){
         const job=data.jobs.find(row=>row.id===log.closest('[data-job]').dataset.job);

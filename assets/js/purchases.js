@@ -1,3 +1,4 @@
+import {openRecord} from './record-dialog.js';
 import {allowed} from './industries.js';
 import {purchaseBackup,purchaseData,savePurchase,purchaseError,ordered,dayOf,addDays,lineTotal,bidTotal,bidPrices,unbilled,matchPrices} from './purchase-data.js?v=20261214q';
 export {purchaseBackup};
@@ -320,6 +321,7 @@ export async function renderPurchases(app,options={}){
     open(summary(po)+' · '+po.subject,`
       <div class="po-detail"><span class="po-badge ${stage(po)}">${stages[stage(po)]}</span>
         <b>${po.received} de ${po.quantity} recibidas</b>
+        ${button('log','Remitos y notas')}
         <p>${po.lines.length} ${po.lines.length===1?'concepto':'conceptos'} · Se necesita el ${esc(fmtDate(po.required_on))}</p>
         ${bid&&valid?`<progress aria-label="Recepción" value="${po.received}" max="${po.quantity}"></progress>${button('pdf','Descargar orden en PDF')}`:''}
       </div><div class="po-tracking">${po.lines.map((l,i)=>`<article>
@@ -408,6 +410,7 @@ export async function renderPurchases(app,options={}){
     if(!b||!live()||dlg.inert)return;
     const {poAction:action,order,vendor,tab:section,approve:choice}=b.dataset;
     if(section){tab=section;page=0;search.value='';filter.value='';return draw()}
+    if(action==='log'&&current)return openRecord(app,b,'purchases',current,current.subject);
     if(order)return showOrder(orderMap.get(order));
     if(vendor)return supplier(suppliers.get(vendor));
     if(choice){

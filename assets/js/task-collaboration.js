@@ -2,23 +2,26 @@ import {taskControls} from './task-controls.js?v=20261214y';
 import {mountTaskFiles} from './task-files.js?v=20261214z';
 import {viewAllowed} from './module-store.js?v=20261214k';
 
-function recipients(app,area='tasks'){
-  const required={clients:['clients.view'],prospects:['crm.view'],proposals:['quotes.view'],tasks:['tasks.view'],projects:['projects.view'],support:['clients.view','tasks.view'],orders:['orders.view','clients.view']}[area];
+import {records} from './record-rules.js';
+
+function recipients(app,area='tasks',target){
+  const required=records[area]?.view||{clients:['clients.view'],prospects:['crm.view'],proposals:['quotes.view'],tasks:['tasks.view'],projects:['projects.view'],support:['clients.view','tasks.view'],orders:['orders.view','clients.view']}[area];
   const members=app.data.organizationMemberships.filter(m=>{
     if(m.active===false||m.organization_id&&m.organization_id!==app.activeOrganization.id)return false;
     if(m.role==='owner')return true;
-    return required.every(code=>m.permission_overrides?.[code]??(app.mode==='demo'||app.rolePermissionDefaults.some(rule=>
+    const codes=target?.cashier&&target.cashier!==m.user_id?[...required,'pos.manage']:required;
+    return codes.every(code=>m.permission_overrides?.[code]??(app.mode==='demo'||app.rolePermissionDefaults.some(rule=>
       rule.role===m.role&&rule.permission_code===code&&rule.allowed)));
   });
   const ids=new Set(members.map(m=>m.user_id));
   return app.data.profiles.filter(p=>ids.has(p.id)&&p.active!==false);
 }
-export function mentionedUsers(app,body,area){
+export function mentionedUsers(app,body,area,target){
   const names=new Set(Array.from(body.matchAll(/(?:^|[^\p{L}\d._@-])@([a-z0-9._-]+)/giu),m=>m[1].toLowerCase().replace(/[.]+$/,'')));
-  return recipients(app,area).filter(p=>p.username&&names.has(p.username.toLowerCase())).map(p=>p.id);
+  return recipients(app,area,target).filter(p=>p.username&&names.has(p.username.toLowerCase())).map(p=>p.id);
 }
 
-export function mentionPicker(app,form,area){
+export function mentionPicker(app,form,area,target){
   const field=form.elements.body;
   const {esc}=app.format;
   const open=document.createElement('button');
@@ -43,7 +46,7 @@ export function mentionPicker(app,form,area){
     if(!part){close();return}
     start=before.length-part[1].length-1;index=0;
     const query=part[1].toLowerCase();
-    matches=recipients(app,area).filter(person=>person.id!==app.currentUser.id&&person.username&&
+    matches=recipients(app,area,target).filter(person=>person.id!==app.currentUser.id&&person.username&&
       (person.username+' '+person.full_name).toLowerCase().includes(query)).slice(0,12);
     list.innerHTML=matches.map((person,i)=>`<button type="button" role="option" tabindex="-1" id="${list.id}Match${i}" data-index="${i}">
       <b>${esc(person.full_name)}</b> @${esc(person.username)}</button>`).join('')||'<small>No hay otros integrantes disponibles para esta búsqueda.</small>';

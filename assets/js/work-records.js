@@ -1,13 +1,16 @@
 import {allowed} from './industries.js';
 import {viewAllowed} from './module-store.js?v=20261214k';
 import {serviceRules,deliveryLabels,reportReady} from './service-rules.js?v=20261214z';
-import {mentionPicker,mentionedUsers} from './task-collaboration.js?v=20261214za';
+import {mentionPicker,mentionedUsers} from './task-collaboration.js?v=20261214zb';
 import {checkFile,demoBlob,download} from './task-files.js?v=20261214z';
+
+import {records,canReadRecord} from './record-rules.js';
 
 const relation={clients:'client_id',prospects:'prospect_id',proposals:'proposal_id',orders:'job_id',projects:'project_id',support:'ticket_id'};
 const bucket='work-evidence';
 function access(app,area,target,write){
   if(!app.currentUser||app.activeOrganization?.id!==target.organization_id)return false;
+  if(records[area])return canReadRecord(app,area,target,write);
   if(area==='orders')return allowed(app,area,write?'write':'view')&&target.kind==='orders'&&
     (!write||!['done','cancelled'].includes(target.status));
   const sales={clients:'clients',prospects:'crm',proposals:'quotes'}[area];
@@ -16,9 +19,9 @@ function access(app,area,target,write){
   if(area==='projects')return !write||(app.hasPermission('projects.write')&&target.status!=='cancelled');
   return area==='support'&&(!write||(app.hasPermission('tasks.write')&&target.status!=='resolved'));
 }
-const path=(area,row)=>[row.organization_id,area,row[relation[area]],row.id].join('/');
+const path=(area,row)=>[row.organization_id,area,row[records[area]?.field||relation[area]],row.id].join('/');
 const demoKey=(area,row)=>bucket+'/'+path(area,row);
-const sameRecord=(row,area,target)=>row.organization_id===target.organization_id&&row[relation[area]]===target.id;
+const sameRecord=(row,area,target)=>row.organization_id===target.organization_id&&row[records[area]?.field||relation[area]]===target.id;
 
 export function showOrderLog(app,job,container,button){
   if(!access(app,'orders',job,false))return;
@@ -37,7 +40,8 @@ export function showOrderLog(app,job,container,button){
 
 export function mountWorkLog(app,root,area,target){
   if(!access(app,area,target,false))return;
-  const user=app.currentUser.id,org=target.organization_id,demo=app.mode==='demo',field=relation[area];
+  const user=app.currentUser.id,org=target.organization_id,demo=app.mode==='demo',field=records[area]?.field||relation[area];
+  const table=records[area]?'record_notes':'work_entries';
   const {esc,fmtDateTime}=app.format;
   const rules=serviceRules(app.activeOrganization);
   const order=area==='orders',report=order&&['started','ready'].includes(target.status);
@@ -102,7 +106,7 @@ export function mountWorkLog(app,root,area,target){
     if(demo)rows=(app.data.workEntries||[]).filter(x=>sameRecord(x,area,target))
       .sort((a,b)=>b.created_at.localeCompare(a.created_at)||b.id.localeCompare(a.id)).slice(start,start+pageSize+1);
     else{
-      const query=app.supabase.from('work_entries').select('*').eq('organization_id',org).eq(field,target.id);
+      const query=app.supabase.from(table).select('*').eq('organization_id',org).eq(field,target.id);
       if(append)query.lte('created_at',entries[0].created_at);
       const {data,error}=await query.order('created_at',{ascending:false}).order('id',{ascending:false})
         .range(start,start+pageSize);
@@ -156,7 +160,7 @@ export function mountWorkLog(app,root,area,target){
     });
   };
   if(form){
-    mentionPicker(app,form,area);
+    mentionPicker(app,form,area,target);
     const fields=form.elements;
     const update=()=>{
       const isReport=fields.kind?.value==='report';
@@ -176,9 +180,10 @@ export function mountWorkLog(app,root,area,target){
       if(!ready||!live(true))return;
       const body=fields.body.value.trim(),kind=fields.kind?.value||'note';
       if(!body){msg.textContent='Escribí el detalle.';return}
-      const file=fields.proof.files[0],mentions=mentionedUsers(app,body,area);
+      const file=fields.proof.files[0],mentions=mentionedUsers(app,body,area,target);
       if(mentions.length>30){msg.textContent='El máximo es de 30 integrantes por nota.';return}
-      const row={id:crypto.randomUUID(),organization_id:org,[field]:target.id,body,kind,mentions};
+      const row={id:crypto.randomUUID(),organization_id:org,[field]:target.id,body,mentions};
+      if(!records[area])row.kind=kind;
       if(kind==='report'){
         row.minutes=Number(fields.minutes.value);
         row.supplies=fields.supplies.value.trim()||null;
@@ -202,7 +207,7 @@ export function mountWorkLog(app,root,area,target){
           rows.unshift({...row,created_by:user,created_at:new Date().toISOString()});
           try{app.saveDemo()}catch(error){rows.shift();throw error}
         }else{
-          const {error}=await app.supabase.from('work_entries').insert(row).select('id').single();
+          const {error}=await app.supabase.from(table).insert(row).select('id').single();
           if(error)throw error;
         }
         if(!live())return;

@@ -8,6 +8,7 @@ export function serviceRules(org){
   const s=org?.settings?.work||{};
   const categories=Array.isArray(s.categories)?s.categories.filter(x=>typeof x==='string'&&x.trim()).slice(0,10):[];
   return {
+    refunds:Array.isArray(s.refunds)?s.refunds.filter(r=>typeof r==='string'&&r.trim().length>=3).slice(0,8):['Producto dañado','Error de entrega','Cambio solicitado'],
     delivery:Object.hasOwn(deliveryLabels,s.delivery)?s.delivery:'optional',
     categories:categories.length?categories:['Consulta','Incidente','Solicitud'],
     template:typeof s.template==='string'?s.template.slice(0,500):'Indicá el problema, qué hiciste y qué quedó pendiente.',
@@ -65,6 +66,10 @@ export function mountServiceRules(app,root,active){
       <label>Referencia semanal por persona en horas<input name="capacity" type="number" min="1" max="120" required value="${prefs.capacity}"></label>
       <p>Compará las estimaciones de tareas con vencimiento en los próximos siete días. Es una referencia de carga, sin descontar licencias.</p>
     </section>
+    <section class="panel"><header><span>04</span><h3>Punto de venta</h3></header>
+      <label>Motivos frecuentes de devolución<textarea name="refunds" rows="4" maxlength="487">${esc(prefs.refunds.join('\n'))}</textarea></label>
+      <p>Hasta ocho motivos de 3 a 60 caracteres, uno por línea. Cada cajero puede completar el detalle antes de confirmar. Dejalo vacío para escribir siempre el motivo.</p>
+    </section>
     <footer><span role="status"></span><button type="submit" class="btn btn-primary">Guardar reglas</button></footer>
   </form>`;
   const form=root.querySelector('form'),msg=form.querySelector('[role=status]');
@@ -79,7 +84,11 @@ export function mountServiceRules(app,root,active){
       msg.textContent='Revisá la cantidad, el largo y los nombres repetidos de las categorías.';return;
     }
     if(!values.template.trim()){msg.textContent='Completá la guía del parte.';return}
-    const work={categories,hours:Number(values.hours),capacity:Number(values.capacity),delivery:values.delivery,template:values.template.trim()};
+    const refunds=values.refunds.split('\n').map(r=>r.trim()).filter(Boolean);
+    if(refunds.length>8||refunds.some(r=>r.length<3||r.length>60)||new Set(refunds.map(r=>r.toLowerCase())).size!==refunds.length){
+      msg.textContent='Revisá los motivos de devolución y quitá los repetidos.';return;
+    }
+    const work={...org.settings?.work,refunds,categories,hours:Number(values.hours),capacity:Number(values.capacity),delivery:values.delivery,template:values.template.trim()};
     const settings={...org.settings,work};
     form.inert=true;
     try{

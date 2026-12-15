@@ -151,6 +151,11 @@ export async function addOperation(app,org,key,id,form,jobs=[]){
     if(app.mode==='demo'){
       const err=conflict(jobs,{...job,...patch},app.data.industry);
       if(err)failure(err);
+      if(Object.keys(patch).some(k=>job[k]!==patch[k])){
+        const describe=j=>[j.starts_at.replace('T',' ').slice(0,16),j.minutes+' min',j.resource,j.professional].filter(Boolean).join(' · ');
+        (app.data.workEntries??=[]).unshift({organization_id:org,appointment_id:job.id,id:crypto.randomUUID(),
+          created_at:new Date().toISOString(),created_by:app.currentUser.id,body:'Reprogramación · '+describe(job)+' → '+describe(patch)});
+      }
       Object.assign(job,patch,{revision:(job.revision||0)+1});app.saveDemo();return;
     }
     const {error,data}=await app.supabase.from('service_jobs').update(patch).eq('organization_id',org)

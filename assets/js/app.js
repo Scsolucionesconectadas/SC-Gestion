@@ -12,7 +12,7 @@ import { pilotProfile } from './industries.js';
 import {taskControls} from './task-controls.js?v=20261214y';
 import {openDemoFile} from './task-files.js?v=20261214z';
 import {baseApps,dataModules,moduleAvailable,viewAllowed,initialPauses} from './module-store.js?v=20261214k';
-import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js?v=20261214z';
+import { availableModules, clearOperations, renderIndustryHome, renderOperations } from './operations.js?v=20261214zb';
 import {setupHelp} from './context-help.js?v=20261214za';
 import { backupOperations } from './operation-data.js?v=20261214q';
 import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes, showPilot } from './platform.js?v=20261214w';
@@ -21,7 +21,7 @@ import { staffRows } from './people.js?v=20261214u';
 import { renderTreasury } from './treasury.js?v=20261214q';
 import { renderContracts, clearContracts } from './contracts.js?v=20261214r';
 import { renderSupport, clearSupport, canSupport } from './support.js?v=20261214z';
-import { renderPurchases, clearPurchases, purchaseBackup } from './purchases.js?v=20261214x';
+import { renderPurchases, clearPurchases, purchaseBackup } from './purchases.js?v=20261214zb';
 
 const cfg = window.SC_CONFIG || {};
 const initialAuthHash = new URLSearchParams(location.hash.replace(/^#/,''));

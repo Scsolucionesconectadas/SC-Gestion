@@ -20,7 +20,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub',md5('owner1')::uuid::text,true);
 update public.industry_profiles set sectors='{wine}',modules='{stock,sales}';
 insert into public.stock_items(id,organization_id,sku,name,expires_on)
-select md5(x)::uuid,md5('a')::uuid,x,x,case when x='expired' then current_date-1 end from unnest(array['a1','b1','expired']) x;
+select md5(x)::uuid,md5('a')::uuid,x,x,case when x='expired' then (now() at time zone 'America/Argentina/Buenos_Aires')::date-1 end from unnest(array['a1','b1','expired']) x;
 insert into public.stock_movements(organization_id,item_id,kind,units)
 select organization_id,id,'in',3 from public.stock_items;
 select public.pos_step(organization_id,'price',null,gen_random_uuid(),null,
@@ -51,6 +51,11 @@ select pg_temp.denied($q$select pg_temp.sell(pg_temp.line('b1',1,200),200,0)$q$,
 select pg_temp.check_true((select cash=200 and card=100 and transfer=70 and revision=1 from public.pos_sessions),'mixed tender');
 select pg_temp.check_true((select total=370 and jsonb_array_length(lines)=2 from public.pos_tickets),'discount with cents');
 select pg_temp.check_true((select sum(units)=6 from public.stock_items),'stock');
+insert into public.record_notes(id,organization_id,shift_id,body)
+ values(gen_random_uuid(),md5('a')::uuid,md5('shift')::uuid,'Arqueo');
+insert into public.record_notes(id,organization_id,receipt_id,body)
+ values(gen_random_uuid(),md5('a')::uuid,md5('sale')::uuid,'Ticket');
+select pg_temp.check_true((select count(*)=2 from record_notes),'receipts and sessions');
 savepoint partial_refund;
 create function pg_temp.take_back(ver int, a int,b int) returns void language sql as $$
   select public.pos_step(md5('a')::uuid,'refund',md5('shift')::uuid,gen_random_uuid(),ver,
@@ -71,6 +76,7 @@ select pg_temp.denied('select pg_temp.take_back(4,1,0)','23514');
 rollback to partial_refund;
 select set_config('request.jwt.claim.sub',md5('reader')::uuid::text,true);
 select pg_temp.check_true(not exists(select from public.pos_sessions) and not exists(select from public.pos_tickets),'private shifts');
+select pg_temp.check_true(not exists(select from record_notes),'private evidence for other cashier');
 select pg_temp.denied($q$select pg_temp.step('price',0,'{}')$q$,'42501');
 select pg_temp.denied($q$select pg_temp.step('close',1,'{"counted":700}')$q$,'40001');
 select pg_temp.denied($q$select pg_temp.step('open',0,'{"register":"caja 1","currency":"ARS","opening":0}')$q$,'23505');

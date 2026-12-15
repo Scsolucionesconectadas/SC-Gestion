@@ -1,3 +1,5 @@
+import {serviceRules} from './service-rules.js?v=20261214zb';
+import {openRecord} from './record-dialog.js';
 import {readPos,savePos,canPos,methods,netPrice,expectedCash,cents,receiptCode,posError,limit,loadWineSamples,refundable,refundBreakdown} from './pos-data.js?v=20261214q';
 import {depotOf,expiry} from './operation-data.js?v=20261214q';
 
@@ -255,6 +257,7 @@ export async function renderPos(app,host,status,current,write){
           <div class="pos-summary"><div>Fondo inicial · ${money(s.opening,s.currency)}${breakdown(s)}</div>
           <div>Efectivo esperado · ${money(cash,s.currency)}${s.closed_at?`<p>Contado · ${money(s.counted,s.currency)}</p>
             <strong>Diferencia · ${money(s.counted-cash,s.currency)}</strong><p>${esc(s.note)} · ${esc(fmtDateTime(s.closed_at))}</p>`:''}</div></div>
+          ${button('log-'+s.id,'Notas y arqueo')}
           ${receipts.map(t=>`<div class="pos-line">${button('ticket-'+t.id,receiptCode(t))}<small>${esc(fmtDateTime(t.created_at))}</small>
             <b>${money(t.refund_of?-t.total:t.total,t.currency)}</b></div>`).join('')||'<p>Sin operaciones.</p>'}</details>`;
       }).join('')||'<p>Sin turnos registrados.</p>';
@@ -267,14 +270,18 @@ export async function renderPos(app,host,status,current,write){
     const canReturn=!t.refund_of&&balance.some(n=>n>0)&&shift&&shift.currency===t.currency&&write&&canPos(app,'refund');
     const session=find(data.sessions,t.session_id);
     const title=receiptCode(t);
+    const low=t.lines.map(l=>find(data.items,l.item_id)).filter(i=>i&&i.units<=i.minimum);
     show(title,`<small>${esc(session.register)} · ${name(t.cashier)} · ${esc(fmtDateTime(t.created_at))}</small>
       ${t.refund_of?`<strong>Devolución de ${receiptCode({id:t.refund_of})} · ${esc(t.reason)}</strong>`:''}
       ${t.refunded_at?'<strong>Venta devuelta</strong>':!t.refund_of&&t.returned?.card!=null?'<strong>Devolución parcial · '+balance.reduce((a,b)=>a+b,0)+' unidades disponibles</strong>':''}
       <div>${t.lines.map(l=>`<div class="pos-line"><span>${l.units} × ${esc(l.name)}<small>${esc(detail(l))}</small></span><b>${money(l.units*l.price,t.currency)}</b></div>`).join('')}</div>
       ${t.discount?`<small>Descuento aplicado · ${t.discount} %</small>`:''}
       <div>${breakdown(t)}</div><strong>${t.refund_of?'Reintegro':'Total'} · ${money(t.total,t.currency)}</strong>
+      ${low.length?`<section class="work-rule"><b>Reponer · Existencias actuales</b>${low.map(i=>
+        `<small>${esc(i.name)} · ${esc(depotOf(i))} · ${i.units} u. disponibles · mínimo ${i.minimum} u.</small>`).join('')}</section>`:''}
       <small>Comprobante interno sin validez fiscal.</small>
-      ${button('pdf','Descargar ticket PDF',true)}${canReturn?button('refund','Devolver venta'):''}`);
+      ${button('proof','Notas y archivos')}${button('pdf','Descargar ticket PDF',true)}${canReturn?button('refund','Devolver venta'):''}`);
+    $('[data-pos=proof]').onclick=e=>openRecord(app,e.currentTarget,'receipt',t,title);
     $('[data-pos=pdf]').onclick=async e=>{
       const btn=e.currentTarget;btn.disabled=true;
       try{
@@ -289,8 +296,12 @@ export async function renderPos(app,host,status,current,write){
         ${t.lines.map((l,i)=>balance[i]?`<label>${esc(l.name)} · hasta ${balance[i]} u. de ${money(l.price)}
         <input type="number" name="qty${i}" min="0" max="${balance[i]}" value="${balance[i]}" required></label>`:'').join('')}
         <output aria-live="polite"></output>
+        <div class="ops-actions">${serviceRules(org).refunds.map(r=>`<button type="button" class="mini-btn" data-reason>${esc(r)}</button>`).join('')}</div>
         <label>Motivo<input name="note" required minlength="3" maxlength="240"></label>`,
         'Confirmar devolución',f=>record('refund',{ticket:t.id,note:f.note.trim(),quantities:quantities(),prior:t.returned||{}},'Devolución registrada. Stock repuesto.'));
+      for(const option of form.querySelectorAll('[data-reason]'))option.onclick=()=>{
+        form.elements.note.value=option.textContent;form.elements.note.focus();
+      };
       form.oninput=()=>{
         const submit=form.querySelector('[type=submit]'),out=form.querySelector('output');
         try{
@@ -312,6 +323,11 @@ export async function renderPos(app,host,status,current,write){
       return;
     }
     if(catalog&&manage)return editPrice(find(products,catalog));
+    if(pos?.startsWith('log-')){
+      const s=find(data.sessions,pos.slice(4));
+      if(s)openRecord(app,btn,'shift',s,s.register+' · '+fmtDateTime(s.opened_at));
+      return;
+    }
     if(pos==='cancel')dialog.close();
     if(pos==='jump')$('.pos-basket').scrollIntoView({block:'center'});
     if(pos==='sample'&&trial&&!products.length){
