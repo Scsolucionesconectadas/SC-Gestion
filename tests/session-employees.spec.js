@@ -12,7 +12,7 @@ async function mockSession(page,state='active'){
     }
     requestAnimationFrame(track);
   });
-  await page.route('**/assets/js/config.js',r=>r.fulfill({contentType:'application/javascript',
+  await page.route(url => url.pathname === '/assets/js/config.js',r=>r.fulfill({contentType:'application/javascript',
     body:"window.SC_CONFIG={SUPABASE_URL:'https://abcdefghijklmnopqrst.supabase.co',SUPABASE_PUBLISHABLE_KEY:'mock'}"}));
   await page.route('**/supabase-js@*/+esm',r=>r.fulfill({contentType:'application/javascript',body:`
     export function createClient(){

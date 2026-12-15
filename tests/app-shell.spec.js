@@ -4,7 +4,7 @@ import { readFile,stat } from 'node:fs/promises';
 async function enterDemo(page) {
   const runtimeErrors = [];
   page.on('pageerror', error => runtimeErrors.push(error.message));
-  await page.route('**/assets/js/config.js', route => route.fulfill({
+  await page.route(url => url.pathname === '/assets/js/config.js', route => route.fulfill({
     contentType: 'application/javascript',
     body: 'window.SC_CONFIG = {};'
   }));
@@ -681,7 +681,7 @@ test('guarda vistas personales y consolida clientes desde la ficha 360', async (
 
 test('mantiene Agent Studio completo y desplazable en pantallas bajas', async ({ page }) => {
   await page.setViewportSize({ width: 1365, height: 768 });
-  await page.route('**/assets/js/config.js', route => route.fulfill({contentType:'application/javascript',body:'window.SC_CONFIG = {};'}));
+  await page.route(url => url.pathname === '/assets/js/config.js', route => route.fulfill({contentType:'application/javascript',body:'window.SC_CONFIG = {};'}));
   await page.goto('/agents.html');
   await page.evaluate(()=>{
     const modal=document.querySelector('#agentStudioModal');

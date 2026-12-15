@@ -3,7 +3,7 @@ import {test,expect} from '@playwright/test';
 test('soporte registra respuestas, controla el período y descuenta solo horas aprobadas',async({page})=>{
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  await page.route('**/assets/js/config.js',route=>route.fulfill({contentType:'application/javascript',body:'window.SC_CONFIG = {};'}));
+  await page.route(url => url.pathname === '/assets/js/config.js',route=>route.fulfill({contentType:'application/javascript',body:'window.SC_CONFIG = {};'}));
   await page.goto('/');
   await page.locator('#demoLoginBtn').click();
   await page.locator('[data-view=billing]').click();

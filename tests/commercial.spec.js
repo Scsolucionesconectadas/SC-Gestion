@@ -4,7 +4,7 @@ import {matches,duplicateIds} from '../assets/js/commercial.js';
 async function demo(page){
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  await page.route('**/assets/js/config.js',r=>r.fulfill({contentType:'application/javascript',body:'window.SC_CONFIG={};'}));
+  await page.route(url => url.pathname === '/assets/js/config.js',r=>r.fulfill({contentType:'application/javascript',body:'window.SC_CONFIG={};'}));
   await page.goto('/');
   await page.getByRole('button',{name:/Entrar a la demo/i}).click();
   await page.locator('#appShell').waitFor();

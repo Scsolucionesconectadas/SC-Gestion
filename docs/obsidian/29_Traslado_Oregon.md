@@ -6,6 +6,8 @@
 
 El ERP publicado usa el proyecto `SC-Gestion` en `us-west-2`. El proyecto anterior `sc-crm-comercial` se conserva en `sa-east-1` como respaldo para una eventual reversión. El dominio sigue siendo `erp.scsolucionesconectadas.com.ar`. El cambio afecta a la URL y la clave publicable en `assets/js/config.js` y a las políticas de conexión en Inicio, Activación, Agentes y Portal. Los archivos de respaldo y las credenciales privadas quedan fuera de Git y de GitHub Pages.
 
+Las pruebas en navegador interceptan la ruta de configuración por su nombre de archivo, con o sin parámetro de versión. Así conservan el aislamiento de los datos simulados al renovar la caché.
+
 ## Verificación del corte
 
 - Comprobar el proyecto servido por el dominio y la URL de configuración versionada en las cuatro páginas. Verificar el acceso de un integrante autorizado y el aislamiento entre empresas. Los usuarios vuelven a iniciar sesión tras el cambio.

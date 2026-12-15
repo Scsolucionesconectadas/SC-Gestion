@@ -11,7 +11,7 @@ test('calendario anclado al inicio del abono',()=>{
 test('abono por cliente y proyecto, revisión, emisión, pausa y reactivación',async({page})=>{
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  await page.route('**/assets/js/config.js',route=>route.fulfill({contentType:'application/javascript',body:'window.SC_CONFIG = {};'}));
+  await page.route(url => url.pathname === '/assets/js/config.js',route=>route.fulfill({contentType:'application/javascript',body:'window.SC_CONFIG = {};'}));
   await page.goto('/');
   await page.getByRole('button',{name:/Entrar a la demo/i}).click();
   await page.locator('[data-view=billing]').click();

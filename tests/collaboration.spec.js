@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 
 async function sample(page){
-  await page.route('**/assets/js/config.js',r=>r.fulfill({contentType:'application/javascript',body:'window.SC_CONFIG={};'}));
+  await page.route(url => url.pathname === '/assets/js/config.js',r=>r.fulfill({contentType:'application/javascript',body:'window.SC_CONFIG={};'}));
   await page.goto('/');
   await page.locator('#demoLoginBtn').click();
   await page.locator('[data-view=tasks]').click();

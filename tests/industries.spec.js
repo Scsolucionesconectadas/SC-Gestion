@@ -4,7 +4,7 @@ import {industries, moduleIds, pilotProfile, recommend, templateFor} from '../as
 async function enter(page){
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
-  await page.route('**/assets/js/config.js',route=>route.fulfill({contentType:'application/javascript',body:'window.SC_CONFIG = {};'}));
+  await page.route(url => url.pathname === '/assets/js/config.js',route=>route.fulfill({contentType:'application/javascript',body:'window.SC_CONFIG = {};'}));
   await page.goto('/');
   await page.getByRole('button',{name:/Entrar a la demo/i}).click();
   await expect(page.locator('#appShell')).toBeVisible();
