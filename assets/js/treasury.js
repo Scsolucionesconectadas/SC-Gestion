@@ -1,3 +1,4 @@
+import {openRecord} from './record-dialog.js?v=20261214zc';
 // All calculations stay in cents and within one currency.
 const cents=row=>Math.round(Number(row.amount)*100);
 const total=rows=>rows.reduce((sum,row)=>sum+cents(row),0);
@@ -103,6 +104,7 @@ export function renderTreasury(app,canWrite,balances){
       ${visible.map((row,i)=>`${group.value&&(!i||groupName(row)!==groupName(visible[i-1]))?
         `<h4>${esc(groupName(row))} · ${counts.get(groupName(row))}</h4>`:''}<article>
         <div><b>${esc(row.supplier)}</b><p>${esc(row.description)}</p>
+          <button type="button" class="mini-btn" data-expense-log="${esc(row.id)}">Respaldo del gasto</button>
           <small>${esc(projectName(row))} · Vence ${esc(fieldDate(row.due_on))}</small></div>
         <div><b>${esc(money(row.amount,currency))}</b>
         <p>${row.credited?'Acreditado':row.voided?'Anulado':row.paid_on?'Pagado el '+esc(fieldDate(row.paid_on)):row.due_on<today?'Vencido':'Pendiente'}</p>
@@ -179,9 +181,14 @@ export function renderTreasury(app,canWrite,balances){
   find('[data-expense]').onclick=()=>open(null);
   list.onclick=event=>{
     const button=event.target.closest('button');
+    if(button?.dataset.expenseLog){
+      const expense=expenses.find(e=>e.id===button.dataset.expenseLog);
+      if(expense)openRecord(app,button,'expense',expense,expense.supplier+' · '+expense.description);
+      return;
+    }
     const row=expenses.find(e=>e.id===button?.closest('[data-row]')?.dataset.row);
     if(!button||!row||row.voided||row.paid_on)return;
     if(button.hasAttribute('data-paid'))open(row);
-    else if(confirm('¿Anular el gasto pendiente de '+row.supplier+'?'))save(row,{voided:true},row,list);
+    else if(button.hasAttribute('data-void')&&confirm('¿Anular el gasto pendiente de '+row.supplier+'?'))save(row,{voided:true},row,list);
   };
 }

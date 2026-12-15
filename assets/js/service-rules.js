@@ -1,3 +1,4 @@
+import {retention} from './document-review.js';
 export const deliveryLabels={
   optional:'Parte opcional',report:'Parte obligatorio',evidence:'Parte con archivo',
   acceptance:'Parte, archivo y conformidad'
@@ -70,6 +71,12 @@ export function mountServiceRules(app,root,active){
       <label>Motivos frecuentes de devolución<textarea name="refunds" rows="4" maxlength="487">${esc(prefs.refunds.join('\n'))}</textarea></label>
       <p>Hasta ocho motivos de 3 a 60 caracteres, uno por línea. Cada cajero puede completar el detalle antes de confirmar. Dejalo vacío para escribir siempre el motivo.</p>
     </section>
+    <section class="panel"><header><span>05</span><h3>Archivos de administración y legajos</h3></header>
+      <label>Conservación sugerida<select name="keepMonths">${[0,6,12,24,36,60,120].map(m=>`<option value="${m}" ${retention(org.settings?.work)===m?'selected':''}>${m?m+' meses':'Sin plazo definido'}</option>`).join('')}</select></label>
+      <p>El plazo se guarda con cada archivo nuevo. No borra el documento al vencer.</p>
+      <label><input name="reviewFiles" type="checkbox" ${org.settings?.work?.reviewFiles===true?'checked':''}> Solicitar revisión a otra persona</label>
+      <p>Los propietarios pueden revisar los legajos. Para administración también se admite el permiso de aprobación. Si sos la única persona autorizada, tu archivo quedará pendiente.</p>
+    </section>
     <footer><span role="status"></span><button type="submit" class="btn btn-primary">Guardar reglas</button></footer>
   </form>`;
   const form=root.querySelector('form'),msg=form.querySelector('[role=status]');
@@ -88,7 +95,7 @@ export function mountServiceRules(app,root,active){
     if(refunds.length>8||refunds.some(r=>r.length<3||r.length>60)||new Set(refunds.map(r=>r.toLowerCase())).size!==refunds.length){
       msg.textContent='Revisá los motivos de devolución y quitá los repetidos.';return;
     }
-    const work={...org.settings?.work,refunds,categories,hours:Number(values.hours),capacity:Number(values.capacity),delivery:values.delivery,template:values.template.trim()};
+    const work={...org.settings?.work,keepMonths:Number(values.keepMonths),reviewFiles:values.reviewFiles==='on',refunds,categories,hours:Number(values.hours),capacity:Number(values.capacity),delivery:values.delivery,template:values.template.trim()};
     const settings={...org.settings,work};
     form.inert=true;
     try{

@@ -1,4 +1,21 @@
 /* The same private log is used inside a project, a ticket and a service order. */
+.record-queue{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:.91rem;margin:8px 0 16px}
+.record-queue summary{font-weight:650;cursor:pointer}
+.record-queue>div{display:grid;gap:6px;margin-block:12px}
+.record-queue button[data-entry]{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 14px;text-align:left;overflow-wrap:anywhere;min-width:0;border-radius:8px;padding:12px;font:inherit;background:color-mix(in srgb,var(--company) 5%,var(--panel));color:inherit;border:1px solid var(--line);cursor:pointer}
+.record-queue button[data-entry]:is(:hover,:focus-visible){border-color:var(--company)}
+.record-queue footer{display:flex;gap:8px;flex-wrap:wrap}
+.record-dialog header>div{min-width:0}
+.record-dialog header h2{overflow-wrap:anywhere;max-height:20dvh;overflow:auto}
+.record-review{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:10px;border-radius:10px;background:var(--work-tint)}
+.record-review>span,.record-review>small{font-size:.85rem;overflow-wrap:anywhere}
+.record-review [data-decision="revoke"]{color:var(--danger,#b42318)}
+.record-dialog [data-file-options]{display:flex;gap:10px;flex-wrap:wrap}
+.record-dialog [data-file-options] label{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border-radius:9px;background:var(--panel);border:1px solid var(--line);cursor:pointer}
+.record-dialog [data-file-options] input{width:16px;height:16px;accent-color:var(--company)}
+.record-dialog [data-file-options] label:has(:checked){border-color:var(--company);background:var(--work-tint)}
+.record-dialog [data-file-options] small{flex-basis:100%}
+@media(prefers-reduced-motion:no-preference){.record-dialog[open]{animation:record-enter .16s ease-out}@keyframes record-enter{from{opacity:.4;transform:translateY(7px)}}}
 :where(.work-settings,.work-log,.work-load,.work-dialog,.work-share){--work-tint:color-mix(in srgb,var(--company) 7%,var(--panel));color:var(--ink);font-size:.92rem;line-height:1.5;min-width:0;overflow-wrap:anywhere}
 :is(.work-settings,.work-log,.work-load,.work-dialog,.work-share) :is(h2,h3,p,fieldset){margin:0;min-width:0}
 :is(.work-settings,.work-log,.work-load,.work-dialog,.work-share) h3{font-size:1.04rem;line-height:1.35}

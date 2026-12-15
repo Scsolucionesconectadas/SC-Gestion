@@ -1,3 +1,4 @@
+import {openRecord} from './record-dialog.js?v=20261214zc';
 import {invoiceBalances,supportBalance} from './financials.js?v=20261214r';
 import {usageRows} from './support.js?v=20261214k';
 
@@ -174,6 +175,7 @@ export function renderContracts(app,writable){
       <p>${Number(c.hours_included)} h incluidas · Pago a ${c.due_days} días desde la emisión</p>
       <p>${draft?'Borrador '+esc(draft.internal_number):closed(c)?'Vigencia finalizada':'Próximo período del '+labelDate(start)+' al '+labelDate(last)}</p>
       <small>La emisión es interna y no fiscal. No envía correos ni registra pagos.</small></div>
+      <button class="mini-btn" type="button" data-contract-log>Contrato y notas</button>
       ${canPrepare?'<button class="btn btn-primary" type="button" data-prepare>Preparar borrador</button>':''}
       ${writable&&draft?.status==='draft'?'<button class="btn btn-primary" type="button" data-issue>Emitir comprobante interno</button>':''}
       ${writable&&c.active&&!closed(c)&&!draft&&!canPrepare?'<p>Revisá que el cliente y el responsable sigan activos.</p>':''}
@@ -189,6 +191,7 @@ export function renderContracts(app,writable){
           ${i&&(i.collectible||i.status==='paid')?`<span>Cobrado ${esc(money(i.collected,i.currency))} · Saldo ${esc(money(i.balance,i.currency))}</span>`:''}
           ${allowance(p)}</article>`;
       }).join('')||'<p>Sin comprobantes preparados.</p>'}</div>`);
+    dialog.querySelector('[data-contract-log]').onclick=e=>openRecord(app,e.currentTarget,'contract',c,c.service);
     const change=(patch,text)=>save(()=>Object.assign(c,patch),()=>app.supabase.from('service_contracts').update(patch)
       .eq('organization_id',org.id).eq('id',c.id).eq('active',c.active).eq('responsible_id',c.responsible_id).select('id').single(),text);
     const assign=dialog.querySelector('[data-assign]');

@@ -1,3 +1,5 @@
+import {reviewQueue} from './review-queue.js';
+import {openRecord} from './record-dialog.js?v=20261214zc';
 import {blocksArchive,pendingRoles,validPendingLogin,canConfigureStaff,editCatalog,openRecords,staffRows,shiftLabel,trackDemoChange,openAbsences} from './people.js?v=20261214u';
 import {bindPortrait,loadPortraits,removePortrait,savePortrait} from './employee-photos.js';
 const root=()=>document.getElementById('employeesView');
@@ -142,6 +144,7 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
       </div>
     </div>
     <div role="status" class="staff-status">${esc(notice)}</div>
+    <div data-file-queue></div>
     <div class="staff-grid">
       <section class="staff-directory" aria-label="Directorio de empleados">
         <div class="staff-filters">
@@ -170,6 +173,7 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
     <dialog class="staff-editor" aria-labelledby="staffTitle"></dialog>
   </div>`;
   const find=selector=>host.querySelector(selector);
+  reviewQueue(app,find('[data-file-queue]'),true,rows);
   const search=find('input'),area=find('select'),nodes=find('.staff-nodes'),detail=find('.staff-detail'),dialog=find('dialog');
   const accountFilter=find('[data-access]'),fold=find('[data-fold]');
   const filters=[['branch','branch_id'],['cost','cost_center_id'],['position','position_id'],['title','title_id']]
@@ -264,7 +268,7 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
       ${p.cost_center_id?`<h4>Centro de costos</h4><p>${esc(labelFor(p.cost_center_id))}</p>`:''}
       ${p.schedule_id?`<h4>Jornada</h4><p>${esc(labelFor(p.schedule_id))} · ${esc(shiftLabel(catalog.find(r=>r.id===p.schedule_id)))}</p>`:''}
       <h4>Descripción del puesto</h4><p class="staff-text">${esc(p.job_description||'Sin descripción cargada.')}</p>
-      ${p.active&&app.hasPermission('employees.records')?'<button type="button" class="btn btn-secondary" data-records>Legajo y asistencia</button>':''}
+      ${p.active&&app.hasPermission('employees.records')?'<button type="button" class="btn btn-secondary" data-records>Legajo y asistencia</button><button type="button" class="mini-btn" data-staff-log>Archivos privados</button>':''}
       ${item?`<h4>${managers.length===2?'Dirección compartida':'Reporta a'}</h4>${managers.length?managers.map(go).join(''):'<p>Sin responsable directo</p>'}
         <h4>Equipo a cargo</h4><p>${children.length} directo${children.length===1?'':'s'} · ${indirect} indirecto${indirect===1?'':'s'}</p>
         ${children.map(go).join('')}`:''}
@@ -456,7 +460,8 @@ export async function showEmployees(app,focusId=null,archived=false,notice=''){
     if(button.dataset.go){
       selected=byId.get(button.dataset.go);view='chart';reset();draw();
       find('[data-person="'+CSS.escape(selected.id)+'"]')?.focus();
-    }else if(button.hasAttribute('data-records'))openRecords(app,dialog,selected,catalog,rows);
+    }else if(button.hasAttribute('data-staff-log')&&live())openRecord(app,button,'staff',selected,selected.full_name);
+    else if(button.hasAttribute('data-records'))openRecords(app,dialog,selected,catalog,rows);
     else if(button.hasAttribute('data-team')&&live()&&app.hasPermission('team.manage'))app.setView('team');
     else if(button.hasAttribute('data-edit'))edit(selected);
     else if(write&&button.hasAttribute('data-unlink')){

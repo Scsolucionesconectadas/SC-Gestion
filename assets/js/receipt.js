@@ -1,3 +1,4 @@
+import {openRecord} from './record-dialog.js?v=20261214zc';
 import {invoiceBalances,paymentHistory} from './financials.js?v=20261214r';
 
 const methods={cash:'Efectivo',card:'Tarjeta',transfer:'Transferencia',other:'Otro'};
@@ -27,11 +28,18 @@ export function showCollections(app,id,showAction,PDF){
       <div><b>${code(p)} · ${esc(method(p))}</b>
         <small>${esc(fmtDateTime(p.paid_at))}${p.reference?' · '+esc(p.reference):''}</small></div>
       <div><strong>${esc(amount(p.amount))}</strong><small>Saldo posterior ${esc(amount(p.remaining))}</small></div>
-      <button type="button" class="mini-btn" data-receipt="${i}" aria-label="Descargar recibo ${code(p)} en PDF">Recibo PDF</button>
+      <div class="sc-actions"><button type="button" class="mini-btn" data-payment-log="${i}">Respaldo</button>
+      <button type="button" class="mini-btn" data-receipt="${i}" aria-label="Descargar recibo ${code(p)} en PDF">Recibo PDF</button></div>
     </article>`).join('')||'<p>Sin cobros registrados.</p>'}
     <p role="status"></p></section>`);
   const root=window.document.querySelector('#actionBody .fin-history');
   root.onclick=async event=>{
+    const proof=event.target.closest('[data-payment-log]');
+    if(proof&&current()){
+      const row=history[Number(proof.dataset.paymentLog)];
+      if(row)openRecord(app,proof,'payment',row,code(row)+' · '+invoice.currency+' '+amount(row.amount));
+      return;
+    }
     const button=event.target.closest('[data-receipt]');
     if(!button||button.disabled||!current())return;
     const payment=history[Number(button.dataset.receipt)];

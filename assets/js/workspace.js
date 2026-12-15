@@ -1,6 +1,7 @@
+import {openRecord} from './record-dialog.js?v=20261214zc';
 import {openSales,alertDays} from './sales-history.js?v=20261214za';
 import {prepareSalesMail} from './sales-mail.js?v=20261214za';
-import {mountServiceRules} from './service-rules.js?v=20261214zb';
+import {mountServiceRules} from './service-rules.js?v=20261214zc';
 import {setupIdentity,applyBrand,pdfLogo,placeLogo} from './brand.js?v=20261214y';
 import {setupCollaboration,mentionedUsers} from './task-collaboration.js?v=20261214z';
 import {viewAllowed} from './module-store.js?v=20261214k';
@@ -8,7 +9,7 @@ import {layout,contains} from './commercial.js?v=20261214p';
 import {setupTeamAccess} from './team-access.js?v=20261214u';
 import { jsPDF } from 'https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm';
 import { mountIndustrySettings } from './industry-settings.js?v=20261214x';
-import {showCollections} from './receipt.js?v=20261214x';
+import {showCollections} from './receipt.js?v=20261214zc';
 import {canConfigureStaff,mountStaffSettings} from './people.js?v=20261214u';
 import { onboarding,bindOnboarding,sampleLinks } from './platform.js?v=20261214w';
 import { modules as industryModules, moduleIds, allowed as industryAllowed } from './industries.js';
@@ -782,6 +783,12 @@ function bind(){
     const checklistToggle=event.target.closest('[data-checklist-toggle]');if(checklistToggle){updateChecklist(checklistToggle.dataset.checklistToggle,checklistToggle.dataset.checklistItem,'toggle');return}
     const checklistRemove=event.target.closest('[data-checklist-remove]');if(checklistRemove){updateChecklist(checklistRemove.dataset.checklistRemove,checklistRemove.dataset.checklistItem,'remove');return}
     const subtaskToggle=event.target.closest('[data-subtask-toggle]');if(subtaskToggle){toggleSubtask(subtaskToggle.dataset.subtaskToggle,subtaskToggle.dataset.parentTask);return}
+    const archive=event.target.closest('[data-invoice-log]');
+    if(archive){
+      const row=invoice(archive.dataset.invoiceLog);
+      if(row)openRecord(app,archive,'invoice',row,row.internal_number);
+      return;
+    }
     const history=event.target.closest('[data-history-invoice]');
     if(history){showCollections(app,history.dataset.historyInvoice,showAction,jsPDF);return}
     const pdf=event.target.closest('[data-invoice-pdf]');if(pdf){generateInvoicePdf(pdf.dataset.invoicePdf);return}

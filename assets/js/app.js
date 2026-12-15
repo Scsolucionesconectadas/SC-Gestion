@@ -1,3 +1,4 @@
+import {reviewQueue} from './review-queue.js';
 import {filterSales} from './sales-history.js?v=20261214za';
 import {layout,pipelineScreen,quickFilter,contains,duplicateIds,matches} from './commercial.js?v=20261214p';
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/+esm';
@@ -16,10 +17,10 @@ import { availableModules, clearOperations, renderIndustryHome, renderOperations
 import {setupHelp} from './context-help.js?v=20261214za';
 import { backupOperations } from './operation-data.js?v=20261214q';
 import { renderPlatform, renderPriorities, sampleWorkspace, sandboxes, showPilot } from './platform.js?v=20261214w';
-import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js?v=20261214u';
+import { showEmployees, clearEmployees, canReadEmployees, readEmployees } from './employees.js?v=20261214zc';
 import { staffRows } from './people.js?v=20261214u';
-import { renderTreasury } from './treasury.js?v=20261214q';
-import { renderContracts, clearContracts } from './contracts.js?v=20261214r';
+import { renderTreasury } from './treasury.js?v=20261214zc';
+import { renderContracts, clearContracts } from './contracts.js?v=20261214zc';
 import { renderSupport, clearSupport, canSupport } from './support.js?v=20261214z';
 import { renderPurchases, clearPurchases, purchaseBackup } from './purchases.js?v=20261214zb';
 
@@ -221,6 +222,9 @@ function notify(message){
   clearTimeout(window.__scToast); window.__scToast=setTimeout(()=>t.hidden=true,2200);
 }
 function emitWorkspace(type){
+  for(const dialog of document.querySelectorAll('dialog.record-dialog[open]')){
+    if(!dialog.stillAllowed?.())dialog.close();
+  }
   window.dispatchEvent(new CustomEvent('sc:workspace',{detail:{type}}));
 }
 function statusClass(status){
@@ -1351,6 +1355,7 @@ function invoiceAmounts(invoice){
 
 function invoiceActions(invoice){
   const actions = [];
+  actions.push('<button type="button" class="mini-btn" data-invoice-log="'+esc(invoice.id)+'">Notas y archivos</button>');
   if(invoice.collected>0)actions.push('<button type="button" class="mini-btn" data-history-invoice="'+esc(invoice.id)+'">Ver cobros</button>');
   if(canManageFinance()) actions.push('<button class="mini-btn" data-invoice-pdf="'+invoice.id+'"><i data-lucide="file-down"></i>PDF</button>');
   if(hasPermission('communications.send')&&invoice.status!=='draft') actions.push('<button class="mini-btn" data-invoice-email="'+invoice.id+'"><i data-lucide="send"></i>Enviar</button>');
@@ -1359,6 +1364,7 @@ function invoiceActions(invoice){
 }
 
 function renderBilling(){
+  $('billingReview').replaceChildren();
   if(!canViewFinance()){
     clearContracts();
     for(const id of ['treasury','billingKpis','invoiceRows','mobileInvoices'])$(id).replaceChildren();
@@ -1372,14 +1378,15 @@ function renderBilling(){
     return;
   }
   const rows=invoiceBalances(data.invoices, data.payments).sort((a,b)=>(b.created_at||'').localeCompare(a.created_at||''));
+  reviewQueue(window.SC_APP,$('billingReview'),false);
   renderTreasury(window.SC_APP,canManageFinance(),rows);
   renderContracts(window.SC_APP,canManageFinance());
   const issued=rows.filter(invoice=>invoice.netIssued!==0);
   const paid=data.payments;
   const metrics=[
-    ['Emitido neto',formatCurrencyTotals(totalsByCurrency(issued,'netIssued')),'receipt-text','Comprobantes, débitos y créditos'],
-    ['Pendiente',formatCurrencyTotals(totalsByCurrency(issued,'balance')),'clock-3','Por cobrar'],
-    ['Cobrado',formatCurrencyTotals(totalsByCurrency(paid,'amount')),'circle-dollar-sign','Pagos registrados']
+    ['Emitido neto',formatCurrencyTotals(totalsByCurrency(issued,'netIssued')),'receipt-text','Histórico por moneda · Incluye notas de débito y crédito'],
+    ['Pendiente',formatCurrencyTotals(totalsByCurrency(issued,'balance')),'clock-3','Saldo por cobrar hoy · Todas las fechas'],
+    ['Cobrado',formatCurrencyTotals(totalsByCurrency(paid,'amount')),'circle-dollar-sign','Pagos registrados · Histórico por moneda']
   ];
   $('billingKpis').innerHTML=metrics.map(metric=>'<article class="kpi"><div class="kpi-top"><span class="kpi-label">'+metric[0]+'</span><span class="kpi-icon"><i data-lucide="'+metric[2]+'"></i></span></div><strong class="money-kpi">'+esc(metric[1])+'</strong><small>'+metric[3]+'</small></article>').join('');
   $('invoiceRows').innerHTML=rows.length?rows.map(invoice=>{

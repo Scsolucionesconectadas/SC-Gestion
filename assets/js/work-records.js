@@ -4,6 +4,7 @@ import {serviceRules,deliveryLabels,reportReady} from './service-rules.js?v=2026
 import {mentionPicker,mentionedUsers} from './task-collaboration.js?v=20261214zb';
 import {checkFile,demoBlob,download} from './task-files.js?v=20261214z';
 
+import {filing,fileOptions,describeFile,stampDemo,decide} from './document-review.js';
 import {records,canReadRecord} from './record-rules.js';
 
 const relation={clients:'client_id',prospects:'prospect_id',proposals:'proposal_id',orders:'job_id',projects:'project_id',support:'ticket_id'};
@@ -43,6 +44,7 @@ export function mountWorkLog(app,root,area,target){
   const user=app.currentUser.id,org=target.organization_id,demo=app.mode==='demo',field=records[area]?.field||relation[area];
   const table=records[area]?'record_notes':'work_entries';
   const {esc,fmtDateTime}=app.format;
+  const work=app.activeOrganization.settings?.work;
   const rules=serviceRules(app.activeOrganization);
   const order=area==='orders',report=order&&['started','ready'].includes(target.status);
   const live=(write=false)=>root.isConnected&&app.currentUser?.id===user&&access(app,area,target,write)&&
@@ -68,6 +70,7 @@ export function mountWorkLog(app,root,area,target){
         <label>Materiales y cantidades<input type="text" name="supplies" maxlength="500" placeholder="Ej. 2 conectores y 3 m de cable"></label>
         <small>Consigná el nombre solo si hubo conformidad. El registro es informativo y no descuenta stock ni factura horas.</small>
       </fieldset>`:''}
+      ${filing(area)?fileOptions(area,work):''}
       <div class="work-actions">
         <label class="btn btn-secondary">Adjuntar foto o PDF<input type="file" name="proof" accept="image/png,image/jpeg,image/webp,application/pdf"></label>
         <small data-filename>Hasta 15 MB · Imágenes hasta 24 MP</small>
@@ -97,7 +100,8 @@ export function mountWorkLog(app,root,area,target){
         ${row.supplies?`<span>Materiales · ${esc(row.supplies)}</span>`:''}
         <span>${row.signed_by?'Conformidad · '+esc(row.signed_by):'Sin conformidad registrada'}</span></div>`:''}
       ${row.kind==='report'?`<button type="button" class="mini-btn" data-visit-pdf="${esc(row.id)}">Descargar parte en PDF</button>`:''}
-      ${row.file_name?`<button class="mini-btn" type="button" data-proof="${esc(row.id)}">${row.file_type==='application/pdf'?'Descargar':'Ver imagen'} · ${esc(row.file_name)}</button>`:''}
+      ${describeFile(app,area,row,owner)}
+      ${row.file_name&&!row.revoked_at?`<button class="mini-btn" type="button" data-proof="${esc(row.id)}">${row.file_type==='application/pdf'?'Descargar':'Ver imagen'} · ${esc(row.file_name)}</button>`:''}
       </article>`).join('')||'<small>Todavía no hay registros internos.</small>';
   }
   async function refresh(append=false){
@@ -129,14 +133,14 @@ export function mountWorkLog(app,root,area,target){
       if(live())msg.textContent=result||'';
     }catch{
       if(live()){
-        if(!ready)timeline.replaceChildren();
+        timeline.replaceChildren();more.hidden=true;ready=false;
         msg.textContent=ready?'No se pudo confirmar el cambio. Revisá el estado y actualizá antes de reintentar.':'No se pudo leer el historial. Revisá el acceso y la versión del servidor.';
       }
     }finally{busy=false;if(form)form.inert=!ready}
   }
   async function read(button){
     const row=entries.find(r=>r.id===button.dataset.proof);
-    if(!row||!row.file_name)return;
+    if(!row||!row.file_name||row.revoked_at)return;
     const img=button.parentElement.querySelector('img');
     if(img){img.remove();button.textContent='Ver imagen · '+row.file_name;return}
     const blob=demo?await demoBlob(demoKey(area,row)):(await app.supabase.storage.from(bucket).download(path(area,row))).data;
@@ -150,6 +154,20 @@ export function mountWorkLog(app,root,area,target){
   find('[data-refresh-log]').onclick=()=>run(refresh);
   more.onclick=()=>run(()=>refresh(true));
   timeline.onclick=e=>{
+    const review=e.target.closest('[data-decision]');
+    if(review&&live()&&filing(area)){
+      const row=entries.find(r=>r.id===review.dataset.note),key=review.dataset.decision;
+      if(!row||row.revoked_at||busy)return;
+      const warning=key==='revoke'?'Se bloquearán nuevas descargas. Las copias ya descargadas seguirán existiendo.':'La decisión quedará registrada y no modifica saldos ni pagos.';
+      if(!confirm(review.textContent+' · '+row.file_name+'\n'+warning))return;
+      run(async()=>{
+        await decide(app,row,key);
+        if(!live())return;
+        await refresh();
+        return key==='revoke'?'Descarga revocada.':'Revisión registrada.';
+      });
+      return;
+    }
     const button=e.target.closest('[data-proof]');
     if(button)run(()=>read(button));
     const pdf=e.target.closest('[data-visit-pdf]');
@@ -170,6 +188,8 @@ export function mountWorkLog(app,root,area,target){
       find('[data-caption]').textContent=isReport?'Trabajo realizado':'Nota interna';
       find('[type=submit]').textContent=isReport?'Guardar parte':'Guardar nota';
       const file=fields.proof.files[0];
+      const options=find('[data-file-options]');
+      if(options)options.hidden=options.disabled=!file;
       find('[data-clear-file]').hidden=!file;
       find('[data-filename]').textContent=file?file.name:'Hasta 15 MB · Imágenes hasta 24 MP';
     };
@@ -195,6 +215,10 @@ export function mountWorkLog(app,root,area,target){
           if(!await checkFile(file))return 'Elegí PDF, PNG, JPG o WebP válido de hasta 15 MB y 24 MP.';
           if(!live(true))return;
           row.file_name=file.name;row.file_type=file.type;
+          if(filing(area)){
+            row.file_kind=fields.file_kind.value;
+            if(demo)stampDemo(row,work);
+          }
           if(demo)await demoBlob(demoKey(area,row),file);
           else{
             const {error}=await app.supabase.storage.from(bucket).upload(path(area,row),file,{contentType:file.type,upsert:false});

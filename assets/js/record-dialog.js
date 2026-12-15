@@ -1,5 +1,5 @@
 import {records,canReadRecord} from './record-rules.js';
-import {mountWorkLog} from './work-records.js?v=20261214zb';
+import {mountWorkLog} from './work-records.js?v=20261214zc';
 
 export function openRecord(app,button,area,row,caption){
   if(!row||!button?.isConnected||!canReadRecord(app,area,row,false))return;
@@ -11,12 +11,15 @@ export function openRecord(app,button,area,row,caption){
     <h2 id="recordName">${esc(caption)}</h2></div>
     <button type="button" class="btn btn-secondary">Cerrar</button></header>
     <div class="work-body"><section></section></div>`;
-  (button.closest('dialog,.view')||button.parentElement).append(dlg);
+  (button.closest('dialog,.view,#actionBody')||button.parentElement).append(dlg);
   dlg.querySelector('button').onclick=()=>dlg.close();
   dlg.onclick=dlg.onsubmit=e=>e.stopPropagation();
   dlg.onclose=()=>{dlg.remove();if(button.isConnected)button.focus({preventScroll:true})};
+  const user=app.currentUser.id,view=app.activeView;
+  dlg.stillAllowed=()=>app.currentUser?.id===user&&app.activeView===view&&canReadRecord(app,area,row,false);
   dlg.showModal();
   mountWorkLog(app,dlg.querySelector('section'),area,row);
+  return dlg;
 }
 
 export async function openMention(app,area,id){
